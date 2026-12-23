@@ -289,6 +289,7 @@ narrow `--tools` allow-list:
 ```bash
 dagayn tool review_tool --arg mode='"changes"' --arg 'changed_files=["src/app.py"]'
 dagayn tool flow_tool --arg mode='"entry_points"' --arg target='"save_user"'
+dagayn tool flow_tool --arg mode='"path"' --arg 'symbols=["main","save_user"]'
 dagayn tool architecture_analysis_tool --arg mode='"overview"' --format summary
 ```
 
@@ -826,6 +827,16 @@ Migration note for dagayn 3.0: v2 split architecture MCP/CLI tools such as
 Review and execution-flow drill-downs are also dispatcher-based in v3. Use
 `review_tool(mode="changes"|"affected_flows")` and
 `flow_tool` instead of the v2 split MCP/CLI tools.
+
+`flow_tool(mode="path", symbols=[...])` answers how 2 to 8 symbols call one
+another: `paths` has one shortest call chain per connected pair, stopping at
+the next named symbol, and in `standard` the file, line, and confidence tier
+of each call. When static calls leave the symbols in separate `groups`,
+`possible_links` names where the flow may continue at run time: a call the
+graph could not bind (`unresolved_call`), a call of a method the candidate
+overrides (`override`), or a place that passes or stores the candidate as a
+value (`value_use`). They are leads to read, not calls; see
+[Paths between symbols](./plans/FLOW-TOOL-TARGET.md#paths-between-symbols).
 
 `flow_tool(mode="entry_points", target=...)` answers which entry points reach
 a symbol: the nearest `main`, framework handler, FFI export, conventionally

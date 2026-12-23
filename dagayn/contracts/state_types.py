@@ -108,7 +108,7 @@ GraphSyncLegacyStatus: TypeAlias = Literal[
 ]
 
 RefactorMode: TypeAlias = Literal["rename", "dead_code", "suggest"]
-FlowMode: TypeAlias = Literal["entry_points"]
+FlowMode: TypeAlias = Literal["entry_points", "path"]
 ReviewMode: TypeAlias = Literal["changes", "affected_flows"]
 
 FlowDetailLevel: TypeAlias = Literal["minimal", "standard"]
@@ -568,9 +568,29 @@ class FlowEntryPointsRequest(_FlowRequestBase):
     detail_level: FlowDetailLevel = "standard"
 
 
-def parse_flow_request(**payload: Any) -> FlowEntryPointsRequest:
-    """Validate flow dispatcher input."""
-    return FlowEntryPointsRequest.model_validate(payload)
+class FlowPathRequest(_FlowRequestBase):
+    mode: Literal["path"]
+    symbols: list[Annotated[str, Field(min_length=1)]] = Field(min_length=2, max_length=8)
+    # Caps the possible links; every path is listed.
+    limit: int = 10
+    detail_level: FlowDetailLevel = "standard"
+
+
+FlowRequest = Annotated[
+    FlowEntryPointsRequest | FlowPathRequest,
+    Field(discriminator="mode"),
+]
+_FLOW_REQUEST_ADAPTER: TypeAdapter[FlowEntryPointsRequest | FlowPathRequest] = TypeAdapter(
+    FlowRequest
+)
+
+
+def parse_flow_request(**payload: Any) -> FlowEntryPointsRequest | FlowPathRequest:
+    """Validate flow dispatcher input: each mode takes its own arguments."""
+    other = "target" if payload.get("mode") == "path" else "symbols"
+    if payload.get(other) is not None:
+        raise ValueError(f"mode={payload.get('mode', 'entry_points')!r} does not take {other}")
+    return _FLOW_REQUEST_ADAPTER.validate_python({"mode": "entry_points", **payload})
 
 
 class _ReviewRequestBase(BaseModel):

@@ -166,6 +166,7 @@ every chain hop is a graph edge, and the output is 3.2–3.8K characters.
 |---|---|
 | `entry_points` with `target` | the nearest entry points that reach the target, 10 by default: `entry_point`, `kind`, `chain` (qualified names in call order), `hops`, and in `standard` `file` and `line`; `entry_points_omitted`, `reached_callers`, `truncated` |
 | `entry_points` without `target` | the repository's entry points per declared unit: `unit`, `unit_kind`, `entry_point_count`, `kinds` (count per kind), the first `limit` `entry_points` (`entry_point`, `kind`, and in `standard` `file` and `line`), `entry_points_omitted`; and `kinds` and `entry_point_count` overall |
+| `path` with `symbols` | [the call chains between the symbols](#paths-between-symbols), and possible run-time links where there are none |
 | `get` | deprecated: one stored flow, `detail_level` honoured (`minimal` drops `steps` and `path`), for one release |
 
 Entry kinds, from the first rule that holds:
@@ -206,6 +207,41 @@ route does.
 
 `review_tool(mode="affected_flows")` becomes the same search run from each
 changed function: which entry points the change reaches.
+
+## Paths between symbols
+
+<!-- derived-from #target-contract -->
+
+`mode="path"` (added 2026-12-24) answers a second question: **how do these
+symbols call one another, and if the calls do not connect them, where may
+the flow continue at run time?** Before it, a forward path took one
+`callees_of` call per hop. The idea comes from SpannerCG's `explore`, which
+finds a call chain among the symbols a query names and announces the
+dispatch site where the chain breaks.
+
+- `paths`: from each symbol, a breadth-first search over the edges the
+  entry-point search follows, stopping at the next named symbol on each
+  path. One shortest chain per connected pair, whatever order the symbols
+  are given in.
+- `possible_links`, only when the paths leave the symbols in separate
+  `groups`: places between what one symbol reaches and what reaches another.
+
+| Kind | The site | The candidate |
+|---|---|---|
+| `unresolved_call` | a call the graph left as a bare name | a function of that name whose type the receiver's known type allows; for Go, any type, since a Go type does not name the interfaces it satisfies |
+| `override` | a call bound to a base method | a method of a declared subtype with the same name |
+| `value_use` | code the first symbol reaches, or the top level of a file it goes through, that passes or stores a function | that function |
+
+A possible link is a lead, never an edge: it is not in `paths`, and
+`callers_of`, `tests_for`, and `untested_change` do not see it. SpannerCG
+writes such guesses into its graph as `calls` edges; here that would make
+"who calls this" unreliable. Links sort by distance from the two symbols,
+with `unresolved_call` on a name more than 3 functions share last;
+`same_name_count` says how many share it.
+
+Not found: a target chosen by a string (`getattr(obj, name)`,
+`_tool("module:function")`), because the graph records no value for it, and
+a break that takes two run-time hops.
 
 ## Fate of the stored flows
 

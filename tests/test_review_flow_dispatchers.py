@@ -30,7 +30,7 @@ def test_review_wrapper_exposes_typed_dispatch_args() -> None:
 def test_flow_wrapper_exposes_typed_dispatch_args() -> None:
     params = inspect.signature(crg_main.flow_tool).parameters
 
-    assert list(params) == ["mode", "limit", "detail_level", "target", "repo_root"]
+    assert list(params) == ["mode", "limit", "detail_level", "target", "symbols", "repo_root"]
     assert params["mode"].default == "entry_points"
 
 
@@ -106,8 +106,19 @@ def test_flow_routes_modes(monkeypatch) -> None:
     monkeypatch.setattr(flow_dispatcher, "native_tool", fake_native)
 
     flow_dispatcher.flow_func(mode="entry_points", target="helper", repo_root="/repo")
+    flow_dispatcher.flow_func(mode="path", symbols=["main", "helper"], repo_root="/repo")
 
-    assert opened == ["/repo"]
+    assert opened == ["/repo", "/repo"]
+    assert calls[1] == (
+        "flow_tool",
+        {
+            "mode": "path",
+            "repo_root": "/repo",
+            "symbols": ["main", "helper"],
+            "limit": 10,
+            "detail_level": "standard",
+        },
+    )
     assert calls[0] == (
         "flow_tool",
         {

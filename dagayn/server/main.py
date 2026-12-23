@@ -693,27 +693,34 @@ async def review_tool(
 
 @mcp.tool()
 def flow_tool(
-    mode: Literal["entry_points"] = "entry_points",
+    mode: Literal["entry_points", "path"] = "entry_points",
     limit: Optional[int] = None,
     detail_level: Literal["minimal", "standard"] = "standard",
     target: Optional[str] = None,
+    symbols: Optional[list[str]] = None,
     repo_root: Optional[str] = None,
 ) -> ToolPayload:
-    """Find where code is entered from.
+    """Find where code is entered from, or how symbols call one another.
 
     ``entry_points``: the nearest entry points (main, handlers, FFI exports,
     uncalled functions, trait-dispatched methods) reaching ``target``, each
     with one shortest call chain.
 
+    ``path``: the shortest call chains among ``symbols``. Where static calls
+    do not connect them, ``possible_links`` names the call sites, overrides,
+    and stored callbacks that may at run time: leads, not calls.
+
     Args:
-        limit: Maximum entry points. Default: 10.
-        target: Symbol; omit to list the entry points per unit.
+        limit: Maximum entry points or possible links. Default: 10.
+        target: (entry_points) Symbol; omit to list the entry points per unit.
+        symbols: (path) 2 to 8 symbols, in any order.
     """
     payload = _tool("flow_dispatcher:flow_func")(
         mode=mode,
         limit=limit,
         detail_level=detail_level,
         target=target,
+        symbols=symbols,
         repo_root=_resolve_repo_root(repo_root),
     )
     return summary_at_verbose_only(payload, detail_level)

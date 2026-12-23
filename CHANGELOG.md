@@ -4,6 +4,15 @@ All notable changes to `dagayn` are documented here.
 
 ## Unreleased
 
+### Added
+
+- `flow_tool(mode="path", symbols=[...])` returns the shortest call chains
+  among 2 to 8 symbols, in whichever direction they call. Where static
+  calls do not connect them, `possible_links` names the unbound calls,
+  overrides, and stored or passed functions between what one reaches and
+  what reaches the other. These are leads; the graph gains no edge
+  ([Paths between symbols](docs/plans/FLOW-TOOL-TARGET.md#paths-between-symbols)).
+
 ### Changed
 
 - tsrs, the TypeScript checker behind `dagayn-scip-typescript`, moves from

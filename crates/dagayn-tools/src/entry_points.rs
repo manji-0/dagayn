@@ -25,7 +25,7 @@ use crate::units::UnitIndex;
 /// is no hop limit: the search keeps a visited set, so it ends; on this
 /// repository the longest chain is 21 hops and no search visits more than
 /// 840 callers (docs/plans/FLOW-TOOL-TARGET.md#order-of-work).
-const MAX_VISITED: usize = 10_000;
+pub(crate) const MAX_VISITED: usize = 10_000;
 /// Languages whose files run no code at load time: a call attributed to
 /// such a file comes from a constant or a macro, not a script.
 const NO_TOP_LEVEL_CODE: &[&str] = &[
@@ -78,7 +78,10 @@ fn entry_kind(node: &GraphNode, has_callers: bool) -> Option<&'static str> {
 /// The target node: an exact qualified name, else the nodes another
 /// spelling of it names (`crate::target`), else the nodes of that name.
 /// `Err` carries the candidates when there are several.
-fn resolve(store: &GraphStore, target: &str) -> Option<Result<Option<GraphNode>, Vec<GraphNode>>> {
+pub(crate) fn resolve(
+    store: &GraphStore,
+    target: &str,
+) -> Option<Result<Option<GraphNode>, Vec<GraphNode>>> {
     if let Some(node) = store.get_node(target).ok()? {
         return Some(Ok(Some(node)));
     }
