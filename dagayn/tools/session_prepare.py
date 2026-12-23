@@ -19,7 +19,7 @@ from ._common import (
     graph_answerability_summary,
     make_response,
 )
-from .build import build_or_update_graph
+from .build import LISTED_FILES, build_or_update_graph
 from .sync_status import (
     _local_embedding_requested,
     assess_graph_sync,
@@ -135,6 +135,33 @@ def _resolve_repo(repo_root: str | None, *, from_hook: bool = False) -> Path:
     from ..incremental_files import find_project_root
 
     return Path(find_project_root()).resolve()
+
+
+def _bounded_build(build_result: ToolPayload) -> ToolPayload:
+    """*build_result* for a reply: each file list cut to ``LISTED_FILES``.
+
+    What a list leaves out is counted in ``<key>_omitted``. A pull of a few
+    hundred files used to fill the agent's context with their names, three
+    times over.
+    """
+    bounded = dict(build_result)
+    for key in ("changed_files", "dependent_files"):
+        files = bounded.get(key) or []
+        if len(files) > LISTED_FILES:
+            bounded[key] = files[:LISTED_FILES]
+            bounded[f"{key}_omitted"] = len(files) - LISTED_FILES
+    sources = bounded.get("change_file_sources") or {}
+    omitted = {
+        source: len(files) - LISTED_FILES
+        for source, files in sources.items()
+        if len(files) > LISTED_FILES
+    }
+    if omitted:
+        bounded["change_file_sources"] = {
+            source: files[:LISTED_FILES] for source, files in sources.items()
+        }
+        bounded["change_file_sources_omitted"] = omitted
+    return bounded
 
 
 def _structure_embed_files(build_result: ToolPayload | None, pending_files: list[str]) -> list[str]:
@@ -518,7 +545,7 @@ def session_prepare(
     if seed_info is not None:
         response["worktree_seed"] = seed_info
     if build_result is not None:
-        response["build"] = build_result
+        response["build"] = _bounded_build(build_result)
     if embedding_result is not None:
         response["embedding"] = embedding_result
     if build_result and build_result.get("warnings"):

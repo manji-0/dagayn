@@ -29,6 +29,9 @@ _LOCAL_EMBEDDING_LLAMA_QWEN3 = "llama-qwen3"
 _LOCAL_EMBEDDING_ENV_LOCK = threading.Lock()
 _HOOK_UPDATE_ENV = "DAGAYN_HOOK_UPDATE"
 
+#: Files a reply or summary names before it counts the rest.
+LISTED_FILES = 10
+
 #: How long one embedding slice may hold the exclusive graph lock. Kept well
 #: under ``DEFAULT_READ_LOCK_TIMEOUT`` (10s) so an MCP reader that arrives
 #: mid-run waits for one slice instead of timing out on the whole pass.
@@ -40,6 +43,13 @@ _DEFAULT_EMBED_SLICE_SECONDS = 4.0
 #: to nobody: this has to exceed ``write_lock._MAX_POLL_INTERVAL`` for a queued
 #: reader to actually get its turn.
 _EMBED_SLICE_HANDOFF_SECONDS = 0.25
+
+
+def _listed(files: list[str] | None) -> str:
+    """The first ``LISTED_FILES`` of *files*, and how many more there are."""
+    files = files or []
+    more = len(files) - LISTED_FILES
+    return f"{files[:LISTED_FILES]}" + (f" and {more} more" if more > 0 else "")
 
 
 def _embed_slice_seconds() -> float | None:
@@ -664,8 +674,8 @@ def build_or_update_graph(
                     f"Incremental update: {build_result.files_updated} files re-parsed, "
                     f"{build_result.total_nodes} nodes and "
                     f"{build_result.total_edges} edges updated. "
-                    f"Changed: {build_result.changed_files}. "
-                    f"Dependents also updated: {build_result.dependent_files}."
+                    f"Changed: {_listed(build_result.changed_files)}. "
+                    f"Dependents also updated: {_listed(build_result.dependent_files)}."
                 )
 
         # Pass changed_files for incremental community detection.

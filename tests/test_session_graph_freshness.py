@@ -364,6 +364,27 @@ class TestSessionPrepareContract:
         assert result["phases"]["structure"] == "done"
         _assert_structure_ready(result, main_repo)
 
+    def test_a_large_pull_is_counted_not_listed(self, main_repo: Path):
+        """The reply to a pull of many files names a few and counts the rest."""
+        kwargs = {"repo_root": str(main_repo), "local_embedding": "none", "budget_seconds": 60}
+        session_prepare(**kwargs)
+        for i in range(40):
+            (main_repo / f"mod_{i:02}.py").write_text(f"def f_{i:02}():\n    return {i}\n")
+        git(main_repo, "add", "-A")
+        git(main_repo, "commit", "-q", "-m", "forty modules")
+
+        result = session_prepare(**kwargs)
+
+        _assert_structure_ready(result, main_repo)
+        build = result["build"]
+        assert build["files_updated"] == 40
+        assert len(build["changed_files"]) == 10
+        assert build["changed_files_omitted"] == 30
+        assert build["change_file_sources_omitted"] == {"files": 30, "base_diff": 30}
+        assert "and 30 more" in result["summary"]
+        assert "mod_39.py" not in json.dumps(result)
+        assert "f_39" in _node_names(main_repo)
+
     def test_uc_s2_noop_when_already_synced(self, main_repo: Path):
         _seed_store(main_repo, head_sha=_head(main_repo))
         with patch("dagayn.tools.session_prepare.build_or_update_graph") as build:
