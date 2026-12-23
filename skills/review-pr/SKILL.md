@@ -32,10 +32,7 @@ retrieval setup.
 3. **Refresh only when needed**: if `graph_health.status` is `empty` or
    `sync.state` is `unbuilt` / `commit_drift` (e.g. right after the checkout),
    follow `next`, or call `ensure_graph_tool()` to wait for the
-   refresh (it already re-syncs a moved HEAD; `force=True` is only for
-   uncommitted edits). Otherwise skip ensure and go to review.
-   Do not call `ensure_graph_tool(force=True)` on every PR when the graph is
-   already current — it re-parses the changed files each time.
+   refresh. Otherwise skip ensure and go to review.
 4. **Get the findings**: `review_tool(mode="changes", base="<merge-base>")`.
    Read `findings` first: each is one claim to check that the diff does not
    show, with a `kind`, the place to look, `evidence` or `sites`, and an

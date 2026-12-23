@@ -146,7 +146,7 @@ Targets:
    of the section, `derived-from` for source material, links for narrative
    references, documentation directives for code obligations, and backticks
    for exact low-intent symbol mentions.
-3. Save and run `ensure_graph_tool(force=True)` (minimal post-processing, which
+3. Save and run `ensure_graph_tool()` (minimal post-processing, which
    includes Markdown link resolution). Use
    `build_or_update_graph_tool(local_embedding="none")` only when you need the
    advanced build controls.
@@ -172,7 +172,7 @@ Targets:
 1. Re-read top to bottom; tighten prose, rebalance sections.
 2. Re-check every backticked symbol for exactly one exact symbol match; if
    ambiguous, switch to a `describes` directive or plain text.
-3. `ensure_graph_tool(force=True)`, then `importers_of` and `imports_of` again:
+3. `ensure_graph_tool()`, then `importers_of` and `imports_of` again:
    no edge present in Stage 2 should have disappeared. (`markdown_artifact_refs_dropped`
    counts both deleted code spans and demoted directives.)
 
@@ -186,7 +186,7 @@ the document replaces another, say `<!-- supersedes ./old-design.md -->`. Then
 ## CLI fallback
 
 ```bash
-dagayn tool ensure_graph_tool --arg force=true
+dagayn tool ensure_graph_tool
 dagayn tool query_graph_tool --arg pattern='"file_summary"' --arg target='"docs/design.md"'
 dagayn tool query_graph_tool --arg pattern='"implementations_of"' --arg target='"docs/design.md::contract-section"'
 dagayn tool query_graph_tool --arg pattern='"imports_of"' --arg target='"docs/design.md"'

@@ -20,6 +20,29 @@ All notable changes to `dagayn` are documented here.
   in `initialize`; the MCP snapshots and `mcp_surface.json` follow.
   `server/discover` is unchanged.
 - CI uses `actions/checkout@v7` and `astral-sh/setup-uv@v10.3.3`.
+- The `ensure_graph_tool` reply names at most 10 files per list and counts
+  the rest (`changed_files_omitted`, `dependent_files_omitted`,
+  `change_file_sources_omitted`). A pull of 551 files used to answer with
+  112 KB of file names.
+
+### Fixed
+
+- `refactor_tool(mode="rename")` no longer edits calls of another symbol
+  with the same name. A call bound to another definition was listed as a
+  `medium` `bare_call` edit, and `apply_refactor_tool` applied it.
+- `refactor_tool(mode="rename")` takes a `qualified_name` (or `Type.method`)
+  as `old_name`. It used to fall back to the first search hit, often the
+  file itself, and every edit of the preview was skipped. A bare name is
+  looked up exactly, not among the first ten search hits, and a name no
+  symbol has is `not_found` instead of a preview of the closest hit.
+- The `ensure_graph_tool` description, the `trust` section, and the skills
+  say what a plain call does: it indexes uncommitted edits, so `force=True`
+  is not needed for them. The `trust` section no longer names
+  `missing_flows`, which nothing reports since 10.0.0.
+- The installed Markdown policy gives the slug rule the parser uses: each
+  space or hyphen becomes a `-`, with no collapsing.
+- `nix develop` starts again: `flake.lock` pinned a rust-overlay older than
+  Rust 1.100.0.
 
 ## 11.2.0 — 2026-11-09
 

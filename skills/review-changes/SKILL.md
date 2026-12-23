@@ -17,7 +17,7 @@ it, which tests cover it, and which docs are linked to it. Read the
    `graph_health.status` is `empty` or `sync.state` is `unbuilt` /
    `commit_drift`, follow `next`; call `ensure_graph_tool()`
    only when you must wait for the refresh. A dirty worktree is not refreshed
-   automatically: use `ensure_graph_tool(force=True)` when uncommitted edits
+   automatically: use `ensure_graph_tool()` when uncommitted edits
    matter and hooks have not caught up.
 2. **Summarize the change**: `review_tool(mode="changes", base=...)`. Change
    detection is the `base` diff plus staged, unstaged, and untracked files
@@ -62,7 +62,7 @@ it, which tests cover it, and which docs are linked to it. Read the
       DocSection).
    3. Edit them with the `writing-markdown-document` skill, keeping `dagayn:`
       directives and heading slugs accurate.
-   4. `ensure_graph_tool(force=True)`, then re-check `docs_for` /
+   4. `ensure_graph_tool()`, then re-check `docs_for` /
       `implementations_of` on the touched paths.
    If the docs work is deferred, list each doc path and role in the review.
 

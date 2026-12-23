@@ -951,7 +951,7 @@ fn tests_for_without_a_direct_test_names_the_callers_walk() {
 
 #[test]
 fn rust_calls_through_a_field_and_paths_in_code_reach_other_files() {
-    // dagayn: tests crates/dagayn-graph/src/postprocess/returned.rs::resolve_field_receivers
+    // dagayn: tests crates/dagayn-graph/src/postprocess/returned/mod.rs::resolve_field_receivers
     let repo = Repo::new("rust-fields", false);
     repo.write(
         "Cargo.toml",
@@ -1048,7 +1048,7 @@ fn rust_calls_through_a_field_and_paths_in_code_reach_other_files() {
 
 #[test]
 fn typescript_untyped_parameters_are_typed_by_the_members_they_use() {
-    // dagayn: tests crates/dagayn-graph/src/postprocess/returned.rs::resolve_shape_receivers
+    // dagayn: tests crates/dagayn-graph/src/postprocess/returned/mod.rs::resolve_shape_receivers
     let repo = Repo::new("ts-shape", false);
     repo.write(
         "src/req.ts",
@@ -1931,7 +1931,7 @@ fn go_callers_of_leaves_out_calls_on_concrete_standard_library_types() {
 /// on a value of unknown origin still is.
 #[test]
 fn go_callers_of_leaves_out_calls_on_what_a_standard_library_function_returned() {
-    // dagayn: tests crates/dagayn-graph/src/postprocess/returned.rs::resolve_returned_receivers
+    // dagayn: tests crates/dagayn-graph/src/postprocess/returned/mod.rs::resolve_returned_receivers
     let repo = Repo::new("go-std-returned-calls", false);
     repo.write("go.mod", "module example.com/demo\n\ngo 1.22\n");
     repo.write(
@@ -1977,7 +1977,7 @@ fn go_callers_of_leaves_out_calls_on_what_a_standard_library_function_returned()
 /// method, so it stays among the calls that go to no definition.
 #[test]
 fn go_callers_of_keeps_calls_on_what_a_generic_or_dependency_api_returned() {
-    // dagayn: tests crates/dagayn-graph/src/postprocess/returned.rs::resolve_returned_receivers
+    // dagayn: tests crates/dagayn-graph/src/postprocess/returned/mod.rs::resolve_returned_receivers
     let repo = Repo::new("go-std-generic-returned-calls", false);
     repo.write(
         "go.mod",

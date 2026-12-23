@@ -117,7 +117,6 @@ Done criteria:
 
 <!-- derived-from ../audits/dagayn-fundamental-principles-recommendations.md#recommended-roadmap-shape -->
 <!-- dagayn: discusses-artifact ../../crates/dagayn-tools/src/review.rs::Review.changes -->
-<!-- dagayn: discusses-artifact ../../crates/dagayn-tools/src/review_summary.rs::change_analysis_summary -->
 
 `review_tool(mode="changes")` を最初の本格適用先にする。
 
@@ -149,7 +148,6 @@ Done criteria:
 
 <!-- derived-from ../audits/dagayn-fundamental-principles-recommendations.md#stability-as-a-quality-spine -->
 <!-- dagayn: discusses-artifact ../../crates/dagayn-tools/src/review_summary.rs::stability_profiles -->
-<!-- dagayn: discusses-artifact ../../crates/dagayn-tools/src/review_summary.rs::stability_contracts -->
 
 stable または should-be-stable component に対する品質期待を、review 専用 helper から
 dagayn 全体の policy signal にする。
@@ -227,7 +225,6 @@ Done criteria:
 ## Step 7: Architecture And Flow Calibration
 
 <!-- derived-from ../audits/dagayn-fundamental-principles-recommendations.md#what-dagayn-is-not -->
-<!-- dagayn: discusses-artifact ../../crates/dagayn-tools/src/community.rs::architecture_health -->
 
 architecture と flow は verdict ではなく lead として返す。
 
@@ -272,7 +269,6 @@ Done criteria:
 ## Step 9: Guidance Evaluation Loop
 
 <!-- derived-from ../audits/dagayn-fundamental-principles-recommendations.md#evaluation-recommendations -->
-<!-- dagayn: discusses-artifact ../../dagayn/eval/benchmarks/guidance_precision.py::run -->
 
 最後に、guidance が実際に役立つかを測る loop を強化する。
 

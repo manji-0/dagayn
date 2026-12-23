@@ -40,7 +40,7 @@ retrieval setup.
    flow entry, same interface style). Keep nearby `dagayn:` directives and
    update their targets if you rename anything.
 5. **Refresh the graph**: edit hooks only queue an async update
-   (`dagayn queue status` shows it), so call `ensure_graph_tool(force=True)`
+   (`dagayn queue status` shows it), so call `ensure_graph_tool()`
    when the review must see your edit.
 6. **Verify**: `review_tool(mode="changes", detail_level="minimal")` and read
    `findings`. Fix each `dangling_reference` or `unchanged_caller` site, run

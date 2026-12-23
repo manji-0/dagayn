@@ -353,7 +353,10 @@ class TestGenerateSkills:
         for content in (delta, pr):
             assert "Refresh only when needed" in content
             assert "Otherwise skip ensure" in content
-            assert "Do not call `ensure_graph_tool(force=True)` on every" in content
+        # A plain call indexes uncommitted edits too; `force` only repeats work.
+        for skill in skills_dir.iterdir():
+            text = (skill / "SKILL.md").read_text()
+            assert "force=True" not in text and "force=true" not in text, skill.name
 
     def test_explore_skill_uses_the_unit_map(self, tmp_path):
         """Generated exploration skill should read the overview's unit map."""

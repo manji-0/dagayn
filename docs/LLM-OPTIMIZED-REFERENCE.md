@@ -6,7 +6,7 @@
 Install with `pip install dagayn` or `uv tool install dagayn`, then run `dagayn install`.
 
 First graph: `ensure_graph_tool()` on the default MCP surface, or `dagayn build` from the CLI.
-Routine refresh: hooks, `dagayn update`, `dagayn watch`, or `ensure_graph_tool(force=True)` when stale.
+Routine refresh: hooks, `dagayn update`, `dagayn watch`, or `ensure_graph_tool()` when stale.
 
 Linked worktrees: `dagayn worktree sync` (or the `worktree-sync` skill) inherits the main checkout graph/MCP config before analysis.
 
@@ -87,11 +87,9 @@ Freshness first: `get_minimal_context_tool` reports `sync.state`. On
 `commit_synced` or `worktree_ahead` the graph describes the working tree. On
 `commit_drift` or `worktree_behind`, edges of files changed since the build may
 be out of date, so answers about those files are Low until `ensure_graph_tool()`
-refreshes them (`force=True` for `worktree_behind`: a plain call leaves
-uncommitted edits to the edit hooks). `graph_health.reason_codes` says why the
-graph is short: `missing_flows` / `missing_communities` mean post-processing
-has not run (not that edges are wrong), and `status` can still read `ok` with
-them.
+refreshes them, uncommitted edits included. `graph_health.reason_codes` says why
+the graph is short: `missing_communities` means post-processing has not run (not
+that edges are wrong), and `status` can still read `ok` with it.
 
 Highest (state it as fact):
 - `HIGH` and `EXTRACTED` edges. The parser settles them from what the code
@@ -169,7 +167,7 @@ The fork is designed to work well when docs, app code, and Terraform all change 
 Recommended sequence for reviewing a PR or branch:
 
 1. `get_minimal_context_tool(task="PR review")`
-2. Refresh only when empty/stale: `ensure_graph_tool()` or `ensure_graph_tool(force=True)`; use `build_or_update_graph_tool(base="main")` only on the advanced surface when an explicit base ref is required
+2. Refresh only when empty/stale: `ensure_graph_tool()`; use `build_or_update_graph_tool(base="main")` only on the advanced surface when an explicit base ref is required
 3. `review_tool(mode="changes", base=<merge base of the branch and main>)` and read `findings` first (plain `base="main"` also counts commits that landed on `main` after the branch point, as reversed changes)
 4. Prefer `query_graph_tool(pattern="source_of")` for one `qualified_name` over full-file reads; use relationship `query_graph_tool` patterns such as `callers_of` only to follow up a finding
 

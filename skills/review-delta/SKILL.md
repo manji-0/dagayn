@@ -19,9 +19,7 @@ has the compact workflow if you want it in context.
    `sync.state` is `unbuilt` / `commit_drift`, follow `next`. If
    the working tree is newer than the graph (edit hooks only queue an async
    update; `dagayn queue status` shows it), call
-   `ensure_graph_tool(force=True)`. Otherwise skip ensure and go straight to
-   review. Do not call `ensure_graph_tool(force=True)` on every review: a
-   forced refresh re-parses the changed files each time.
+   `ensure_graph_tool()`. Otherwise skip ensure and go straight to review.
 3. **Get the findings**: `review_tool(mode="changes",
    detail_level="minimal")`. With no `base`, a tree with uncommitted edits to
    tracked files reviews only that work in progress (`HEAD`); a clean tree

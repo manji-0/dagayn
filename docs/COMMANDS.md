@@ -499,11 +499,14 @@ Default tool names are:
 `refactor_id` is session-scoped (in-memory, expires after 10 minutes), so
 apply the preview with `apply_refactor_tool` in the same `dagayn serve` MCP
 session (expose it via `dagayn serve --tools all`); a fresh `dagayn tool`
-process cannot resolve an id from an earlier invocation. Prompts, hints, and
+process cannot resolve an id from an earlier invocation. `old_name` is a bare
+name or a `qualified_name`; a bare name several symbols share previews the first
+of them (`ambiguous`, `candidates`). Prompts, hints, and
 next-step suggestions on the default surface name only default-surface tools.
 
 `ensure_graph_tool` bootstraps an empty graph, or refreshes when HEAD/worktree
 has drifted (and always with `force=True`), using `postprocess="minimal"`.
+Its reply names at most 10 files per list and counts the rest (`*_omitted`).
 Local embedding mode inherits `dagayn serve --local-embedding`. Prefer it on
 the default MCP surface; keep `build_or_update_graph_tool` for explicit
 maintenance via `--tools all` or `dagayn tool`.

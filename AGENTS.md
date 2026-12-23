@@ -194,7 +194,8 @@ analysis sees it:
   proceed until it resolves), `supersedes` (replaces it; place it in the new
   document), or `derived-from` (built from it).
 - `<target>`: `#section-slug` (same document), `./path.md`, or
-  `./path.md#slug`. Slugs follow GitHub rules: lowercase, punctuation
-  removed, spaces collapsed to `-`. External URLs stay ordinary links.
+  `./path.md#slug`. Slugs are lowercase with punctuation removed and each
+  space or hyphen turned into `-`, not collapsed (`## Stage 1 — Outline` →
+  `stage-1--outline`). External URLs stay ordinary links.
 - No real dependency, no directive. The `writing-markdown-document` skill
   has the full rules.

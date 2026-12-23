@@ -27,11 +27,11 @@ the selected embedding mode so graph builds refresh the right retrieval indexes.
    - `unbuilt` (empty graph) or `commit_drift` (HEAD moved): follow
      `next` (`ensure_graph_tool` first, unless a refresh is queued); the server has usually queued a refresh already.
    - `worktree_behind` (uncommitted edits not indexed yet): refresh with
-     `ensure_graph_tool(force=True)`.
+     `ensure_graph_tool()`.
    - `worktree_ahead` / `commit_synced`: already current; nothing to build.
 2. **Bootstrap or refresh**:
-   - Default MCP surface: `ensure_graph_tool()`, or `force=True` for
-     uncommitted edits (an empty graph still gets a full parse). It inherits
+   - Default MCP surface: `ensure_graph_tool()`, a full parse of an empty graph
+     and otherwise only what changed, uncommitted edits included. It inherits
      the server's embedding mode and runs **minimal** post-processing: structure
      and search, but no communities.
    - Communities missing (`graph_health.reason_codes` lists

@@ -158,7 +158,7 @@
      "tags": []
     }
    },
-   "description": "Ensure the graph exists and matches HEAD before analysis.\n\nBuilds an empty graph (minimal post-processing: no communities) and\nrefreshes one that describes another commit. Uncommitted edits are left to\nthe edit hooks unless ``force=True``. Full rebuilds: ``dagayn build``.",
+   "description": "Ensure the graph exists and matches the working tree before analysis.\n\nBuilds an empty graph (minimal post-processing: no communities) and\nrefreshes one that describes another commit or lacks uncommitted edits;\ndoes nothing when it is current. Full rebuilds: ``dagayn build``.",
    "inputSchema": {
     "properties": {
      "repo_root": {
@@ -853,7 +853,7 @@
      "tags": []
     }
    },
-   "description": "Plan refactors from the graph: findings, dead code, rename previews.\n\nModes:\n- suggest (default): ``findings``.\n- dead_code: functions/classes nothing refers to: no caller, test,\n  importer, entry point, registration, FFI export, override, or other\n  mention of the name. Candidates that may still be used are counted in\n  ``suppressed`` (filter with ``kind``, ``file_pattern``).\n- rename: preview renaming ``old_name`` to ``new_name``. Returns edits and a\n  ``refactor_id`` (valid 10 min) for ``apply_refactor_tool`` in the same\n  ``dagayn serve`` session (advanced surface: ``dagayn serve --tools all``).",
+   "description": "Plan refactors from the graph: findings, dead code, rename previews.\n\nModes:\n- suggest (default): ``findings``.\n- dead_code: functions/classes nothing refers to: no caller, test,\n  importer, entry point, registration, FFI export, override, or other\n  mention of the name. Candidates that may still be used are counted in\n  ``suppressed`` (filter with ``kind``, ``file_pattern``).\n- rename: preview renaming ``old_name`` (a ``qualified_name``, or a bare\n  name) to ``new_name``. Returns edits and a ``refactor_id`` (valid 10 min)\n  for ``apply_refactor_tool`` in the same ``dagayn serve`` session\n  (advanced surface: ``dagayn serve --tools all``).",
    "inputSchema": {
     "properties": {
      "mode": {

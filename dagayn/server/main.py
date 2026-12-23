@@ -342,11 +342,11 @@ async def ensure_graph_tool(
     repo_root: Optional[str] = None,
     force: bool = False,
 ) -> ToolPayload:
-    """Ensure the graph exists and matches HEAD before analysis.
+    """Ensure the graph exists and matches the working tree before analysis.
 
     Builds an empty graph (minimal post-processing: no communities) and
-    refreshes one that describes another commit. Uncommitted edits are left to
-    the edit hooks unless ``force=True``. Full rebuilds: ``dagayn build``.
+    refreshes one that describes another commit or lacks uncommitted edits;
+    does nothing when it is current. Full rebuilds: ``dagayn build``.
 
     Args:
         force: Run an incremental refresh even when already synced.
@@ -738,9 +738,10 @@ def refactor_tool(
       importer, entry point, registration, FFI export, override, or other
       mention of the name. Candidates that may still be used are counted in
       ``suppressed`` (filter with ``kind``, ``file_pattern``).
-    - rename: preview renaming ``old_name`` to ``new_name``. Returns edits and a
-      ``refactor_id`` (valid 10 min) for ``apply_refactor_tool`` in the same
-      ``dagayn serve`` session (advanced surface: ``dagayn serve --tools all``).
+    - rename: preview renaming ``old_name`` (a ``qualified_name``, or a bare
+      name) to ``new_name``. Returns edits and a ``refactor_id`` (valid 10 min)
+      for ``apply_refactor_tool`` in the same ``dagayn serve`` session
+      (advanced surface: ``dagayn serve --tools all``).
 
     Args:
         limit: (dead_code) Maximum results; see ``total``.

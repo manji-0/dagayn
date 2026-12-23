@@ -42,8 +42,7 @@ retrieval setup.
 5. **Confirm in the owning repo** without switching checkouts: every local tool
    takes `repo_root`, so pass the hit's `repo_path`, e.g.
    `query_graph_tool(pattern="source_of", target=..., repo_root="<repo_path>")`.
-   Refresh that repo first with `ensure_graph_tool(repo_root="<repo_path>")`
-   (`force=True` only for uncommitted edits there).
+   Refresh that repo first with `ensure_graph_tool(repo_root="<repo_path>")`.
 
 ## Rules
 

@@ -14,9 +14,8 @@ what a section is built on.
 
 1. Confirm a doc path was given; ask if not.
 2. Run `get_minimal_context_tool` once. If `graph_health.status` is `empty` or
-   `sync.state` is `unbuilt`, call `ensure_graph_tool()`; if the doc has
-   uncommitted edits (the graph doesn't index a dirty worktree on its own),
-   call `ensure_graph_tool(force=True)`. Wait for it before Stage 1.
+   `sync.state` is `unbuilt`, or the doc has uncommitted edits, call
+   `ensure_graph_tool()` and wait for it before Stage 1.
 3. **Short-doc shortcut**: `wc -l <path>` and
    `rg -n '<!--|`[^`]+`|]\(' <path> | wc -l`. Under 100 lines with no matches
    means nothing to pre-read: go to Stage 3.
@@ -26,7 +25,7 @@ what a section is built on.
 1. **Sections**: `query_graph_tool(pattern="file_summary", target="<doc.md>")`.
    Use the `DocSection` rows (their `name` is the slug); `DocBody` rows are the
    section bodies. If it's empty, refresh once with
-   `ensure_graph_tool(force=True)`; still empty means a brand-new file — read
+   `ensure_graph_tool()`; still empty means a brand-new file — read
    it as plain text. For a question about one heading, fetch just that section
    with `query_graph_tool(pattern="source_of", target="<doc.md>::<slug>")`.
 2. **Who depends on it**: `query_graph_tool(pattern="importers_of",

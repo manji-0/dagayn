@@ -32,13 +32,10 @@ edit set, and verify impact afterwards.
    When the repository has SCIP indexers installed, `dagayn build --scip` makes
    call targets compiler-accurate and is worth running before a large rename.
 4. **Preview renames**: `refactor_tool(mode="rename", old_name=..., new_name=...)`.
-   `old_name` is resolved by search, so check `ambiguous`, `candidates`, and
-   `warnings`. An ambiguous preview takes the first match and can include calls
-   to its namesakes, so don't apply it. Take the sites from the graph instead,
-   `callers_of` on the right symbol's `qualified_name` (each row has `lines`)
-   and `importers_of` on its file, and edit them yourself. Otherwise review
-   every edit with `confidence: "medium"` (bare calls, imports by name) by
-   reading its source.
+   Pass the symbol's `qualified_name` as `old_name`. A bare name that several
+   symbols share previews only the first of them (`ambiguous`, `candidates`).
+   Review every edit with `confidence: "medium"` (bare calls, imports by name)
+   by reading its source.
 5. **Apply** with `apply_refactor_tool`, which is on the advanced surface
    (`dagayn serve --tools all`). The `refactor_id` lives in the same `dagayn
    serve` session for 10 minutes: call it with `dry_run=True`, then again
