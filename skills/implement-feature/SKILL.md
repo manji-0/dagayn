@@ -54,8 +54,8 @@ retrieval setup.
 
 ## Evidence
 
-Rank results with the Highest / Medium / Low trust tiers in the installed
-dagayn instructions (full rules: `get_docs_section_tool(section_name="trust")`).
+Rank results with the Highest / Medium / Low trust tiers of
+`get_docs_section_tool(section_name="trust")`.
 
 ## Notes
 

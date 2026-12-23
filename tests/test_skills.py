@@ -297,19 +297,19 @@ class TestGenerateSkills:
             assert "get_review_context_tool" not in content
             assert "get_impact_radius_tool" not in content
 
-    def test_refactor_skills_explain_function_concern_profiles(self, tmp_path):
+    def test_refactor_skill_reads_the_evidence_suggest_returns(self, tmp_path):
+        """``refactor_tool(mode="suggest")`` returns no concern profile, only
+        the evidence of its two finding kinds."""
         skills_dir = generate_skills(tmp_path)
         refactor = (skills_dir / "refactor-safely" / "SKILL.md").read_text()
         review = (skills_dir / "review-changes" / "SKILL.md").read_text()
 
-        assert "Function Concern Separation Profiles" in refactor
-        assert "evidence.concern_separation" in refactor
-        assert "role-aware refactoring profile" in refactor
-        assert "purity_likelihood" in refactor
-        assert "missingness" in refactor
-        assert "function_concern_pressure" in review
-        assert "not correctness evidence" in review
-        assert "Do not report a function concern profile as a bug by itself" in review
+        assert "unused_symbol" in refactor
+        for field in ("line_count", "branch_count", "commits_last_90_days"):
+            assert f"`{field}`" in refactor
+        for content in (refactor, review):
+            assert "concern_separation" not in content
+            assert "function_concern_pressure" not in content
 
     def test_generated_skills_use_current_mcp_tool_names(self, tmp_path):
         """Packaged skills should match the 3.0 MCP dispatcher interface."""
@@ -397,8 +397,7 @@ class TestGenerateSkills:
         explore = (skills_dir / "explore-codebase" / "SKILL.md").read_text()
 
         assert "Markdown ↔ code documentation links" in writing
-        # Examples show the comment text only: a full `<!-- dagayn: ... -->`
-        # example would itself be parsed into a real edge.
+        # Examples show the comment text only; the prose says how to wrap it.
         assert "dagayn: implemented-by services/auth.py::refresh_token" in writing
         assert "<!-- dagayn: implemented-by" not in writing
         assert "# dagayn: implements docs/auth-spec.md#Token Refresh" in writing

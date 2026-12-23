@@ -75,11 +75,9 @@ Use documentation directives for intentional obligations between docs and code;
 use plain code spans only for low-intent mentions. The directive belongs to the
 artifact that owns the assertion.
 
-The examples below give the comment **text**. In a real document, wrap that
-text in an HTML comment (`<!--` … `-->`). They are written this way because the
-parser reads `dagayn:` directives even inside code fences and backticks, so a
-complete example in a doc would create a real edge to a target that doesn't
-exist.
+The examples below give the comment **text**. In a Markdown document, wrap that
+text in an HTML comment (`<!--` … `-->`), outside code: a directive inside a
+code fence or backticks is an example and makes no edge.
 
 | Authoring site | Comment text | Stored role | Use when |
 |---|---|---|---|
@@ -99,10 +97,11 @@ All kinds: `implemented-by`, `implements`, `explained-by`, `has-runbook`,
 Targets:
 - Markdown → code: a concrete `path::symbol` node (e.g.
   `services/auth.py::AuthService.refresh_token`); confirm it exists with
-  `query_graph_tool(pattern="source_of")` before writing it. A dangling target
-  is **not** flagged: the edge stays authored and HIGH, so an
-  `implementations_of` hit doesn't prove the target exists. A bare symbol
-  starts as `<unresolved:Symbol>` (LOW) until exactly one node has that name.
+  `query_graph_tool(pattern="source_of")` before writing it. An
+  `implementations_of` hit doesn't prove the target exists: the edge drops to
+  LOW when the file lacks the symbol, but stays HIGH when the whole file is
+  missing. A bare symbol starts as `<unresolved:Symbol>` (LOW) until exactly
+  one node has that name.
 - Code → Markdown: always a Markdown path plus `#Heading`; the heading is
   slugified (`docs/auth-spec.md#Token Refresh` → `docs/auth-spec.md::token-refresh`).
   From code, a bare `#Heading` would point at the code file.
@@ -160,9 +159,13 @@ Targets:
      for code links; `docs_for` from the code side.
    Keep `zero_result_reason`, `next`, and `missingness` from any empty
    result in your notes instead of assuming the link can't exist.
-5. If a link didn't take effect, recheck the slug and the path base. A link to
-   a misspelled anchor leaves its `REFERENCES` edge at LOW, so look for that;
-   dangling dependency directives and `dagayn:` targets show no such signal.
+5. **Find broken targets**: `architecture_analysis_tool(mode="overview")`
+   reports a directive whose file, section, or `path::symbol` is gone as a
+   `broken_doc_link` (10 at most for the whole repository; `findings_omitted`
+   counts the rest), and `imports_of` marks a missing file `unresolved: true`.
+   Neither shows a misspelled anchor in an ordinary link: compare it with the
+   slugs in the target's `file_summary`. If a link didn't take effect, recheck
+   the slug and the path base.
 
 ## Stage 3 — Polish
 

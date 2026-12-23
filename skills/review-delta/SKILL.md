@@ -55,8 +55,8 @@ has the compact workflow if you want it in context.
 
 ## Evidence
 
-Rank results with the Highest / Medium / Low trust tiers in the installed
-dagayn instructions (full rules: `get_docs_section_tool(section_name="trust")`).
+Rank results with the Highest / Medium / Low trust tiers of
+`get_docs_section_tool(section_name="trust")`.
 
 `contract_doc_not_updated` findings and authored doc links are not optional
 reading: update them (see the "Docs update

@@ -1,6 +1,6 @@
 ---
 name: build-graph
-description: Build, refresh, or repair the dagayn graph — first bootstrap, catching up after a pull or branch switch, missing flows or communities, a rebuild, or SCIP-settled call targets (`dagayn build --scip`). Use when the graph is empty or stale, graph tools return nothing, or the user asks to index or rebuild. In a linked git worktree or jj workspace use worktree-sync instead.
+description: Build, refresh, or repair the dagayn graph — first bootstrap, catching up after a pull or branch switch, missing communities, a rebuild, or SCIP-settled call targets (`dagayn build --scip`). Use when the graph is empty or stale, graph tools return nothing, or the user asks to index or rebuild. In a linked git worktree or jj workspace use worktree-sync instead.
 argument-hint: "[full]"
 ---
 
@@ -33,11 +33,12 @@ the selected embedding mode so graph builds refresh the right retrieval indexes.
    - Default MCP surface: `ensure_graph_tool()`, or `force=True` for
      uncommitted edits (an empty graph still gets a full parse). It inherits
      the server's embedding mode and runs **minimal** post-processing: structure
-     and search, but no flows or communities.
-   - Flows or communities missing (`graph_health.reason_codes` lists
-     `missing_flows` / `missing_communities` — `status` can still read `ok` —
-     right after a bootstrap): run `dagayn postprocess` (`run_postprocess_tool()` on the
-     advanced surface).
+     and search, but no communities.
+   - Communities missing (`graph_health.reason_codes` lists
+     `missing_communities` — `status` can still read `ok` — right after a
+     bootstrap): run `dagayn postprocess` (`run_postprocess_tool()` on the
+     advanced surface). Entry points and affected flows need no
+     post-processing.
    - CLI, full build with post-processing: `dagayn build`; add `--scip` to let
      SCIP indexers settle call targets (TypeScript's and Python's ship with
      dagayn; rust-analyzer, scip-go, ... when installed). Missing
@@ -63,8 +64,10 @@ the selected embedding mode so graph builds refresh the right retrieval indexes.
   files are git's tracked and untracked files minus gitignored ones;
   `.dagaynignore` narrows that further.
 - Edit hooks enqueue `dagayn queue add update` (check `dagayn queue status` if
-  the graph seems behind); hooks never rebuild flows or communities.
-- Check `README.md` "Supported languages and file types" for the language list.
+  the graph seems behind); hooks never rebuild communities.
+- The language list is in dagayn's own README, "Supported languages and file
+  types" (<https://github.com/manji-0/dagayn>); `dagayn status` prints the
+  languages this graph holds.
 
 ## CLI
 
@@ -73,7 +76,7 @@ dagayn build                     # full parse + full post-processing
 dagayn build --force-full-build  # delete graph.db first
 dagayn build --scip              # also settle call targets with SCIP indexers
 dagayn update                    # incremental, from the graph's own commit
-dagayn postprocess               # flows, communities, FTS on an existing graph
+dagayn postprocess               # communities and FTS on an existing graph
 dagayn status                    # graph state and embedding coverage
 dagayn tool ensure_graph_tool
 ```

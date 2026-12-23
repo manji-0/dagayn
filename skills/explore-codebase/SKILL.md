@@ -26,10 +26,10 @@ the selected embedding mode so exploration chooses the right search strategy.
   narrowest pattern (`callers_of`, `callees_of`, `imports_of`, `importers_of`,
   `inheritors_of`, `tests_for`, `docs_for`, `implementations_of`,
   `bridges_from`, `children_of`, `file_summary`, or `source_of`).
-- Everything that reaches a function or file, not just direct neighbours: pass
-  `depth` (up to 6) to `callers_of` or `importers_of` (or `imports_of`, for what
-  a file reaches) instead of calling once
-  per discovered node. `reachability.depth_limit_reached` says whether a deeper
+- Neighborhood exploration: once a concrete start node is chosen, pass `depth`
+  (up to 6) to `callers_of` or `importers_of` for everything that reaches it (or
+  to `imports_of` for what a file reaches) instead of calling once per
+  discovered node. `reachability.depth_limit_reached` says whether a deeper
   walk could find more.
 - The task names a part of the repository (`src/`, one crate): pass
   `path_prefix` so rows outside it drop out; the walk still goes through
@@ -40,13 +40,10 @@ the selected embedding mode so exploration chooses the right search strategy.
 - Changed code, review risk, or blast radius: use `review_tool` before raw
   traversal.
 - Architecture health or structural risk: use
-  `architecture_analysis_tool(mode="overview")` before metric drill-downs.
+  `architecture_analysis_tool(mode="overview")`.
 - Where code is entered from: `flow_tool(mode="entry_points", target=...)`
   lists the nearest entry points reaching a symbol, each with one call
   `chain` in call order.
-- Neighborhood exploration: once a concrete start node is chosen, pass
-  `depth` to `query_graph_tool` (`callers_of`, `importers_of`, `imports_of`)
-  for a transitive chain.
 
 ### Steps
 
@@ -95,10 +92,11 @@ effect from a reproduction; keep them apart in a claim. Full rules:
 - `callees_of` lists repository nodes in `results`; calls into packages
   (`subprocess`, `std`, `react`) appear in `unresolved_targets` because
   packages are not nodes.
-- A bare name matching several symbols returns `status="ambiguous"` with
-  `candidates`; re-query with one of their `qualified_name`s.
-- Flows and communities need full post-processing; if they come back empty
-  right after a bootstrap, run `dagayn postprocess`.
+- A bare name matching several symbols returns `status="ambiguous"`. Read the
+  candidate you mean in `answers`; when there is none, re-query with a
+  `qualified_name` from `candidates`.
+- `tests_for` rows are the tests that call the node directly;
+  `test_reach.through_callers` lists those that reach it through its callers.
 - Markdown ↔ code traceability: `dagayn:` directives are authored
   `CROSS_ARTIFACT` evidence — an HTML comment in a Markdown section
   (`dagayn: implemented-by` with a `path::symbol` target) points to code, and a

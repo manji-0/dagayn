@@ -22,34 +22,37 @@ the selected embedding mode so bug searches balance semantic recall with speed.
    `graph_health.status` is `empty` or `sync.state` is `unbuilt` /
    `commit_drift`, follow `next` (call `ensure_graph_tool()` when
    you need to wait for it).
-2. **Find the code**: `semantic_search_nodes_tool` for the symptom; for a log
+2. **Reproduce it** when that is cheap: run the failing test or command, and
+   keep the output to check the cause and the fix against.
+3. **Find the code**: `semantic_search_nodes_tool` for the symptom; for a log
    line, CLI command, or UI string, one `rg` to map the literal to a node, then
    back to graph tools.
-3. **Read and trace**: `query_graph_tool(pattern="source_of")` for the suspect,
+4. **Read and trace**: `query_graph_tool(pattern="source_of")` for the suspect,
    then `callers_of` / `callees_of`. `callers_of` with `depth` (up to 6) walks
    the caller chain in one call; check `reachability` before calling it the
    whole chain. Calls into packages (`subprocess`, `std`, `builtins`) appear in
    `unresolved_targets` because packages are not nodes — that is expected, not
-   a gap. If a target is `status="ambiguous"`, re-query with a
-   `qualified_name` from `candidates`.
-4. **Find the entry point**: `flow_tool(mode="entry_points",
+   a gap. If a target is `status="ambiguous"`, read the candidate you mean in
+   `answers`; when there is none, re-query with a `qualified_name` from
+   `candidates`.
+5. **Find the entry point**: `flow_tool(mode="entry_points",
    target=<suspect>)` returns the nearest entry points that reach it (`main`,
    framework handlers, FFI exports, uncalled functions, trait-dispatched
    methods), each with one shortest call `chain` to read in order. It never
    walks test code. `dispatched_method` means a trait,
    interface, or framework calls it, which the graph cannot see; an empty list
    means only tests (or dynamic calls) reach the suspect.
-5. **Check recent changes**: `review_tool(mode="changes",
+6. **Check recent changes**: `review_tool(mode="changes",
    detail_level="minimal")` and read `findings`: a `dangling_reference` or
    `unchanged_caller` near the suspect is a likely cause, and `tests_to_run`
    names the tests to rerun. With no `base` it reviews uncommitted edits, or
    the last commit on a clean tree; pass `base=` for older changes. Use
    `callers_of` with `depth` only when the blast radius is still unclear.
-6. **Follow linked docs** when they can explain the behavior: `docs_for` from
+7. **Follow linked docs** when they can explain the behavior: `docs_for` from
    the suspect code point (runbooks and problem statements are often more
    useful than another caller hop), `implementations_of` when the report starts
    from a Markdown contract section.
-7. **Confirm the failing span** with `source_of`; open the file only when the
+8. **Confirm the failing span** with `source_of`; open the file only when the
    span is truncated or stale, or you need the surrounding code.
 
 ## Evidence

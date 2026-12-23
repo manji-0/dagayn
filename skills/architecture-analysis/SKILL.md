@@ -50,8 +50,8 @@ structural facts worth acting on. Answer from those two first.
 
 ## Evidence
 
-Rank results with the Highest / Medium / Low trust tiers in the installed
-dagayn instructions (full rules: `get_docs_section_tool(section_name="trust")`).
+Rank results with the Highest / Medium / Low trust tiers of
+`get_docs_section_tool(section_name="trust")`.
 
 - A finding is a checkable claim with a location: cite its `kind`, `file` /
   `line` or `targets`, and `evidence`, after confirming it at the source.

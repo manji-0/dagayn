@@ -33,8 +33,12 @@ edit set, and verify impact afterwards.
    call targets compiler-accurate and is worth running before a large rename.
 4. **Preview renames**: `refactor_tool(mode="rename", old_name=..., new_name=...)`.
    `old_name` is resolved by search, so check `ambiguous`, `candidates`, and
-   `warnings` (the preview uses the first match). Review every edit with
-   `confidence: "medium"` (bare calls, imports by name) by reading its source.
+   `warnings`. An ambiguous preview takes the first match and can include calls
+   to its namesakes, so don't apply it. Take the sites from the graph instead,
+   `callers_of` on the right symbol's `qualified_name` (each row has `lines`)
+   and `importers_of` on its file, and edit them yourself. Otherwise review
+   every edit with `confidence: "medium"` (bare calls, imports by name) by
+   reading its source.
 5. **Apply** with `apply_refactor_tool`, which is on the advanced surface
    (`dagayn serve --tools all`). The `refactor_id` lives in the same `dagayn
    serve` session for 10 minutes: call it with `dry_run=True`, then again
@@ -51,31 +55,19 @@ edit set, and verify impact afterwards.
 
 ## Judging suggestions
 
-Rank results with the Highest / Medium / Low trust tiers in the installed
-dagayn instructions (full rules: `get_docs_section_tool(section_name="trust")`).
+Rank results with the Highest / Medium / Low trust tiers of
+`get_docs_section_tool(section_name="trust")`.
 
 Suggestions are **Medium** leads. Public APIs, dynamic dispatch, generated
 code, test fixtures, and framework entry points often have no static caller,
-so verify before removing or moving. Prefer suggestions that carry counts,
-thresholds, callers, and reason codes over bare names.
+so verify before removing or moving.
 
-### Function Concern Separation Profiles
-
-A split suggestion's `evidence.concern_separation` is a
-role-aware refactoring profile, not a verdict that the function is bad:
-
-- Read `role` first: boundary functions, CLI handlers, adapters, coordinators,
-  and test helpers may legitimately combine IO and orchestration.
-- Compare `score` with `evidence.split_score_threshold`; above it, concern
-  pressure justifies looking at extraction, not that extraction is safe.
-- `reason_codes` name the pressure (callee spread, branches, side effects,
-  implicit context); `evidence.purity_likelihood` is side-effect evidence, not
-  proof of purity.
-- Check `missingness`: thin source or call evidence calls for `source_of`
-  before you recommend an edit. Start from `action`, and extract one cohesive
-  decision or transformation before moving IO or changing signatures.
-
-`line_count` is on the suggestion.
+A `complex_hotspot` carries `line_count`, `branch_count`, and
+`commits_last_90_days` as `evidence` (`detail_level="minimal"` leaves it out).
+They say where to look, not that a split is safe: read `source_of` first.
+Boundary functions, CLI handlers, adapters, and coordinators may legitimately
+combine IO and orchestration. When a split is worth it, extract one cohesive
+decision or transformation before moving IO or changing signatures.
 
 ## Output budget
 

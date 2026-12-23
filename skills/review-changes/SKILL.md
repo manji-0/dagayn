@@ -111,12 +111,6 @@ effect from a reproduction; keep them apart in a claim. Full rules:
   `next`, and `missingness`; report `truncated` /
   `total` when a result is incomplete. Unresolved (`LOW`) calls can hide
   callers — `dagayn build --scip` settles them where SCIP indexers exist.
-- Function concern profiles (`concern_separation`, the
-  `function_concern_pressure` reason code) come from
-  `refactor_tool(mode="suggest")`, not from review, and are
-  not correctness evidence.
-  Do not report a function concern profile as a bug by itself; if you ran it,
-  mention it as a refactor lead.
 
 ## Output budget
 

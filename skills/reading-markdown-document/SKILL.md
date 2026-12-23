@@ -61,16 +61,15 @@ rg -n '\[[^]]+\]\([^)]+\)' <path>                                          # IMP
 rg -n '`[A-Za-z_][A-Za-z0-9_.]*`' <path>                                   # code-span candidates
 ```
 
-The `dagayn:` scan also matches examples inside code fences and backticks —
-and the parser turns those into real edges too, so a surprising link may come
-from an example.
+The directive and link scans also match examples inside code fences and
+backticks. The parser ignores those, so they are not dependencies.
 
 | What you found | Before reading the body |
 |---|---|
 | `constrained-by` | Hard prerequisite: fetch the cited section of the **target** doc with `source_of` (target `<target.md>::<slug>`, its path taken relative to the directory of the doc you're reading). Always worth it. |
 | `derived-from` / `blocked-by` / `supersedes` | Note the relationship; open the target only if the body leans on it. |
 | Links | Fetch the linked section once with `source_of`; don't chase its onward links unless this doc explicitly points you there. |
-| `dagayn:` directives | Respect the authored direction. For `implemented-by`, `discusses`, or `raises-issue-for`, inspect the code target with `source_of` when it matters; a target that doesn't exist still shows up as an authored edge. |
+| `dagayn:` directives | Respect the authored direction. For `implemented-by`, `discusses`, or `raises-issue-for`, inspect the code target with `source_of` when it matters; a target that is gone still shows up as an authored edge, at `LOW` when its file exists and at `HIGH` when the whole file is missing. |
 | Backticked symbols | Top three by frequency: `source_of` on `<path::symbol>`; add `callers_of` only for call-site questions. |
 | Headings | No calls: keep Stage 1's section list as the table of contents. |
 
@@ -83,14 +82,13 @@ then symbols, if the list is long.
 
 ## Evidence
 
-Rank results with the Highest / Medium / Low trust tiers in the installed
-dagayn instructions (full rules: `get_docs_section_tool(section_name="trust")`).
+Rank results with the Highest / Medium / Low trust tiers of
+`get_docs_section_tool(section_name="trust")`.
 
 In document terms: authored `implemented_by` / `implements_contract` links
 are Highest once the linked code's `source_of` confirms it; explanatory roles
 and directive dependencies are Medium; an empty `implementations_of` or
 `importers_of` is not proof that nothing depends on the doc.
-
 
 ## Stage 3 — Read the body
 
