@@ -24,6 +24,8 @@ const DECLARED: &[&str] = &[
 /// Rename edits a `standard` or `minimal` preview lists; the pending store
 /// keeps every edit for `apply_refactor_tool`.
 const PREVIEW_EDITS: usize = 20;
+/// Candidates an ambiguous rename lists; `candidate_count` counts them all.
+const PREVIEW_CANDIDATES: usize = 10;
 
 pub(crate) fn refactor(context: &Context, arguments: &Map<String, Value>) -> Option<Payload> {
     let args = Args::new(arguments, DECLARED)?;
@@ -354,6 +356,29 @@ fn refactor_id() -> String {
     format!("{:08x}", hasher.finish() as u32)
 }
 
+/// The nodes `old` names: the one with that qualified name, a member written
+/// another way (`T.m`, `T::m`), or those with that bare name, code before
+/// Markdown headings. Not a search: a hit with a different name has lines
+/// that do not hold `old`, and one with this name can rank below the limit.
+fn rename_targets(
+    store: &dagayn_graph::GraphStore,
+    old: &str,
+) -> Option<Vec<dagayn_graph::GraphNode>> {
+    let exact = |qualified: &str| store.get_node(qualified).ok();
+    if old.contains("::")
+        && let Some(node) = exact(old)?
+    {
+        return Some(vec![node]);
+    }
+    let respelled = crate::target::respelled(store, old, exact)?;
+    if !respelled.is_empty() {
+        return Some(respelled);
+    }
+    let mut named = store.get_nodes_by_name(old).ok()?;
+    named.sort_by_key(|node| node.language == "markdown");
+    Some(named)
+}
+
 /// `refactor_func(mode="rename")` with `rename_preview`.
 fn rename(
     store: &dagayn_graph::GraphStore,
@@ -377,12 +402,8 @@ fn rename(
                 .put("new_name", new),
         );
     }
-    let candidates = store.search_nodes(old, 10).ok()?;
-    let node = candidates
-        .iter()
-        .find(|c| c.name == old)
-        .or_else(|| candidates.first());
-    let Some(node) = node.cloned() else {
+    let candidates = rename_targets(store, old)?;
+    let Some(node) = candidates.first() else {
         let mut missingness = answerability.missingness();
         missingness.push(json!({
             "reason_code": "rename_target_not_found_in_graph",
@@ -400,15 +421,26 @@ fn rename(
                 .put("missingness", json!(missingness)),
         );
     };
-    let exact: Vec<&dagayn_graph::GraphNode> =
-        candidates.iter().filter(|c| c.name == old).collect();
+    // What the source lines hold, however `old` spelled the node.
+    let name = node.name.as_str();
+    // An edge bound to another definition is a use of that one, not a
+    // possible use of this node.
+    let bound_elsewhere = |edge: &dagayn_graph::GraphEdge| -> Option<bool> {
+        Some(
+            edge.target_qualified != node.qualified_name
+                && store
+                    .get_node(&edge.target_qualified)
+                    .ok()?
+                    .is_some_and(|target| target.kind != "File"),
+        )
+    };
     let mut edits: Vec<Value> = Vec::new();
     let mut seen: std::collections::HashSet<(String, i64)> = std::collections::HashSet::new();
     let mut add = |file: &str, line: i64, confidence: &str, source: &str, kind: Option<&str>| {
         if !seen.insert((file.to_string(), line)) {
             return;
         }
-        let mut edit = json!({"file": file, "line": line, "old": old, "new": new, "confidence": confidence, "source": source});
+        let mut edit = json!({"file": file, "line": line, "old": name, "new": new, "confidence": confidence, "source": source});
         if let Some(kind) = kind {
             edit["edge_kind"] = json!(kind);
         }
@@ -428,7 +460,10 @@ fn rename(
             _ => {}
         }
     }
-    for edge in store.search_edges_by_target_name(old, "CALLS").ok()? {
+    for edge in store.search_edges_by_target_name(name, "CALLS").ok()? {
+        if bound_elsewhere(&edge)? {
+            continue;
+        }
         add(
             &edge.file_path,
             edge.line,
@@ -438,7 +473,7 @@ fn rename(
         );
     }
     for edge in store.search_import_edges_for_symbol(&node.file_path).ok()? {
-        if import_mentions(store, &edge, old) {
+        if import_mentions(store, &edge, name) {
             add(
                 &edge.file_path,
                 edge.line,
@@ -449,10 +484,10 @@ fn rename(
         }
     }
     for edge in store
-        .search_edges_by_target_name(old, "IMPORTS_FROM")
+        .search_edges_by_target_name(name, "IMPORTS_FROM")
         .ok()?
     {
-        if import_mentions(store, &edge, old) {
+        if !bound_elsewhere(&edge)? && import_mentions(store, &edge, name) {
             add(
                 &edge.file_path,
                 edge.line,
@@ -486,13 +521,14 @@ fn rename(
                 "language": node.language,
             }),
         )
-        .put("ambiguous", exact.len() > 1)
-        .put("candidate_count", exact.len())
+        .put("ambiguous", candidates.len() > 1)
+        .put("candidate_count", candidates.len())
         .put(
             "candidates",
             json!(
-                exact
+                candidates
                     .iter()
+                    .take(PREVIEW_CANDIDATES)
                     .map(|c| json!({
                         "qualified_name": sanitize(&c.qualified_name),
                         "kind": c.kind,
@@ -509,8 +545,12 @@ fn rename(
         .put("missingness", json!([graph_limited.clone()]))
         .put(
             "warnings",
-            if exact.len() > 1 {
-                json!(["Multiple exact symbol matches were found; preview uses the first match."])
+            if candidates.len() > 1 {
+                json!([format!(
+                    "{} symbols match '{old}'; this preview renames {}. To rename another, pass its qualified_name from candidates as old_name.",
+                    candidates.len(),
+                    node.qualified_name
+                )])
             } else {
                 json!([])
             },

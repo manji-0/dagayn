@@ -160,6 +160,148 @@ fn new_side(diff: &str) -> String {
     out
 }
 
+/// Two functions named `load_config`, each with a caller of its own, and a
+/// method: a rename edits the symbol it names and no namesake's calls.
+#[test]
+fn a_rename_edits_only_the_symbol_it_names() {
+    // dagayn: tests crates/dagayn-tools/src/refactor.rs::refactor
+    let repo = Repo::new("rename-namesakes", false);
+    repo.write(
+        "a/x.py",
+        "def load_config():\n    return 1\n\n\ndef use_a():\n    return load_config()\n",
+    );
+    repo.write(
+        "b/y.py",
+        "def load_config():\n    return 2\n\n\ndef use_b():\n    return load_config()\n",
+    );
+    repo.write(
+        "b/store.py",
+        "class Store:\n    def fetch_row(self):\n        return 1\n\n    def first(self):\n        return self.fetch_row()\n",
+    );
+    repo.build();
+    let context = repo.context();
+    let rename = |old: &str| {
+        answer(
+            &context,
+            "refactor_tool",
+            json!({"mode": "rename", "old_name": old, "new_name": "renamed"}),
+        )
+    };
+    let sites = |preview: &Value| -> Vec<String> {
+        let mut sites: Vec<String> = preview["edits"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{preview}"))
+            .iter()
+            .map(|e| {
+                let text = |key: &str| e[key].as_str().expect("text").to_string();
+                format!("{}:{} {}", text("file"), e["line"], text("old"))
+            })
+            .collect();
+        sites.sort();
+        sites
+    };
+
+    for (old, expected) in [
+        (
+            "a/x.py::load_config",
+            ["a/x.py:1 load_config", "a/x.py:6 load_config"],
+        ),
+        (
+            "b/y.py::load_config",
+            ["b/y.py:1 load_config", "b/y.py:6 load_config"],
+        ),
+        (
+            "b/store.py::Store.fetch_row",
+            ["b/store.py:2 fetch_row", "b/store.py:6 fetch_row"],
+        ),
+        (
+            "Store.fetch_row",
+            ["b/store.py:2 fetch_row", "b/store.py:6 fetch_row"],
+        ),
+    ] {
+        let preview = rename(old);
+        assert_eq!(preview["ambiguous"], false, "{old}");
+        assert_eq!(sites(&preview), expected, "{old}");
+        let dry = answer(
+            &context,
+            "apply_refactor_tool",
+            json!({"refactor_id": preview["refactor_id"], "dry_run": true}),
+        );
+        assert_eq!(dry["status"], "ok", "{old}: {dry}");
+        assert_eq!(dry["edits_applied"], 2, "{old}: {dry}");
+    }
+
+    // A bare name two symbols share: one of them, its calls only, and the
+    // way to the other.
+    let shared = rename("load_config");
+    assert_eq!(shared["ambiguous"], true);
+    assert_eq!(shared["candidate_count"], 2);
+    let file = shared["target"]["file"].as_str().expect("file");
+    assert_eq!(
+        sites(&shared),
+        [
+            format!("{file}:1 load_config"),
+            format!("{file}:6 load_config")
+        ]
+    );
+    let warning = shared["warnings"][0].as_str().expect("warning");
+    assert!(warning.contains("qualified_name"), "{warning}");
+
+    // No node has the name: the closest search hit is not renamed instead.
+    for gone in ["a/x.py::load_configs", "load_conf"] {
+        assert_eq!(rename(gone)["status"], "not_found", "{gone}");
+    }
+}
+
+/// The import lines of the renamed function are edited, a package's
+/// re-export of it included; an importer of a namesake is not.
+#[test]
+fn a_rename_edits_the_imports_of_the_symbol_it_names() {
+    // dagayn: tests crates/dagayn-tools/src/refactor.rs::refactor
+    let repo = Repo::new("rename-imports", false);
+    repo.write("pkg/impl.py", "def load_config():\n    return 1\n");
+    repo.write("pkg/__init__.py", "from .impl import load_config\n");
+    repo.write("other.py", "def load_config():\n    return 2\n");
+    for (file, module) in [("direct.py", "pkg.impl"), ("namesake.py", "other")] {
+        let stem = file.trim_end_matches(".py");
+        repo.write(
+            file,
+            &format!("from {module} import load_config\n\n\ndef use_{stem}():\n    return load_config()\n"),
+        );
+    }
+    repo.build();
+    let context = repo.context();
+    for (old, expected) in [
+        (
+            "pkg/impl.py::load_config",
+            &[
+                "direct.py:1",
+                "direct.py:5",
+                "pkg/__init__.py:1",
+                "pkg/impl.py:1",
+            ][..],
+        ),
+        (
+            "other.py::load_config",
+            &["namesake.py:1", "namesake.py:5", "other.py:1"][..],
+        ),
+    ] {
+        let preview = answer(
+            &context,
+            "refactor_tool",
+            json!({"mode": "rename", "old_name": old, "new_name": "renamed"}),
+        );
+        let mut sites: Vec<String> = preview["edits"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{preview}"))
+            .iter()
+            .map(|e| format!("{}:{}", e["file"].as_str().expect("file"), e["line"]))
+            .collect();
+        sites.sort();
+        assert_eq!(sites, expected, "{old}");
+    }
+}
+
 #[test]
 fn a_rename_preview_is_applied_or_shown_as_a_diff() {
     // dagayn: tests crates/dagayn-tools/src/refactor.rs::refactor
