@@ -29,7 +29,7 @@ use occurrences::Counts;
 use symbols::SymbolNamer;
 
 /// The tsrs commit `[workspace.dependencies]` pins; a test checks they agree.
-pub const TSRS_REV: &str = "7eb504db";
+pub const TSRS_REV: &str = "48f84ed6";
 
 /// The checker needs a deep stack; the thread that runs it gets 512 MB.
 const STACK_BYTES: usize = 512 << 20;
@@ -150,7 +150,8 @@ fn index_on_this_thread(
         report.configs += 1;
         let roots: HashSet<String> = config.file_names().iter().cloned().collect();
         let host = new_compiler_host(&cwd, Arc::clone(&fs), &lib_dir, None, None, None);
-        let program = new_program(ProgramOptions::new(P::new(config), host));
+        let program = new_program(&ctx, ProgramOptions::new(P::new(config), host))
+            .expect("a background context is never cancelled");
         program.bind_source_files();
         for &sf in program.get_source_files() {
             let name = sf.file_name().to_string();

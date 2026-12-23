@@ -7,10 +7,10 @@ All notable changes to `dagayn` are documented here.
 ### Changed
 
 - tsrs, the TypeScript checker behind `dagayn-scip-typescript`, moves from
-  `e906c9e4` to `7eb504db`. That rev needs Rust 1.100, so the workspace
-  now targets 1.100.0. No source change was needed.
+  `e906c9e4` to `48f84ed6`, which follows the 7.1.0 release. It needs Rust
+  1.100, so the workspace now targets 1.100.0.
 - ruff and ty, behind the Python extractor and `dagayn-scip-python`, move
-  from `e139fbd6` to `b0015ad9`.
+  from `e139fbd6` to `c43b2afd`.
 - Rust dependencies: pyo3 0.30, rusqlite 0.43 (bundled SQLite from
   libsqlite3-sys 0.40), sha2 0.11, toml 1, and the rest of `Cargo.lock`
   refreshed within its semver ranges.

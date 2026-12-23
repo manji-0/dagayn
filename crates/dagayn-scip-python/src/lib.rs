@@ -31,7 +31,7 @@ use occurrences::Counts;
 use symbols::{Project, SymbolNamer};
 
 /// The ruff commit `[workspace.dependencies]` pins; a test checks they agree.
-pub const RUFF_REV: &str = "b0015ad9050983de507422da8991374acb857a83";
+pub const RUFF_REV: &str = "c43b2afd786a3169a2dae50238f41932bfa81474";
 
 /// What one `index` call produced.
 #[derive(Debug, Default, Serialize)]
