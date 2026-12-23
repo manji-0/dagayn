@@ -41,7 +41,8 @@ the selected embedding mode so graph builds refresh the right retrieval indexes.
      post-processing.
    - CLI, full build with post-processing: `dagayn build`; add `--scip` to let
      SCIP indexers settle call targets (TypeScript's and Python's ship with
-     dagayn; rust-analyzer, scip-go, ... when installed). Missing
+     dagayn; scip-go is downloaded on first use when Go is installed;
+     rust-analyzer, ... run when installed). Missing
      indexers print `hint:` lines and that language keeps dagayn's own
      resolution. The overlay runs only on a
      full build; the MCP build tool has no SCIP option, so use the CLI.

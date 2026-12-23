@@ -25,7 +25,8 @@
 
 use std::path::{Path, PathBuf};
 
-use ::scip::types::Index;
+use ::scip::types::occurrence::Typed_range;
+use ::scip::types::{Index, Occurrence};
 use protobuf::Message;
 use sha2::{Digest, Sha256};
 
@@ -120,11 +121,12 @@ fn read_index(path: &Path, prefix: &str) -> Result<ScipIndex> {
         };
         read.documents.insert(file.clone(), encoding);
         for occurrence in document.occurrences {
-            let range = &occurrence.range;
-            if range.len() < 3 || occurrence.symbol.is_empty() {
+            if occurrence.symbol.is_empty() {
                 continue;
             }
-            let line = i64::from(range[0]) + 1;
+            let Some((line, start, end)) = first_line_span(&occurrence) else {
+                continue;
+            };
             if occurrence.symbol_roles & ROLE_DEFINITION != 0 {
                 let definitions = read
                     .definitions
@@ -137,12 +139,6 @@ fn read_index(path: &Path, prefix: &str) -> Result<ScipIndex> {
             if occurrence.symbol_roles & (ROLE_DEFINITION | ROLE_IMPORT) != 0 {
                 continue;
             }
-            let start = usize::try_from(range[1]).unwrap_or_default();
-            // A four-element range spans lines: it covers the rest of the first.
-            let end = match range.len() {
-                3 => usize::try_from(range[2]).unwrap_or_default(),
-                _ => usize::MAX,
-            };
             read.references
                 .entry((file.clone(), line))
                 .or_default()
@@ -154,6 +150,30 @@ fn read_index(path: &Path, prefix: &str) -> Result<ScipIndex> {
         }
     }
     Ok(read)
+}
+
+/// The 1-based first line of an occurrence, and the columns it covers there
+/// (to the end of the line when it spans several). An indexer writes the
+/// typed range, the deprecated `range`, or both: scip-go writes only the
+/// typed one since v0.2.10.
+fn first_line_span(occurrence: &Occurrence) -> Option<(i64, usize, usize)> {
+    let (line, start, end) = match &occurrence.typed_range {
+        Some(Typed_range::SingleLineRange(range)) => {
+            (range.line, range.start_character, Some(range.end_character))
+        }
+        Some(Typed_range::MultiLineRange(range)) => (range.start_line, range.start_character, None),
+        _ => match occurrence.range[..] {
+            [line, start, end] => (line, start, Some(end)),
+            [line, start, _, _] => (line, start, None),
+            _ => return None,
+        },
+    };
+    let column = |value: i32| usize::try_from(value).unwrap_or_default();
+    Some((
+        i64::from(line) + 1,
+        column(start),
+        end.map_or(usize::MAX, column),
+    ))
 }
 
 /// A tsconfig may include a file outside its directory

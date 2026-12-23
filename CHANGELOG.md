@@ -12,6 +12,12 @@ All notable changes to `dagayn` are documented here.
   overrides, and stored or passed functions between what one reaches and
   what reaches the other. These are leads; the graph gains no edge
   ([Paths between symbols](docs/plans/FLOW-TOOL-TARGET.md#paths-between-symbols)).
+- `dagayn build --scip` works for Go without installing scip-go. When a
+  repository has a `go.mod`, `go` is on `PATH`, and `scip-go` is not, the
+  build downloads the pinned release (0.2.10) once from GitHub, checks its
+  SHA-256, and keeps it in the user's cache directory. An installed scip-go
+  or `DAGAYN_SCIP_GO` is used instead when there is one
+  ([SCIP call resolution](docs/COMMANDS.md#scip-call-resolution)).
 
 ### Changed
 
@@ -36,6 +42,9 @@ All notable changes to `dagayn` are documented here.
 
 ### Fixed
 
+- `build --scip` settles Go calls from scip-go 0.2.10. That version writes
+  positions only in SCIP's typed ranges, which the overlay did not read, so
+  every call stayed unmatched.
 - `refactor_tool(mode="rename")` no longer edits calls of another symbol
   with the same name. A call bound to another definition was listed as a
   `medium` `bare_call` edit, and `apply_refactor_tool` applied it.

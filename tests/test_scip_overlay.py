@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from dagayn import scip_overlay
+from dagayn import scip_go, scip_overlay
 from dagayn.scip_overlay import INDEXERS, plan_jobs, run_scip_overlay
 
 
@@ -27,7 +27,12 @@ class _Store:
 
 @pytest.fixture(autouse=True)
 def _no_indexers(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No real indexer runs: every command comes from an override."""
+    """No real indexer runs or is downloaded: every command comes from an override."""
+
+    def unavailable() -> Path:
+        raise scip_go.ScipGoUnavailableError("no scip-go here")
+
+    monkeypatch.setattr(scip_go, "ensure_scip_go", unavailable)
     monkeypatch.setattr(scip_overlay.shutil, "which", lambda _name: None)
     for indexer in INDEXERS:
         monkeypatch.delenv(indexer.env_var, raising=False)
@@ -101,7 +106,43 @@ def test_a_missing_indexer_is_a_hint_not_a_failure(tmp_path: Path) -> None:
     assert jobs[0].env["PYTHONPATH"].split(os.pathsep)[0] == package_parent
     assert [hint.split(":")[0] for hint in hints] == ["rust", "typescript", "go"]
     assert "docs (node_modules)" in hints[1] and "web" not in hints[1]
-    assert "go install github.com/scip-code/scip-go/cmd/scip-go@latest" in hints[2]
+    assert "no scip-go here" in hints[2]
+
+
+def test_scip_go_is_fetched_once_for_every_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("a", "b"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "go.mod").write_text(f"module example.com/{name}\n")
+    fetches: list[str] = []
+
+    def fetch() -> Path:
+        fetches.append("fetch")
+        return tmp_path / "cache" / "scip-go"
+
+    monkeypatch.setattr(scip_go, "ensure_scip_go", fetch)
+    jobs, hints = plan_jobs(tmp_path, tmp_path / "out")
+    assert hints == []
+    assert [job.command[0] for job in jobs] == [str(tmp_path / "cache" / "scip-go")] * 2
+    assert fetches == ["fetch"]
+
+    # A failed fetch is not tried again for the next module.
+    def fail() -> Path:
+        fetches.append("fail")
+        raise scip_go.ScipGoUnavailableError("offline")
+
+    monkeypatch.setattr(scip_go, "ensure_scip_go", fail)
+    jobs, hints = plan_jobs(tmp_path, tmp_path / "out")
+    assert jobs == []
+    assert hints == ["go: offline (calls keep dagayn's own resolution)"]
+    assert fetches == ["fetch", "fail"]
+
+    # An installed scip-go is used as it is.
+    monkeypatch.setattr(scip_overlay.shutil, "which", lambda name: f"/usr/bin/{name}")
+    jobs, _ = plan_jobs(tmp_path, tmp_path / "out")
+    assert [job.command[0] for job in jobs] == ["/usr/bin/scip-go"] * 2
+    assert fetches == ["fetch", "fail"]
 
 
 def test_node_modules_is_looked_for_up_to_the_repository_root(

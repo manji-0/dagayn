@@ -585,17 +585,22 @@ def get_grammar_cache_root() -> Path:
     override = os.environ.get("DAGAYN_GRAMMAR_CACHE_DIR")
     if override:
         return Path(override).expanduser().resolve()
+    return get_user_cache_root() / "grammars"
+
+
+def get_user_cache_root() -> Path:
+    """The directory of what dagayn downloads for this user."""
     if os.name == "nt" and (local_app_data := os.environ.get("LOCALAPPDATA")):
-        return Path(local_app_data) / "dagayn" / "grammars"
+        return Path(local_app_data) / "dagayn"
     home = Path.home()
     if os.name == "nt":
-        return home / "AppData" / "Local" / "dagayn" / "grammars"
+        return home / "AppData" / "Local" / "dagayn"
     if sys.platform == "darwin":
-        return home / "Library" / "Caches" / "dagayn" / "grammars"
+        return home / "Library" / "Caches" / "dagayn"
     xdg_cache = os.environ.get("XDG_CACHE_HOME")
     if xdg_cache:
-        return Path(xdg_cache).expanduser().resolve() / "dagayn" / "grammars"
-    return home / ".cache" / "dagayn" / "grammars"
+        return Path(xdg_cache).expanduser().resolve() / "dagayn"
+    return home / ".cache" / "dagayn"
 
 
 def get_packaged_grammar_root() -> Path:

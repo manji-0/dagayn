@@ -69,13 +69,14 @@ every command through the full Python CLI; `python -m dagayn` always does.
 `dagayn build --scip` settles call targets with SCIP indexers before
 post-processing. For every project of the repository (a directory holding
 the marker file) it runs the indexer: TypeScript's and Python's ship with
-dagayn, the others run when this machine has them:
+dagayn, Go's is downloaded on first use, and the others run when this machine
+has them:
 
 | Language | Indexer | Project marker | Answer |
 | -------- | ------- | -------------- | ------ |
 | Rust | `rust-analyzer scip` | outermost `Cargo.toml` | replaces the extractor's |
 | TypeScript / JavaScript | dagayn's own (`python -m dagayn.scip_typescript`, the tsrs checker; no install) | `tsconfig.json`; without `node_modules` (in the project or up to the repository root) a hint is printed and calls into packages stay unsettled | replaces the extractor's |
-| Go | `scip-go` | `go.mod` | replaces the extractor's |
+| Go | `scip-go`: the one on `PATH`, else the pinned release, downloaded on first use | `go.mod`; needs the Go toolchain (`go` on `PATH`) | replaces the extractor's |
 | Python | dagayn's own (`python -m dagayn.scip_python`, the ty checker; no install) | outermost `pyproject.toml` / `setup.py` / `setup.cfg`; the project's `.venv` (in the project or up to the repository root), else `VIRTUAL_ENV`, is passed as its environment, and without one a hint is printed and calls into installed packages resolve only in what ty finds itself | replaces the extractor's |
 | Java / Kotlin | `scip-java` (or `coursier launch`) | outermost `pom.xml` / `build.gradle(.kts)` / `settings.gradle(.kts)` | fills; runs only with `DAGAYN_SCIP_ALLOW_BUILD=1` |
 | C / C++ | `scip-clang` | `compile_commands.json` or `build/compile_commands.json` | fills |
@@ -90,6 +91,17 @@ and settles the rest before the inference passes; one that *replaces* moves
 any target it disagrees with. When a project's indexer is not installed, the
 build prints a `hint:` line with the install command and the language keeps
 dagayn's own resolution; a failed run is a warning and does the same.
+
+When a repository has a `go.mod`, `go` is on `PATH`, and `scip-go` is not,
+the build downloads scip-go 0.2.10 (about 5 MB) from its GitHub release,
+checks it against the SHA-256 in `dagayn/scip_go.py`, and keeps it in the
+user's cache directory (`~/Library/Caches/dagayn/scip-go` on macOS,
+`$XDG_CACHE_HOME/dagayn/scip-go` or `~/.cache/dagayn/scip-go` on Linux).
+Later builds use the cached copy. The release has binaries for macOS arm64
+and Linux x86_64 and arm64; elsewhere, and when the download fails, a hint
+gives the `go install` command. To use another scip-go, and to avoid the
+download, put it on `PATH` or name it in `DAGAYN_SCIP_GO`.
+
 `scip-java` runs the project's build with `clean`, so it needs
 `DAGAYN_SCIP_ALLOW_BUILD=1`; `scip-dotnet` runs `dotnet restore`. The indexes
 are written under `.dagayn/scip/`. `DAGAYN_SCIP_<LANGUAGE>`
