@@ -95,6 +95,7 @@
           "limit": "integer",
           "mode": "string",
           "repo_root": "string",
+          "symbols": "array",
           "target": "string"
         },
         "required": []
@@ -241,6 +242,7 @@
           "limit": "integer",
           "mode": "string",
           "repo_root": "string",
+          "symbols": "array",
           "target": "string"
         },
         "required": []

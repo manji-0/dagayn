@@ -44,6 +44,9 @@ the selected embedding mode so exploration chooses the right search strategy.
 - Where code is entered from: `flow_tool(mode="entry_points", target=...)`
   lists the nearest entry points reaching a symbol, each with one call
   `chain` in call order.
+- How known symbols call one another: `flow_tool(mode="path",
+  symbols=[...])` returns the chains between 2 to 8 of them. `possible_links`
+  (when static calls do not connect them) are leads: read each `site`.
 
 ### Steps
 

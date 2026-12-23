@@ -41,7 +41,10 @@ the selected embedding mode so bug searches balance semantic recall with speed.
    methods), each with one shortest call `chain` to read in order. It never
    walks test code. `dispatched_method` means a trait,
    interface, or framework calls it, which the graph cannot see; an empty list
-   means only tests (or dynamic calls) reach the suspect.
+   means only tests (or dynamic calls) reach the suspect. To check that one
+   known symbol reaches another, use `flow_tool(mode="path",
+   symbols=[<caller>, <suspect>])`; its `possible_links` name the dynamic
+   call, override, or callback to read where the static path breaks.
 6. **Check recent changes**: `review_tool(mode="changes",
    detail_level="minimal")` and read `findings`: a `dangling_reference` or
    `unchanged_caller` near the suspect is a likely cause, and `tests_to_run`

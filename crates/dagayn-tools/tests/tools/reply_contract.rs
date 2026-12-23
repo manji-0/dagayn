@@ -155,6 +155,10 @@ fn every_reply_names_calls_that_answer_and_fits_its_budget() {
             "flow_tool",
             json!({"mode": "entry_points", "target": "app.py::helper"}),
         ),
+        (
+            "flow_tool",
+            json!({"mode": "path", "symbols": ["app.py::main", "app.py::helper"]}),
+        ),
         ("review_tool", json!({"mode": "changes"})),
         (
             "review_tool",

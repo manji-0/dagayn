@@ -24,10 +24,24 @@ from dagayn.contracts.state_types import (
 )
 
 
-def test_flow_request_accepts_only_entry_points() -> None:
+def test_flow_request_defaults_to_entry_points_and_rejects_removed_modes() -> None:
     assert parse_flow_request(target="run").mode == "entry_points"
     with pytest.raises(ValidationError):
         parse_flow_request(mode="get")
+
+
+def test_flow_request_keeps_each_modes_arguments_apart() -> None:
+    assert parse_flow_request(mode="path", symbols=["a", "b"], target=None).mode == "path"
+    for payload in (
+        {"mode": "path"},
+        {"mode": "path", "symbols": ["a"]},
+        {"mode": "path", "symbols": ["a", ""]},
+        {"mode": "path", "symbols": ["a", "b"], "target": "a"},
+        {"mode": "entry_points", "symbols": ["a", "b"]},
+        {"symbols": ["a", "b"]},
+    ):
+        with pytest.raises(ValueError):
+            parse_flow_request(**payload)
 
 
 def test_review_request_accepts_all_modes() -> None:

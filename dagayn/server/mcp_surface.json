@@ -785,12 +785,15 @@
      "tags": []
     }
    },
-   "description": "Find where code is entered from.\n\n``entry_points``: the nearest entry points (main, handlers, FFI exports,\nuncalled functions, trait-dispatched methods) reaching ``target``, each\nwith one shortest call chain.",
+   "description": "Find where code is entered from, or how symbols call one another.\n\n``entry_points``: the nearest entry points (main, handlers, FFI exports,\nuncalled functions, trait-dispatched methods) reaching ``target``, each\nwith one shortest call chain.\n\n``path``: the shortest call chains among ``symbols``. Where static calls\ndo not connect them, ``possible_links`` names the call sites, overrides,\nand stored callbacks that may at run time: leads, not calls.",
    "inputSchema": {
     "properties": {
      "mode": {
-      "const": "entry_points",
       "default": "entry_points",
+      "enum": [
+       "entry_points",
+       "path"
+      ],
       "type": "string"
      },
      "limit": {
@@ -803,7 +806,7 @@
        }
       ],
       "default": null,
-      "description": "Maximum entry points. Default: 10."
+      "description": "Maximum entry points or possible links. Default: 10."
      },
      "detail_level": {
       "default": "standard",
@@ -823,7 +826,22 @@
        }
       ],
       "default": null,
-      "description": "Symbol; omit to list the entry points per unit."
+      "description": "(entry_points) Symbol; omit to list the entry points per unit."
+     },
+     "symbols": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "(path) 2 to 8 symbols, in any order."
      },
      "repo_root": {
       "anyOf": [
