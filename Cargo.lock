@@ -95,35 +95,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
 
 [[package]]
-name = "attribute-derive"
-version = "0.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2f9ef7a68684657ce9da341c934c73b63df7a3585a61e366d84c84ed5d3d167"
-dependencies = [
- "attribute-derive-macro",
- "manyhow",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
-name = "attribute-derive-macro"
-version = "0.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "300d426e5e73549125bb8e4649bdd5508f82c94ddf898fb0517246e71dfb8e98"
-dependencies = [
- "collection_literals",
- "interpolator",
- "manyhow",
- "proc-macro-utils",
- "proc-macro2",
- "quote",
- "quote-use",
- "syn 3.0.10",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -274,9 +245,9 @@ dependencies = [
 
 [[package]]
 name = "char_str"
-version = "0.0.4"
+version = "0.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9cba78a5abb515610e10af297615434b019755b5d7be14e559ff5340dff50c4"
+checksum = "243d126bb3dd2afb1cd119791c13ce9b3f9614d2856bd3ac1a52ccb884e9045b"
 dependencies = [
  "castaway",
  "get-size2",
@@ -324,12 +295,6 @@ name = "clap_lex"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
-
-[[package]]
-name = "collection_literals"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2550f75b8cfac212855f6b1885455df8eaee8fe8e246b647d69146142e016084"
 
 [[package]]
 name = "colorchoice"
@@ -669,9 +634,9 @@ dependencies = [
  "cfg-if",
  "crossbeam-utils",
  "hashbrown 0.14.5",
- "lock_api",
+ "lock_api 0.4.14",
  "once_cell",
- "parking_lot_core",
+ "parking_lot_core 0.9.12",
 ]
 
 [[package]]
@@ -894,20 +859,20 @@ dependencies = [
 
 [[package]]
 name = "get-size-derive2"
-version = "0.11.1"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "28f0daa179069133df60523e0f59d0a6bd2d3db9ccae01b630896d269c4a802e"
+checksum = "f12acc43d78db96af2d7b544fa9bf97d5dcfb5dcf04800a801afe6e0aee48c19"
 dependencies = [
- "attribute-derive",
+ "proc-macro2",
  "quote",
  "syn 3.0.10",
 ]
 
 [[package]]
 name = "get-size2"
-version = "0.11.1"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "050a5d07359ebfac7f0b74916d94cfa30575e45fdc7e9bfbb0f76d5d4203325a"
+checksum = "0612c70bfddc3e0bbdc94256fcaa93234a31a428a4982e13072c92315a725356"
 dependencies = [
  "compact_str",
  "get-size-derive2",
@@ -1193,12 +1158,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "interpolator"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "71dd52191aae121e8611f1e8dc3e324dd0dd1dee1e6dd91d10ee07a3cfb4d9d8"
-
-[[package]]
 name = "intrusive-collections"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1406,33 +1365,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "lock_api"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
+dependencies = [
+ "scopeguard",
+]
+
+[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
-
-[[package]]
-name = "manyhow"
-version = "0.14.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1704b073316272a6785b70599f91f73b49022c2e290b065591ee6b9109ed8c7"
-dependencies = [
- "manyhow-macros",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
-name = "manyhow-macros"
-version = "0.14.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "31601db71f1f5fb6f831a18aa3052d13a62528ee4f2cba7e8c9a5e258d953725"
-dependencies = [
- "proc-macro-utils",
- "proc-macro2",
- "quote",
-]
 
 [[package]]
 name = "matchit"
@@ -1627,12 +1572,12 @@ dependencies = [
 
 [[package]]
 name = "parking_lot"
-version = "0.12.5"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
+checksum = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
 dependencies = [
- "lock_api",
- "parking_lot_core",
+ "lock_api 0.5.0",
+ "parking_lot_core 0.10.0",
 ]
 
 [[package]]
@@ -1643,7 +1588,19 @@ checksum = "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
 dependencies = [
  "cfg-if",
  "libc",
- "redox_syscall",
+ "redox_syscall 0.5.18",
+ "smallvec",
+ "windows-link",
+]
+
+[[package]]
+name = "parking_lot_core"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
+dependencies = [
+ "libc",
+ "redox_syscall 0.9.5",
  "smallvec",
  "windows-link",
 ]
@@ -1766,17 +1723,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "proc-macro-utils"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eeaf08a13de400bc215877b5bdc088f241b12eb42f0a548d3390dc1c56bb7071"
-dependencies = [
- "proc-macro2",
- "quote",
- "smallvec",
-]
-
-[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1892,28 +1838,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "quote-use"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48356e493823dc3c1d7e9fc7b3ff204ecec48afbdd718fc4134091b88eb63f3d"
-dependencies = [
- "quote",
- "quote-use-macros",
-]
-
-[[package]]
-name = "quote-use-macros"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8cf1c5de6a7cc231c71e03c77aa4c7019097859ea7029156b54d2894a8430704"
-dependencies = [
- "proc-macro-utils",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
 name = "r-efi"
 version = "5.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2010,6 +1934,15 @@ name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
+dependencies = [
+ "bitflags",
+]
+
+[[package]]
+name = "redox_syscall"
+version = "0.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags",
 ]
@@ -2117,8 +2050,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_annotate_snippets"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "anstyle",
  "memchr",
@@ -2127,11 +2060,10 @@ dependencies = [
 
 [[package]]
 name = "ruff_cache"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "char_str",
- "filetime",
  "glob",
  "globset",
  "itertools",
@@ -2141,8 +2073,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_db"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "anstyle",
  "arc-swap",
@@ -2151,10 +2083,10 @@ dependencies = [
  "dashmap",
  "dunce",
  "etcetera",
- "filetime",
  "get-size2",
  "ignore",
  "matchit",
+ "memchr",
  "path-slash",
  "pathdiff",
  "ruff_annotate_snippets",
@@ -2185,8 +2117,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_diagnostics"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "get-size2",
  "is-macro",
@@ -2196,8 +2128,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_index"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "get-size2",
  "ruff_macros",
@@ -2206,8 +2138,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_macros"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "heck",
  "itertools",
@@ -2220,16 +2152,16 @@ dependencies = [
 
 [[package]]
 name = "ruff_memory_usage"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "get-size2",
 ]
 
 [[package]]
 name = "ruff_notebook"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "anyhow",
  "rand 0.10.4",
@@ -2244,13 +2176,13 @@ dependencies = [
 
 [[package]]
 name = "ruff_options_metadata"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 
 [[package]]
 name = "ruff_python_ast"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "aho-corasick",
  "arrayvec",
@@ -2259,6 +2191,7 @@ dependencies = [
  "compact_str",
  "get-size2",
  "is-macro",
+ "itertools",
  "memchr",
  "ruff_cache",
  "ruff_python_trivia",
@@ -2273,8 +2206,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_codegen"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "ruff_python_ast",
  "ruff_python_literal",
@@ -2285,8 +2218,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_edits"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "ruff_python_ast",
  "ruff_source_file",
@@ -2295,10 +2228,9 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_importer"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
- "anyhow",
  "ruff_diagnostics",
  "ruff_python_ast",
  "ruff_python_codegen",
@@ -2309,8 +2241,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_literal"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "bitflags",
  "icu_normalizer",
@@ -2321,8 +2253,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_parser"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "bitflags",
  "bstr",
@@ -2343,8 +2275,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_stdlib"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "bitflags",
  "unicode-ident",
@@ -2352,8 +2284,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_trivia"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "bstr",
  "itertools",
@@ -2367,8 +2299,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_ranged_value"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "get-size2",
  "ruff_db",
@@ -2380,8 +2312,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_source_file"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "get-size2",
  "memchr",
@@ -2391,8 +2323,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_text_size"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "get-size2",
  "serde",
@@ -2400,8 +2332,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_unicode_names2"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "phf",
  "ruff_unicode_names2_generator",
@@ -2409,8 +2341,8 @@ dependencies = [
 
 [[package]]
 name = "ruff_unicode_names2_generator"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "phf_codegen",
  "rand 0.10.4",
@@ -2499,9 +2431,9 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "salsa"
-version = "0.28.5"
+version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27d2e6e19e39591cd99c01ac4141544b4d012cfd0831348629b8187fa9fe6d34"
+checksum = "9843d333573a320f84e919104645308e096fb1baa25338880e37074f9eace430"
 dependencies = [
  "boxcar",
  "compact_str",
@@ -2521,20 +2453,22 @@ dependencies = [
  "smallvec",
  "thin-vec",
  "tracing",
- "typeid",
 ]
 
 [[package]]
 name = "salsa-macro-rules"
-version = "0.28.5"
+version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "baf90a551c38f25ed8489111d3d5827aa18e1b85963f5e6a298505b1d1e2cb7e"
+checksum = "c74e0dacdaa3b612aca7e9ea86d281fd8ac70c780199f7dc90833ccf85acc353"
+dependencies = [
+ "salsa-macros",
+]
 
 [[package]]
 name = "salsa-macros"
-version = "0.28.5"
+version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "69dd77f86ec10e72e314f4ddf7c44c8d349e73cdff1aad524ba9668603fb0549"
+checksum = "e9e2f7463b4cc9ad89004b8eccdc195960ed65a68605858a9f40ba0438311c62"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2988,8 +2922,8 @@ checksum = "d0af592be68c579aa78a16846bd19422978c3c52e438523d45ff5d1bff1f9d4a"
 
 [[package]]
 name = "tsrs_ast"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "hashbrown 0.17.1",
@@ -3002,8 +2936,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_astnav"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "tsrs_ast",
  "tsrs_core",
@@ -3012,8 +2946,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_binder"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "rustc-hash",
@@ -3025,8 +2959,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_checker"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "hashbrown 0.17.1",
@@ -3050,8 +2984,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_compiler"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "rayon",
  "rustc-hash",
@@ -3076,8 +3010,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_contentmapper"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "rustc-hash",
  "tsrs_ast",
@@ -3092,8 +3026,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_core"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "dragonbox_ecma",
  "hashbrown 0.17.1",
@@ -3104,14 +3038,15 @@ dependencies = [
  "num-bigint",
  "num-traits",
  "rustc-hash",
+ "rustix",
  "simdutf8",
  "unicode-id-start",
 ]
 
 [[package]]
 name = "tsrs_declarations"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "rustc-hash",
  "tsrs_ast",
@@ -3127,16 +3062,16 @@ dependencies = [
 
 [[package]]
 name = "tsrs_diagnostics"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "rustc-hash",
 ]
 
 [[package]]
 name = "tsrs_ipc"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "rustc-hash",
  "tsrs_core",
@@ -3144,8 +3079,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_module"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "hashbrown 0.17.1",
@@ -3158,8 +3093,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_modulespecifiers"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "regex",
  "rustc-hash",
@@ -3171,8 +3106,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_parser"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "rustc-hash",
@@ -3184,8 +3119,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_printer"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "rustc-hash",
@@ -3197,8 +3132,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_pseudochecker"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "tsrs_ast",
  "tsrs_core",
@@ -3206,8 +3141,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_scanner"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "memchr",
@@ -3219,8 +3154,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_sourcemap"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "rustc-hash",
  "tsrs_ast",
@@ -3230,8 +3165,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_spanmap"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "tsrs_core",
@@ -3239,8 +3174,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_transformers"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "rustc-hash",
@@ -3255,8 +3190,8 @@ dependencies = [
 
 [[package]]
 name = "tsrs_tsoptions"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "rustc-hash",
  "tsrs_ast",
@@ -3271,20 +3206,21 @@ dependencies = [
 
 [[package]]
 name = "tsrs_vfs"
-version = "7.1.0-beta.tsrs2"
-source = "git+https://github.com/oxc-project/tsrs?rev=7eb504db#7eb504db5ce54d160a73399fadd30f7f695681c1"
+version = "7.1.0"
+source = "git+https://github.com/oxc-project/tsrs?rev=48f84ed6#48f84ed60c80d386b203761c54d4104899ca850f"
 dependencies = [
  "bitflags",
  "rayon",
  "rustc-hash",
  "rustix",
  "tsrs_core",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "ty_combine"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "ordermap",
  "ruff_db",
@@ -3295,7 +3231,7 @@ dependencies = [
 [[package]]
 name = "ty_ide"
 version = "0.0.0"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "bitflags",
  "compact_str",
@@ -3310,6 +3246,7 @@ dependencies = [
  "ruff_memory_usage",
  "ruff_python_ast",
  "ruff_python_literal",
+ "ruff_python_parser",
  "ruff_python_stdlib",
  "ruff_python_trivia",
  "ruff_source_file",
@@ -3330,8 +3267,8 @@ dependencies = [
 
 [[package]]
 name = "ty_module_resolver"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "anyhow",
  "camino",
@@ -3357,7 +3294,7 @@ dependencies = [
 [[package]]
 name = "ty_project"
 version = "0.0.0"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "anyhow",
  "bitvec",
@@ -3405,8 +3342,8 @@ dependencies = [
 
 [[package]]
 name = "ty_python_core"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "bitflags",
  "bitvec",
@@ -3431,13 +3368,12 @@ dependencies = [
  "ty_combine",
  "ty_module_resolver",
  "ty_site_packages",
- "ty_vendored",
 ]
 
 [[package]]
 name = "ty_python_semantic"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "bitflags",
  "char_str",
@@ -3482,8 +3418,8 @@ dependencies = [
 
 [[package]]
 name = "ty_site_packages"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "camino",
  "colored",
@@ -3503,16 +3439,16 @@ dependencies = [
 
 [[package]]
 name = "ty_static"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "ruff_macros",
 ]
 
 [[package]]
 name = "ty_vendored"
-version = "0.0.22"
-source = "git+https://github.com/astral-sh/ruff?rev=b0015ad9050983de507422da8991374acb857a83#b0015ad9050983de507422da8991374acb857a83"
+version = "0.0.25"
+source = "git+https://github.com/astral-sh/ruff?rev=c43b2afd786a3169a2dae50238f41932bfa81474#c43b2afd786a3169a2dae50238f41932bfa81474"
 dependencies = [
  "path-slash",
  "ruff_db",
@@ -3526,12 +3462,6 @@ name = "typed-path"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
-
-[[package]]
-name = "typeid"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc7d623258602320d5c55d1bc22793b57daff0ec7efc270ea7d55ce1d5f5471c"
 
 [[package]]
 name = "typenum"

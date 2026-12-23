@@ -2222,11 +2222,11 @@ fn python_emit_lazy_exports(
 /// and left unannotated (`tmp_path`, `monkeypatch`, `capsys`) to the type
 /// pytest injects, unless the file declares a fixture of that name itself.
 fn python_bind_pytest_fixtures(parameters: &ast::Parameters, context: &PythonParseContext<'_>) {
-    for parameter in parameters.iter_non_variadic_params() {
-        if parameter.parameter.annotation.is_some() || parameter.default.is_some() {
+    for parameter in parameters.iter_non_variadic() {
+        if parameter.annotation().is_some() || parameter.has_default() {
             continue;
         }
-        let name = parameter.parameter.name.as_str();
+        let name = parameter.name().as_str();
         if context.defined_names.contains(name) {
             continue;
         }

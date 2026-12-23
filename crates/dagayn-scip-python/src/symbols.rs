@@ -112,13 +112,10 @@ impl<'a> SourceOrderVisitor<'a> for Collector {
                     function.name.start(),
                     Binding::Global(format!("{}{own}", self.chain())),
                 );
-                let parameters = &function.parameters;
-                let receiver = parameters
-                    .posonlyargs
-                    .iter()
-                    .chain(parameters.args.iter())
-                    .next()
-                    .map(|p| p.parameter.name.to_string());
+                let receiver = function
+                    .parameters
+                    .first_positional()
+                    .map(|p| p.name().to_string());
                 self.push(ScopeKind::Function, own, receiver);
             }
             AnyNodeRef::StmtClassDef(class) => {
@@ -179,7 +176,7 @@ impl<'a> SourceOrderVisitor<'a> for Collector {
                         .or_insert(binding);
                 }
             }
-            AnyNodeRef::ExceptHandlerExceptHandler(handler) => {
+            AnyNodeRef::ExceptHandler(handler) => {
                 if let Some(name) = &handler.name {
                     self.bind_name(name.start(), name);
                 }

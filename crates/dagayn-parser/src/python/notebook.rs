@@ -142,22 +142,12 @@ fn with_trailing_newline(mut source: String) -> String {
 /// reads from other cells.
 fn python_function_param_names(function: &ast::StmtFunctionDef) -> Vec<String> {
     let mut names = Vec::new();
-    for parameter in function.parameters.iter_source_order() {
-        let (name, annotated, variadic) = match parameter {
-            ast::AnyParameterRef::NonVariadic(parameter) => (
-                &parameter.parameter.name,
-                parameter.parameter.annotation.is_some(),
-                false,
-            ),
-            ast::AnyParameterRef::Variadic(parameter) => {
-                (&parameter.name, parameter.annotation.is_some(), true)
-            }
-        };
+    for parameter in function.parameters.iter() {
         // `*args: T` names no single value.
-        if variadic && annotated {
+        if parameter.is_variadic() && parameter.annotation().is_some() {
             continue;
         }
-        names.push(name.to_string());
+        names.push(parameter.name().to_string());
     }
     names.retain(|name| !is_default_marimo_cell_name(name) && name != "self" && name != "cls");
     names

@@ -69,11 +69,11 @@ pub(super) fn python_parameter_types(
     src: &PySource<'_>,
 ) -> Vec<(String, String)> {
     parameters
-        .iter_non_variadic_params()
+        .iter_non_variadic()
         .filter_map(|parameter| {
-            let annotation = parameter.parameter.annotation.as_deref()?;
+            let annotation = parameter.annotation()?;
             let annotation = python_annotation_type(annotation, src)?;
-            Some((parameter.parameter.name.to_string(), annotation))
+            Some((parameter.name().to_string(), annotation))
         })
         .collect()
 }
