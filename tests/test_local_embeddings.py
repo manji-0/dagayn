@@ -193,7 +193,7 @@ def test_probe_rejects_a_server_that_answers_null_vectors(monkeypatch):
     )
 
     assert result.status == "incompatible"
-    assert "restart the embedding server" in result.detail
+    assert "model file may be corrupt" in result.detail
 
 
 def test_probe_treats_retryable_http_as_not_ready(monkeypatch):

@@ -17,14 +17,15 @@ logger = logging.getLogger(__name__)
 
 
 NON_NUMERIC_VECTOR = (
-    "the server answered with null or NaN values instead of a vector; restart the embedding server"
+    "the server answered with null or NaN values instead of a vector; "
+    "its model file may be corrupt: delete it, then restart the server to download it again"
 )
 
 
 def is_numeric_vector(vector: object) -> bool:
     """Whether *vector* holds only finite numbers.
 
-    A llama-server whose computation has gone bad still answers 200, with
+    A llama-server running a corrupt model file still answers 200, with
     every value ``null``.
     """
     return isinstance(vector, list) and all(

@@ -23,7 +23,8 @@ All notable changes to `dagayn` are documented here.
   `util/index.ts`) no longer leaves its importers pointing at the old path
   after `dagayn update`. `review_tool` reported those imports as dangling.
 - An embedding server that answers with `null` or `NaN` in place of numbers,
-  as a long-running llama-server can, is reported as such, with what to do.
+  as llama-server does with a corrupt model file, is reported as such, with
+  what to do.
   Search said only `must be real number, not NoneType`, and `dagayn` took the
   server for a working one.
 

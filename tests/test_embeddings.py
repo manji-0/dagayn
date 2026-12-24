@@ -2088,7 +2088,7 @@ class TestOpenAIEmbeddingProvider:
 
     @pytest.mark.parametrize("bad", ["null", "NaN"])
     def test_vector_without_numbers_raises(self, bad):
-        """llama-server in a bad state answers 200 with every value null."""
+        """llama-server with a corrupt model file answers 200 with every value null."""
         p = OpenAIEmbeddingProvider(
             api_key="k",
             base_url="http://localhost:3000/v1",
@@ -2102,7 +2102,7 @@ class TestOpenAIEmbeddingProvider:
         mock.__enter__ = MagicMock(return_value=mock)
         mock.__exit__ = MagicMock(return_value=False)
         with patch("urllib.request.urlopen", return_value=mock) as urlopen:
-            with pytest.raises(RuntimeError, match="restart the embedding server"):
+            with pytest.raises(RuntimeError, match="model file may be corrupt"):
                 p.embed(["a", "b"])
         assert urlopen.call_count == 1
 
