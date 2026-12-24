@@ -95,6 +95,16 @@ class Session:
         return self.proc.returncode, time.monotonic() - started, stderr
 
 
+def _reply(result: dict[str, Any]) -> dict[str, Any] | str:
+    """What a client shows the model: the JSON object, or a query's text."""
+    text = result["content"][0]["text"]
+    structured = result.get("structuredContent")
+    if structured is None:
+        return text
+    assert json.loads(text) == structured
+    return structured
+
+
 def test_a_listing_session_never_loads_the_python_server(repo: Path) -> None:
     session = Session(repo)
     reply = session.open()
@@ -525,8 +535,18 @@ def test_query_graph_answers_in_rust_as_python_does(
     rust, python, stderr = _call_both(git_repo, "query_graph_tool", arguments)
     assert NATIVE_TRACE in stderr
     assert BOOT_TRACE not in stderr
-    assert rust["structuredContent"] == python["structuredContent"]
-    assert json.loads(rust["content"][0]["text"]) == rust["structuredContent"]
+    assert _reply(rust) == _reply(python)
+    # A full reply, an error, and a missing target stay JSON.
+    reply = _reply(rust)
+    if isinstance(reply, dict):
+        assert arguments.get("detail_level") == "full" or reply["status"] in {"error", "not_found"}
+
+
+def test_the_tools_that_answer_in_text_advertise_no_output_schema() -> None:
+    """A client that finds one rejects a reply without ``structuredContent``."""
+    tools = json.loads(SURFACE.read_text(encoding="utf-8"))["tools"]
+    without = {tool["name"] for tool in tools if "outputSchema" not in tool}
+    assert {"query_graph_tool", "semantic_search_nodes_tool"} <= without
 
 
 def _second_repo(tmp_path: Path) -> Path:
@@ -622,7 +642,7 @@ def test_a_graph_written_briefly_is_waited_for_in_rust(git_repo: Path) -> None:
     _, python, _ = _call_both(
         git_repo, "query_graph_tool", {"pattern": "callers_of", "target": "app.py::helper"}
     )
-    assert result["structuredContent"] == python["structuredContent"]
+    assert _reply(result) == _reply(python)
 
 
 def test_a_graph_written_past_the_wait_goes_to_python(git_repo: Path) -> None:
@@ -854,7 +874,8 @@ def test_search_without_embeddings_answers_as_python_does(
     rust, python, stderr = _call_both(git_repo, "semantic_search_nodes_tool", arguments)
     assert SEARCH_TRACE in stderr
     assert BOOT_TRACE not in stderr
-    assert rust["structuredContent"] == python["structuredContent"]
+    assert _reply(rust) == _reply(python)
+    assert isinstance(_reply(rust), str)
 
 
 @pytest.mark.parametrize(
@@ -1468,17 +1489,19 @@ def test_search_with_stored_vectors_answers_in_rust_as_python_does(git_repo: Pat
             (search, {"query": "helper"}),
             (search, {"query": "main", "detail_level": "minimal"}),
             (search, {"query": "helper", "kind": "Function", "limit": 1}),
+            (search, {"query": "helper", "detail_level": "verbose"}),
         ]
         rust, python, stderr = _session_both(git_repo, calls)
     finally:
         server.shutdown()
     assert stderr.count(" in Rust") == len(calls)
     assert BOOT_TRACE not in stderr
-    assert [r["structuredContent"] for r in rust] == [p["structuredContent"] for p in python]
+    assert rust == python
     first = rust[0]["structuredContent"]
     assert first["embedding_health"]["status"] == "degraded"
     assert first["results"][0]["qualified_name"] == "app.py::helper"
-    assert rust[1]["structuredContent"]["search_mode"] == "hybrid"
+    assert "def helper():" in _reply(rust[1])
+    assert rust[-1]["structuredContent"]["search_mode"] == "hybrid"
 
 
 def test_prompts_answer_from_the_recorded_replies_as_python_does(repo: Path) -> None:

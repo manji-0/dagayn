@@ -4,6 +4,18 @@ All notable changes to `dagayn` are documented here.
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** over MCP, `query_graph_tool` and `semantic_search_nodes_tool`
+  answer in text instead of JSON: rows grouped by file, each with the source
+  line that backs it (the call or import, or the declaration), and nothing
+  the rows already say. The reply for 40 callers goes from 13,464 characters
+  to 5,925 with every row kept, and `minimal` no longer cuts rows that
+  fit as text. In a prototype measured with Opus 5.6 the same answers cost
+  37% less ([results](eval/reply_levels/RESULTS.md)). These replies carry no
+  `structuredContent`, and the two tools no longer advertise an output
+  schema. `detail_level="verbose"` and `dagayn tool` still return the JSON.
+
 ## 11.3.0 — 2026-12-24
 
 ### Added

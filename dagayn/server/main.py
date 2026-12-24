@@ -252,15 +252,15 @@ mcp = FastMCP(
         'list import cycles with architecture_analysis_tool(mode="import_cycles"); '
         'read a located node with query_graph_tool(pattern="source_of") '
         'instead of the whole file; review changes with review_tool(mode="changes"). '
-        "Every reply ends with next: at most three calls with complete "
-        "arguments and a why; follow it unless the task points elsewhere. "
-        "missingness says when the graph is behind. Only when the task names "
+        "next holds at most three calls with complete arguments and a why; "
+        "follow it unless the task points elsewhere. missingness (a gap: line) "
+        "says when the graph is behind. Only when the task names "
         "no node or file, or the graph may be stale, start with "
         "get_minimal_context_tool(task=...): it reports graph freshness "
         "(sync.state) and the first calls to make. "
         "Graph reach is not correctness: confirm a lead (a search hit, a blast "
         "radius, a reason code) with source_of or a reproduction. A reply with "
-        "status ok and results_complete true whose summary says nothing the graph "
+        "results_complete true (All N rows) whose summary says nothing the graph "
         "records is missing is the full answer for what that summary covers: do "
         "not re-count it with grep, and read with source_of only the rows you rely "
         'on. get_docs_section_tool(section_name="workflow") has the '
@@ -268,6 +268,44 @@ mcp = FastMCP(
         "results to state as fact."
     ),
 )
+
+
+def _install_text_replies(server: Any) -> None:
+    """Answer in the text ``dagayn_tools::mcp_reply`` gives the stdio front end.
+
+    The tool functions keep returning their JSON; only what an MCP client reads
+    changes. ``structuredContent`` is left out with it, because a client that
+    finds one shows it to the model instead of the text.
+    """
+    import json
+
+    from fastmcp.server.middleware import Middleware
+    from fastmcp.tools import ToolResult
+
+    from .. import _core
+
+    class TextReplies(Middleware):
+        async def on_call_tool(self, context: Any, call_next: Any) -> Any:
+            name = context.message.name
+            arguments = context.message.arguments or {}
+            asked = json.dumps(arguments)
+            answered = json.loads(_core.mcp_arguments(name, asked))
+            message = context.message.model_copy(update={"arguments": answered})
+            result = await call_next(context.copy(message=message))
+            reply = result.structured_content
+            if not isinstance(reply, dict):
+                return result
+            text = _core.render_reply(name, asked, json.dumps(reply))
+            if text is not None:
+                return ToolResult(content=text)
+            # An error answers the arguments the client gave.
+            return result if answered == arguments else await call_next(context)
+
+    server.add_middleware(TextReplies())
+
+
+if _FASTMCP_IMPORT_ERROR is None:
+    _install_text_replies(mcp)
 
 
 @mcp.tool()
@@ -431,7 +469,8 @@ async def get_minimal_context_tool(
     return trim_envelope(payload)
 
 
-@mcp.tool()
+# Its reply is text (``TextReplies``), which an output schema would forbid.
+@mcp.tool(output_schema=None)
 def query_graph_tool(
     pattern: str,
     target: str,
@@ -489,7 +528,8 @@ def query_graph_tool(
     return summary_at_verbose_only(payload, detail_level)
 
 
-@mcp.tool()
+# Its reply is text (``TextReplies``), which an output schema would forbid.
+@mcp.tool(output_schema=None)
 def semantic_search_nodes_tool(
     query: str,
     kind: Optional[str] = None,

@@ -37,6 +37,7 @@ mod pyunicode;
 mod query;
 mod refactor;
 mod refactor_findings;
+mod render;
 mod repos;
 mod review;
 mod review_summary;
@@ -47,6 +48,8 @@ mod stats;
 mod suggestions;
 mod target;
 mod units;
+
+pub use render::{Reply, mcp_arguments, mcp_reply, render};
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

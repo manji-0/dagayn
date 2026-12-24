@@ -73,8 +73,8 @@ fn surface() -> Surface {
 struct EchoA;
 
 impl Native for EchoA {
-    fn call_tool(&self, name: &str, arguments: &Value) -> Option<(String, Value)> {
-        (name == "a_tool").then(|| (arguments.to_string(), arguments.clone()))
+    fn call_tool(&self, name: &str, arguments: &Value) -> Option<(String, Option<Value>)> {
+        (name == "a_tool").then(|| (arguments.to_string(), Some(arguments.clone())))
     }
 }
 
@@ -391,8 +391,8 @@ fn prompts_are_filled_in_from_the_recorded_replies() {
 struct Writer;
 
 impl Native for Writer {
-    fn call_tool(&self, name: &str, _arguments: &Value) -> Option<(String, Value)> {
-        Some((format!("{{\"{name}\":1}}"), json!({ name: 1 })))
+    fn call_tool(&self, name: &str, _arguments: &Value) -> Option<(String, Option<Value>)> {
+        Some((format!("{{\"{name}\":1}}"), Some(json!({ name: 1 }))))
     }
 
     fn writes_graph(&self, name: &str) -> bool {
@@ -540,4 +540,33 @@ fn an_unknown_revision_or_a_handshake_connection_delegates_modern_requests() {
         backend.clone(),
     );
     assert_eq!(replies[1]["result"], json!({"echo": "tools/list"}));
+}
+
+/// A tool whose text is not JSON.
+struct Prose;
+
+impl Native for Prose {
+    fn call_tool(&self, _name: &str, _arguments: &Value) -> Option<(String, Option<Value>)> {
+        Some(("one row".to_string(), None))
+    }
+}
+
+/// Clients show `structuredContent` instead of the text, so a reply that is
+/// text carries none.
+#[test]
+fn a_text_reply_has_no_structured_content() {
+    let replies = run_with(
+        &[
+            init("2025-06-18"),
+            initialized(),
+            request(1, "tools/call", json!({"name": "a_tool", "arguments": {}})),
+        ],
+        None,
+        Echo::default(),
+        &Prose,
+    );
+    assert_eq!(
+        replies[1]["result"],
+        json!({"content": [{"type": "text", "text": "one row"}], "isError": false})
+    );
 }

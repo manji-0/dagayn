@@ -1,0 +1,98 @@
+{
+ "source_commit": "918ed60f4c1c420b145cfb9bf7ba953108920267",
+ "preamble": "このリポジトリ (カレントディレクトリ。dagayn 4.15.0 のチェックアウト) について、次の質問に答えてください。\n- リポジトリのファイルは変更しないこと。一時ファイルが必要なら /tmp の下に作ること。\n- 回答の最後に、次の形式の JSON コードブロックを 1 つだけ置くこと: ```json\n{\"answer\": [...]}\n```\n\n質問: ",
+ "condition_line": {
+  "graph": "- dagayn の MCP ツール (サーバ名 dagayn) が使える。まずそれで調べ、必要なら他の道具で確かめること。\n",
+  "none": "- dagayn の MCP ツールは使えない。標準の道具 (検索・ファイルの読み込み・シェル) で調べること。\n"
+ },
+ "change": {
+  "patch": "rename.patch",
+  "message": "rename is_reportable_bridge"
+ },
+ "tasks": {
+  "T1": {
+   "prompt": "`dagayn/` 配下のコードで、関数 `_get_store` を直接呼び出している関数をすべて挙げてください。形式は \"ファイルパス::関数名\" (関数名は、呼び出しを直接囲む最も内側の関数の名前だけ。クラス名は付けない)。import だけの箇所や、文字列・コメントでの言及は含めない。`tests/` は対象外。",
+   "kind": "paths",
+   "truth": [
+    "dagayn/eval/benchmarks/nplusone_count.py::_scenario_traverse_graph",
+    "dagayn/tools/_common.py::attach_answerability",
+    "dagayn/tools/analysis_tools.py::get_bridge_nodes_func",
+    "dagayn/tools/analysis_tools.py::get_hub_nodes_func",
+    "dagayn/tools/analysis_tools.py::get_knowledge_gaps_func",
+    "dagayn/tools/analysis_tools.py::get_suggested_questions_func",
+    "dagayn/tools/analysis_tools.py::get_surprising_connections_func",
+    "dagayn/tools/architecture_tools.py::compute_sdp_metrics_func",
+    "dagayn/tools/architecture_tools.py::detect_adp_violations_func",
+    "dagayn/tools/architecture_tools.py::detect_sdp_violations_func",
+    "dagayn/tools/build.py::build_or_update_graph",
+    "dagayn/tools/build.py::run_postprocess",
+    "dagayn/tools/community_tools.py::get_architecture_overview_func",
+    "dagayn/tools/community_tools.py::get_community_func",
+    "dagayn/tools/community_tools.py::list_communities_func",
+    "dagayn/tools/context.py::_get_minimal_context_body",
+    "dagayn/tools/docs.py::embed_graph",
+    "dagayn/tools/docs.py::generate_wiki_func",
+    "dagayn/tools/docs.py::get_docs_section",
+    "dagayn/tools/docs.py::get_wiki_page_func",
+    "dagayn/tools/docs.py::scan_embed_work",
+    "dagayn/tools/flows_tools.py::get_flow",
+    "dagayn/tools/flows_tools.py::list_flows",
+    "dagayn/tools/query.py::find_large_functions",
+    "dagayn/tools/query.py::get_impact_radius",
+    "dagayn/tools/query.py::list_graph_stats",
+    "dagayn/tools/query.py::query_graph",
+    "dagayn/tools/query.py::semantic_search_nodes",
+    "dagayn/tools/query.py::traverse_graph_func",
+    "dagayn/tools/refactor_tools.py::refactor_func",
+    "dagayn/tools/review.py::detect_changes_func",
+    "dagayn/tools/review_context.py::get_review_context",
+    "dagayn/tools/review_flows.py::get_affected_flows_func",
+    "dagayn/tools/sap_tools.py::compute_sap_metrics_func",
+    "dagayn/tools/sap_tools.py::detect_sap_violations_func",
+    "dagayn/tools/session_prepare.py::session_prepare"
+   ]
+  },
+  "HOP2": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/cli/commands/build_handlers.py::handle_detect_sdp_command",
+    "dagayn/tools/architecture_analysis.py::architecture_analysis_func",
+    "dagayn/tools/architecture_tools.py::detect_sdp_violations_func",
+    "dagayn/tools/community_tools.py::_architecture_health_summary",
+    "dagayn/tools/community_tools.py::get_architecture_overview_func",
+    "dagayn/tools/review_helpers.py::_architecture_delta_summary",
+    "dagayn/tools/review_helpers.py::_change_analysis_summary",
+    "dagayn/wiki.py::_build_architecture_metrics_context",
+    "dagayn/wiki.py::_generate_community_page",
+    "dagayn/wiki.py::generate_wiki"
+   ],
+   "prompt": "`dagayn/` 配下で、関数 `find_sdp_violations` を直接呼び出している関数と、その関数をさらに直接呼び出している関数 (2 段目まで) をすべて挙げてください。import だけの箇所は含めない。`tests/` は対象外。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\"、呼び出しを直接囲む最も内側の関数)。"
+  },
+  "FIND": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/tools/_common.py::apply_output_budget",
+    "dagayn/graph/sqlite_errors.py::is_sqlite_corrupt_error",
+    "dagayn/tools/_common.py::guidance_actions_to_hints",
+    "dagayn/incremental_files.py::get_staged_and_unstaged",
+    "dagayn/worktree.py::main_worktree_root"
+   ],
+   "prompt": "`dagayn/` 配下から、次の働きをする関数を 1 つずつ探し、5 つ挙げてください。(1) 応答の JSON がトークン予算に収まるまで、リストの項目を切り詰める。(2) 例外が、壊れた SQLite データベースを示すものかどうかを判定する。(3) guidance の action を、既存の `_hints.next_steps` の形に変換する。(4) 変更のあるファイル (staged、unstaged、untracked) をまとめて返す。(5) リポジトリのパスから、メインの checkout (worktree ではない側) のルートを返す。形式は \"ファイルパス::関数名\"。"
+  },
+  "REVIEW": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/analysis.py::find_surprising_connections",
+    "dagayn/dependency_profiles.py::edge_matches_dependency_profile",
+    "dagayn/refactor/dead_code.py::_incoming_cross_artifact_reachability",
+    "dagayn/refactor/dead_code.py::_node_dead_code_evidence",
+    "dagayn/tools/review_helpers.py::_cross_artifact_proximity",
+    "tests/test_cross_artifact_analysis.py::TestCrossArtifactHelpers.test_column_tier_preferred_over_extra",
+    "tests/test_cross_artifact_analysis.py::TestCrossArtifactHelpers.test_reportable_vs_low_confidence",
+    "tests/test_cross_artifact_analysis.py::TestCrossArtifactHelpers.test_resolved_implicit_markdown_code_span_is_low_confidence",
+    "tests/test_cross_artifact_analysis.py::TestCrossArtifactHelpers.test_unresolved_high_target_is_low_confidence"
+   ],
+   "prompt": "直前のコミット (HEAD) をレビューしてください。このコミットのせいで実行時に壊れる、コミットで編集されていない関数・テストを、`dagayn/` と `tests/` からすべて挙げてください。壊れるとは、このコミットでなくなった名前を直接呼び出していること。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\"、呼び出しを直接囲む最も内側の関数)。"
+  }
+ }
+}

@@ -205,6 +205,30 @@ related node(s)" with `counts.result_count: 13`.
   answered: answering for loosely related nodes is the wrong guess the
   issue rules out. They keep the list and the retries.
 
+## Decisions (2026-12-24)
+
+<!-- derived-from ../../eval/reply_levels/RESULTS.md -->
+
+- Below `verbose`, `query_graph_tool` and `semantic_search_nodes_tool` answer
+  an MCP client in text: the summary, then rows grouped by file, each with
+  the source line that backs it. Of five levels measured with Opus 5.6 this
+  one cost least (0.63x the cost of the JSON). Fewer characters without the
+  source line cost more, because agents opened the files to check; the first
+  five rows alone cost more, because they asked again
+  ([results](../../eval/reply_levels/RESULTS.md)).
+- Rows are what an answer is for, so they go last: over its budget a reply
+  drops the source lines first. A `minimal` query is answered from
+  `standard`'s rows, which fit as text where the JSON cut them.
+- A source line is shown only where it still names the target. After an edit
+  the graph's line number may point elsewhere, and then only the number is
+  shown.
+- `next` is shown where the answer is empty, cut, or ambiguous. After a whole
+  answer agents made few of the calls it offered.
+- `structuredContent` and the output schema go with the JSON: Claude Code
+  shows the model `structuredContent` when there is one, not the text.
+- The JSON stays the tools' contract. `detail_level="verbose"`, errors,
+  `not_found`, `dagayn tool`, and Python callers get it unchanged.
+
 ## Evaluation
 
 Three gates, all in `crates/dagayn-tools/tests/tools/reply_contract.rs`, run in CI on

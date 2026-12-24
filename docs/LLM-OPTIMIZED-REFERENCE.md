@@ -37,8 +37,8 @@ needs, and close the loop after an edit with `review_tool`.
 6. **Confirm**: `source_of` on each finding's place, a test, or a
    reproduction.
 
-Every reply ends with `next`: at most three calls with complete arguments and
-a `why`. Follow it unless the task points elsewhere; `[]` means the answer is
+`next` holds at most three calls with complete arguments and
+a `why`. Follow it unless the task points elsewhere; none means the answer is
 complete. `status="ambiguous"` answers each of up to five nodes that carry
 the name in `answers` (but for `source_of`), with the full query of any cut
 answer in `next`; otherwise `next` holds one retry per candidate.
@@ -48,6 +48,14 @@ answer in `next`; otherwise `next` holds one retry per candidate.
 The reply contract of `query_graph_tool`, `semantic_search_nodes_tool`,
 `review_tool`, `flow_tool`, `architecture_analysis_tool`, and `refactor_tool`:
 
+- `query_graph_tool` and `semantic_search_nodes_tool` answer an MCP client in
+  text: the summary, then rows grouped by file as
+  `symbol:start-end`, each with the source line that backs it (the call or
+  import, or the declaration). `@12,40` are line numbers without their text;
+  `[medium]` and `[low]` mark confidence below high; `gap:` lines are
+  `missingness`, and `next:` lines appear when the answer is empty, cut, or
+  ambiguous. `All N row(s)` is `results_complete: true`.
+  `detail_level="verbose"` and `dagayn tool` return the JSON.
 - `next` items are `{"tool", "args", "why"}`; pass `args` unchanged.
   Arguments at their defaults are left out. A test to run is
   `{"tool": "shell", "args": {"command": ...}}`.
@@ -100,8 +108,8 @@ Highest (state it as fact):
   by dagayn alone, or sit in files `dagayn update` re-parsed since the last
   `build --scip`.
 - `source_of` spans: the live source of a node.
-- A closed list: a reply with `status` `ok` and `results_complete` true whose
-  `summary` says nothing the graph records is missing. It is the full answer
+- A closed list: a reply with `status` `ok` and `results_complete` true (`All
+  N row(s)` in text) whose `summary` says nothing the graph records is missing. It is the full answer
   for what that summary covers (for Go `callers_of`, every call of the name in
   the package or repository, `_test.go` files included, is bound, or every
   unbound one lies in a listed function). Do not re-count it with grep;
