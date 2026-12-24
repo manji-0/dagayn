@@ -331,7 +331,7 @@
                   "description": "Optional local embedding request. \"bge-m3\" runs\nthe managed BGE-M3 sidecar; \"low\" / \"llama-qwen3\" runs the\nmanaged Qwen sidecar."
                 },
                 "local_embedding_batch_size": {
-                  "default": 1,
+                  "default": 8,
                   "description": "Texts to send in each local embedding\nHTTP request.",
                   "type": "integer"
                 },

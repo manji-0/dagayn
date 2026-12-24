@@ -14,6 +14,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from dagayn.local_embeddings import DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE
+
 from ..task_queue import (
     BUDGET_EXCEEDED_NOTE,
     DEFAULT_EMBED_BUDGET_SECONDS,
@@ -184,7 +186,9 @@ def _execute_embed(task: dict[str, Any], repo_root: Path) -> str | None:
             keep_local_embedding_server=bool(payload.get("keep_local_embedding_server", True)),
             local_embedding_timeout=int(payload.get("local_embedding_timeout", 300)),
             local_embedding_request_timeout=int(payload.get("local_embedding_request_timeout", 60)),
-            local_embedding_batch_size=int(payload.get("local_embedding_batch_size", 1)),
+            local_embedding_batch_size=int(
+                payload.get("local_embedding_batch_size", DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE)
+            ),
             embed_pass_seconds=EMBED_PASS_SECONDS,
             embed_files=_embed_files_from_payload(payload),
         )

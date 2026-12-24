@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dagayn.local_embeddings import DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE
+
 from ._common import ToolPayload
 from .session_prepare import EmbeddingPolicy, default_prepare_budget_seconds, session_prepare
 
@@ -19,7 +21,7 @@ def ensure_graph(
     keep_local_embedding_server: bool = False,
     local_embedding_timeout: int = 300,
     local_embedding_request_timeout: int = 60,
-    local_embedding_batch_size: int = 1,
+    local_embedding_batch_size: int = DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE,
     budget_seconds: int | None = None,
     embedding_policy: EmbeddingPolicy = "auto",
 ) -> ToolPayload:

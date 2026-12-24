@@ -7,6 +7,8 @@ import time
 from pathlib import Path
 from typing import Literal
 
+from dagayn.local_embeddings import DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE
+
 from ..hook_guard import running_from_hook
 from ..incremental_files import detect_vcs
 from ..paths import get_db_path
@@ -230,7 +232,7 @@ def session_prepare(
     keep_local_embedding_server: bool = False,
     local_embedding_timeout: int = 300,
     local_embedding_request_timeout: int = 60,
-    local_embedding_batch_size: int = 1,
+    local_embedding_batch_size: int = DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE,
     budget_seconds: int | None = None,
     embedding_policy: EmbeddingPolicy = "auto",
     from_hook: bool = False,

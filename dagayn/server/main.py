@@ -15,6 +15,8 @@ import sys
 from importlib import import_module
 from typing import Any, Literal, Optional
 
+from dagayn.local_embeddings import DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE
+
 from .. import __version__
 from ..contracts.state_types import RefactorMode
 from ..prompts import (
@@ -110,7 +112,7 @@ _default_local_embedding_bin: str = "auto"
 _default_keep_local_embedding_server: bool = False
 _default_local_embedding_timeout: int = 300
 _default_local_embedding_request_timeout: int = 60
-_default_local_embedding_batch_size: int = 1
+_default_local_embedding_batch_size: int = DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE
 
 
 def _resolve_repo_root(repo_root: Optional[str]) -> Optional[str]:
@@ -321,7 +323,7 @@ async def build_or_update_graph_tool(
     keep_local_embedding_server: bool = False,
     local_embedding_timeout: int = 300,
     local_embedding_request_timeout: int = 60,
-    local_embedding_batch_size: int = 1,
+    local_embedding_batch_size: int = DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE,
 ) -> ToolPayload:
     """Build or incrementally update the code knowledge graph.
 
@@ -1036,7 +1038,7 @@ def configure(
     keep_local_embedding_server: bool = False,
     local_embedding_timeout: int = 300,
     local_embedding_request_timeout: int = 60,
-    local_embedding_batch_size: int = 1,
+    local_embedding_batch_size: int = DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE,
 ) -> None:
     """Set the server defaults and the tool surface; see :func:`main`."""
     global _default_embedding_model, _default_embedding_provider, _default_repo_root
@@ -1068,7 +1070,7 @@ def main(
     keep_local_embedding_server: bool = False,
     local_embedding_timeout: int = 300,
     local_embedding_request_timeout: int = 60,
-    local_embedding_batch_size: int = 1,
+    local_embedding_batch_size: int = DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE,
     *,
     transport: str = "stdio",
     host: str | None = None,

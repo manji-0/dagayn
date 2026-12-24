@@ -7,7 +7,12 @@ import json
 import sys
 from typing import Any
 
-from ._shared import DEFAULT_LOCAL_EMBEDDING_BIN, CommandRegistry, _add_local_embedding_args
+from ._shared import (
+    DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE,
+    DEFAULT_LOCAL_EMBEDDING_BIN,
+    CommandRegistry,
+    _add_local_embedding_args,
+)
 
 
 def register_commands(sub: argparse._SubParsersAction) -> CommandRegistry:
@@ -129,7 +134,9 @@ def _run_session_prepare(args: argparse.Namespace, budget: int | None) -> dict[s
         keep_local_embedding_server=getattr(args, "keep_local_embedding_server", False),
         local_embedding_timeout=getattr(args, "local_embedding_timeout", 300),
         local_embedding_request_timeout=getattr(args, "local_embedding_request_timeout", 60),
-        local_embedding_batch_size=getattr(args, "local_embedding_batch_size", 1),
+        local_embedding_batch_size=getattr(
+            args, "local_embedding_batch_size", DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE
+        ),
         budget_seconds=budget,
         embedding_policy=getattr(args, "embedding_policy", "auto"),
         from_hook=bool(getattr(args, "from_hook", False)),

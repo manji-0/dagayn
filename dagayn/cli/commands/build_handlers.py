@@ -13,7 +13,7 @@ from typing import Any
 
 from ...incremental_files import find_project_root, find_repo_root
 from ...incremental_update_pipeline import watch
-from ...local_embeddings import DEFAULT_LOCAL_EMBEDDING_BIN
+from ...local_embeddings import DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE, DEFAULT_LOCAL_EMBEDDING_BIN
 from ...paths import get_db_path
 
 #: What to do about each graph sync state, for ``dagayn status`` readers.
@@ -241,7 +241,9 @@ def _local_embedding_kwargs(args: argparse.Namespace) -> dict[str, Any]:
             "local_embedding_request_timeout",
             60,
         ),
-        "local_embedding_batch_size": getattr(args, "local_embedding_batch_size", 1),
+        "local_embedding_batch_size": getattr(
+            args, "local_embedding_batch_size", DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE
+        ),
     }
 
 

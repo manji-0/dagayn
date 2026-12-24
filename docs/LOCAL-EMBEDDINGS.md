@@ -170,7 +170,7 @@ dagayn build \
   --local-embedding-bin auto \
   --local-embedding-timeout 300 \
   --local-embedding-request-timeout 60 \
-  --local-embedding-batch-size 1
+  --local-embedding-batch-size 8
 ```
 
 `--local-embedding-bin auto` resolves to `llama-server`. Pass an explicit
@@ -183,9 +183,12 @@ batches are saved as they complete, so rerunning the command resumes from the
 remaining stale or missing embeddings.
 
 The managed sidecar batch size is also pinned. `dagayn build
---local-embedding --mode llama-qwen3` defaults to 1 text per request even if the shell has
-`CRG_OPENAI_BATCH_SIZE` set for another provider. Raise it only after measuring;
-larger batches can make local embedding endpoints stall on some hosts.
+--local-embedding --mode llama-qwen3` defaults to 8 texts per request even if the shell has
+`CRG_OPENAI_BATCH_SIZE` set for another provider. On an M5 Max, llama.cpp 1.1.1
+embedded this repository's texts with BGE-M3 at 63 per second one at a time,
+107 in eights, and 96 in batches of 64. If requests stall or time out on your
+host, pass `--local-embedding-batch-size 1`. Keep llama.cpp current: build 9190
+(May 2026) managed 47 and 59 on the same texts.
 
 Dagayn starts `llama-server` with Flash Attention
 enabled (`--flash-attn on`) and keeps both KV cache tensors at `f16`. Flash

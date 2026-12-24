@@ -105,7 +105,7 @@ def test_update_parser_accepts_local_embedding_options():
     assert args.keep_local_embedding_server is False
     assert args.local_embedding_timeout == 300
     assert args.local_embedding_request_timeout == 60
-    assert args.local_embedding_batch_size == 1
+    assert args.local_embedding_batch_size == 8
 
 
 def test_print_local_embedding_summary_includes_orphan_count(capsys):
@@ -263,7 +263,7 @@ def test_handle_runs_full_build_without_postprocess(tmp_path, monkeypatch, capsy
             "keep_local_embedding_server": False,
             "local_embedding_timeout": 300,
             "local_embedding_request_timeout": 60,
-            "local_embedding_batch_size": 1,
+            "local_embedding_batch_size": 8,
         }
     ]
     assert "Full build: 3 files, 5 nodes, 7 edges (postprocess=none)" in capsys.readouterr().out
