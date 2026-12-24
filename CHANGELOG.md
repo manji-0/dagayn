@@ -4,6 +4,8 @@ All notable changes to `dagayn` are documented here.
 
 ## Unreleased
 
+## 11.3.0 — 2026-12-24
+
 ### Added
 
 - `flow_tool(mode="path", symbols=[...])` returns the shortest call chains
