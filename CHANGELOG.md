@@ -15,6 +15,14 @@ All notable changes to `dagayn` are documented here.
   37% less ([results](eval/reply_levels/RESULTS.md)). These replies carry no
   `structuredContent`, and the two tools no longer advertise an output
   schema. `detail_level="verbose"` and `dagayn tool` still return the JSON.
+- **Breaking:** over MCP, `review_tool` and `ensure_graph_tool` answer in text
+  too, without `structuredContent` or an output schema. A review lists broken
+  references and unedited callers first, each with its source line, then the
+  functions no test reaches by file, then each test command once. A ready
+  graph is one line. Replies recorded from real sessions are 85% and 94%
+  shorter in this form. `review_tool(detail_level="verbose")` and
+  `dagayn tool` still return the JSON; `ensure_graph_tool` has no JSON over
+  MCP any more, except for an error.
 
 ## 11.3.0 — 2026-12-24
 

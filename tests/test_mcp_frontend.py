@@ -546,7 +546,12 @@ def test_the_tools_that_answer_in_text_advertise_no_output_schema() -> None:
     """A client that finds one rejects a reply without ``structuredContent``."""
     tools = json.loads(SURFACE.read_text(encoding="utf-8"))["tools"]
     without = {tool["name"] for tool in tools if "outputSchema" not in tool}
-    assert {"query_graph_tool", "semantic_search_nodes_tool"} <= without
+    assert {
+        "ensure_graph_tool",
+        "query_graph_tool",
+        "review_tool",
+        "semantic_search_nodes_tool",
+    } <= without
 
 
 def _second_repo(tmp_path: Path) -> Path:
@@ -809,10 +814,8 @@ def test_ensure_graph_reports_an_auto_detected_root_as_python_does(git_repo: Pat
     reports even an auto-detected one as explicit."""
     rust, python, stderr = _call_both(None, "ensure_graph_tool", {}, cwd=git_repo)
     assert "answered ensure_graph_tool in Rust" in stderr
-    for result in (rust, python):
-        result["structuredContent"].pop("elapsed_seconds")
-    assert rust["structuredContent"] == python["structuredContent"]
-    assert rust["structuredContent"]["_repo"]["source"] == "explicit"
+    assert _reply(rust) == _reply(python)
+    assert "sync=commit_synced" in _reply(rust)
 
 
 @pytest.mark.parametrize(
@@ -973,7 +976,7 @@ def test_review_answers_in_rust_as_python_does(git_repo: Path, change: str) -> N
         (review, {"mode": "affected_flows", "changed_files": ["./app.py", "missing.py"]}),
         (review, {"mode": "affected_flows", "changed_files": []}),
         (review, {"mode": "affected_flows", "detail_level": "minimal"}),
-        (review, {}),
+        (review, {"detail_level": "verbose"}),
         (review, {"mode": "changes", "changed_files": ["app.py"]}),
         (
             review,
@@ -990,6 +993,7 @@ def test_review_answers_in_rust_as_python_does(git_repo: Path, change: str) -> N
             {"mode": "changes", "base": "HEAD", "changed_files": ["/"], "detail_level": "minimal"},
         ),
         (review, {"mode": "affected_flows", "changed_files": ["test_app.py"]}),
+        (review, {}),
         (review, {"mode": "changes", "base": "HEAD~1"}),
     ]
     rust, python, stderr = _session_both(git_repo, calls)
@@ -1004,8 +1008,9 @@ def test_review_answers_in_rust_as_python_does(git_repo: Path, change: str) -> N
         assert rust[-1]["structuredContent"]["diff_parse_status"] == "base_unresolved"
     # Paths with no scope: minimal detail no longer reads the architecture
     # delta, so the KeyError Python raised is gone.
-    unscoped = rust[13]["structuredContent"]
-    assert unscoped["status"] == "ok"
+    assert "changed file(s)" in rust[13]["content"][0]["text"]
+    # Below verbose the review is text.
+    assert "structuredContent" not in rust[-2]
 
 
 @pytest.mark.parametrize(
@@ -1107,7 +1112,8 @@ def test_verbose_review_with_sources_answers_in_rust_as_python_does(
     sourced = rust[1]["structuredContent"]["changed_functions"]
     assert any("source" in function for function in sourced), sourced
     assert "analysis_summary" not in rust[0]["structuredContent"]
-    assert isinstance(rust[2]["structuredContent"]["findings"], list)
+    # Asked for, the changed functions' source is in the text too.
+    assert "return x + 100" in _reply(rust[2])
 
 
 @pytest.mark.parametrize("dirty", [False, True])
@@ -1180,7 +1186,7 @@ def test_review_of_git_output_that_is_not_utf8_answers_in_rust_as_python_does(
     rust, python, stderr = _session_both(git_repo, calls, **env)
     assert stderr.count(REVIEW_TRACE) == len(calls)
     assert rust == python
-    errors = [result["structuredContent"].get("error", "") for result in rust]
+    errors = [(result.get("structuredContent") or {}).get("error", "") for result in rust]
     assert any("'utf-8' codec can't decode" in error for error in errors), errors
 
 
@@ -1401,20 +1407,16 @@ def test_ensure_graph_answers_a_ready_graph_in_rust_as_python_does(
     rust, python, stderr = _session_both(git_repo, calls)
     assert stderr.count(ENSURE_TRACE) == len(calls)
     assert BOOT_TRACE not in stderr
-    for side in (rust, python):
-        for result in side:
-            result["structuredContent"]["elapsed_seconds"] = 0
-    assert [r["structuredContent"] for r in rust] == [p["structuredContent"] for p in python]
+    assert rust == python
     expected = "commit_synced" if worktree == "clean" else "worktree_ahead"
-    assert rust[0]["structuredContent"]["sync"]["state"] == expected
-    assert rust[0]["structuredContent"]["action"] == "noop"
+    assert str(_reply(rust[0])).startswith(f"session prepare (noop); sync={expected}; ")
 
 
 def test_ensure_graph_leaves_a_refresh_to_python(git_repo: Path) -> None:
     (git_repo / "app.py").write_text("def main():\n    return 5\n")
     rust, _python, stderr = _call_both(git_repo, "ensure_graph_tool", {})
     assert ENSURE_TRACE not in stderr
-    assert rust["structuredContent"]["phases"]["structure"] == "done"
+    assert "structure=done" in _reply(rust)
 
 
 @pytest.mark.parametrize("registry", [None, '{"repos": [{"path": "/a", "alias": "x"}]}'])
@@ -1558,7 +1560,11 @@ def test_postprocess_after_the_python_server_starts_is_its(git_repo: Path) -> No
                 "params": {"name": name, "arguments": arguments},
             }
         )
-        assert session.read()["result"]["structuredContent"]["status"] == "ok"
+        result = session.read()["result"]
+        assert result["isError"] is False
+        reply = _reply(result)
+        # A text reply is one that went through; an error stays JSON.
+        assert isinstance(reply, str) or reply["status"] == "ok"
     status, _, stderr = session.close()
     assert status == 0
     assert BOOT_TRACE in stderr

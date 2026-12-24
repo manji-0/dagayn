@@ -47,13 +47,15 @@ READS: list[tuple[str, dict[str, Any]]] = [
 ]
 
 REVIEWS: list[tuple[str, dict[str, Any]]] = [
-    ("review_tool", {}),
+    ("review_tool", {"detail_level": "verbose"}),
     ("review_tool", {"mode": "changes", "base": "HEAD", "detail_level": "minimal"}),
-    ("review_tool", {"mode": "changes", "base": "main"}),
+    ("review_tool", {"mode": "changes", "base": "main", "detail_level": "verbose"}),
     ("review_tool", {"mode": "changes", "changed_files": ["app.py"]}),
-    ("review_tool", {"mode": "changes", "base": "HEAD~9"}),
+    ("review_tool", {"mode": "changes", "base": "HEAD~9", "detail_level": "verbose"}),
     ("review_tool", {"mode": "affected_flows", "base": "HEAD"}),
     ("review_tool", {"mode": "affected_flows", "base": "bad ref"}),
+    ("review_tool", {}),
+    ("review_tool", {"mode": "changes", "base": "main"}),
 ]
 
 
@@ -315,12 +317,13 @@ def svn_copy(tmp_path: Path) -> tuple[Path, dict[str, str]]:
 
 
 SVN_REVIEWS: list[tuple[str, dict[str, Any]]] = [
-    ("review_tool", {}),
+    ("review_tool", {"detail_level": "verbose"}),
     ("review_tool", {"mode": "changes", "detail_level": "minimal"}),
-    ("review_tool", {"mode": "changes", "base": "r40:HEAD"}),
+    ("review_tool", {"mode": "changes", "base": "r40:HEAD", "detail_level": "verbose"}),
     ("review_tool", {"mode": "changes", "changed_files": ["app.py"]}),
     ("review_tool", {"mode": "affected_flows"}),
     ("review_tool", {"mode": "affected_flows", "base": "bad ref"}),
+    ("review_tool", {}),
 ]
 
 
