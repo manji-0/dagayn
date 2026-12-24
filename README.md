@@ -36,7 +36,7 @@ See [NOTICE](NOTICE) for upstream attribution and original author information.
 - MCP server for AI coding tools
 - graph queries for impact radius, review context, communities, flows, and refactors
 - native Rust graph store, parsers, FTS, flows, and post-processing (`dagayn._core`)
-- optional compiler-grade call resolution from SCIP indexers (`dagayn build --scip`): TypeScript and Python indexers ship with dagayn, and rust-analyzer, scip-go, and more run when installed, with install hints for the ones a project lacks
+- optional compiler-grade call resolution from SCIP indexers (`dagayn build --scip`): TypeScript and Python indexers ship with dagayn, scip-go is downloaded on first use, and rust-analyzer and more run when installed, with install hints for the ones a project lacks
 - multi-repo registry and daemon workflows
 
 ## Supported languages and file types
@@ -194,8 +194,10 @@ Use `dagayn build --force-full-build` (or `--force`) when you want to delete the
 existing graph database before rebuilding from scratch.
 
 Use `dagayn build --scip` to settle call targets with SCIP indexers.
-TypeScript's and Python's ship with dagayn; the others run when this machine
-has them (rust-analyzer, scip-go, scip-java, ...). A project whose indexer is
+TypeScript's and Python's ship with dagayn; Go's (scip-go) is downloaded from
+its GitHub release on first use when it is not installed, and needs the Go
+toolchain; the others run when this machine has them (rust-analyzer,
+scip-java, ...). A project whose indexer is
 missing gets a `hint:` with the install command and keeps dagayn's own
 resolution. See `docs/COMMANDS.md#scip-call-resolution`.
 

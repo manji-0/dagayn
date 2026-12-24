@@ -622,8 +622,8 @@ method-call gap.
   interpreter explicitly, which `scip_overlay.py` does not do today.
 - **Go is the one language whose SCIP needs its own toolchain.** Rust's
   indexer comes from rustup, and TypeScript's and Python's are linked into
-  dagayn. `scip-go` needs a Go toolchain of the version it was built for
-  (1.25). So Go's
+  dagayn. `build --scip` downloads `scip-go`, but `scip-go` runs `go`, so
+  the machine needs a Go toolchain. So Go's
   first-class bar does not depend on SCIP: G1 to G5 must pass on the
   extractor alone, and G6 uses `scip-go` as an answer key for measurement,
   not as a build requirement.

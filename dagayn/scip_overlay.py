@@ -8,15 +8,17 @@ references and another defines is the definition's node. A project is a
 directory holding the indexer's marker file (``Cargo.toml``,
 ``tsconfig.json``, ``go.mod``, ...). The TypeScript and Python indexers ship
 with dagayn (:mod:`dagayn.scip_typescript`, :mod:`dagayn.scip_python`, each
-run as a child process); the others are programs this machine has to
-provide. When an indexer is not installed, the build prints a hint saying how
-to install it and the language keeps the targets resolution gives; a failed
-run is a warning and does the same. A project missing what its indexer
-``wants`` (``node_modules``) or its environment (a Python project's virtual
-environment) is still indexed, with a hint, and calls into what is missing
-stay unsettled. The Python indexer is given the project's environment
-explicitly: its ``.venv`` (or one in a directory above it, up to the
-repository root), else the active ``VIRTUAL_ENV``.
+run as a child process); scip-go is downloaded once, at a pinned version and
+checksum, when none is on ``PATH`` (:mod:`dagayn.scip_go`); the others are
+programs this machine has to provide. When an indexer is not installed, the
+build prints a hint saying how to install it and the language keeps the
+targets resolution gives; a failed run is a warning and does the same. A
+project missing what its indexer ``wants`` (``node_modules``) or its
+environment (a Python project's virtual environment) is still indexed, with a
+hint, and calls into what is missing stay unsettled. The Python indexer is
+given the project's environment explicitly: its ``.venv`` (or one in a
+directory above it, up to the repository root), else the active
+``VIRTUAL_ENV``.
 
 Rust, TypeScript, Python, and Go indexes are authoritative: their answer
 replaces the extractor's. The others, not yet measured against dagayn's own
@@ -45,6 +47,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from dagayn import scip_go
 from dagayn.child_env import child_env
 
 logger = logging.getLogger(__name__)
@@ -77,7 +80,9 @@ class Indexer:
     Cargo workspace, not its member crates). ``commands`` are the default
     command prefixes, tried in order: the first whose program is on ``PATH``
     runs. ``install`` says how to get the program; ``None`` means dagayn
-    ships the indexer, so ``commands[0]`` runs as given. ``environment``
+    ships the indexer, so ``commands[0]`` runs as given. ``fetch`` downloads
+    the program when none of ``commands`` is found, or raises
+    :class:`~dagayn.scip_go.ScipGoUnavailableError`. ``environment``
     finds the environment a project's packages are installed in (from the
     project and the repository root); its absence is a hint. ``arguments``
     gives the rest of the command for a project, an output path, and that
@@ -101,6 +106,7 @@ class Indexer:
     # Why the indexer must be allowed to run (it builds the project).
     builds_project: str | None = None
     environment: Callable[[Path, Path], Path | None] | None = None
+    fetch: Callable[[], Path] | None = None
 
     @property
     def env_var(self) -> str:
@@ -217,8 +223,9 @@ INDEXERS: tuple[Indexer, ...] = (
         markers=("go.mod",),
         commands=(("scip-go",),),
         arguments=_go_arguments,
-        install="go install github.com/scip-code/scip-go/cmd/scip-go@latest",
+        install=scip_go.INSTALL,
         authoritative=True,
+        fetch=lambda: scip_go.ensure_scip_go(),
     ),
     Indexer(
         language="python",
@@ -408,9 +415,16 @@ def plan_jobs(repo_root: Path, output_dir: Path) -> tuple[list[ScipJob], list[st
             )
             continue
         missing = False
+        fetched: list[str] | None = None
+        unavailable: str | None = None
         wanting: list[str] = []
         for number, project in enumerate(projects):
-            command = _command(indexer, project)
+            command = _command(indexer, project) or fetched
+            if command is None and indexer.fetch is not None and unavailable is None:
+                try:
+                    command = fetched = [str(indexer.fetch())]
+                except scip_go.ScipGoUnavailableError as e:
+                    unavailable = str(e)
             if command is None:
                 missing = True
                 continue
@@ -436,7 +450,9 @@ def plan_jobs(repo_root: Path, output_dir: Path) -> tuple[list[ScipJob], list[st
                     env=child_env() if indexer.install is None else None,
                 )
             )
-        if missing:
+        if unavailable is not None:
+            hints.append(f"{indexer.language}: {unavailable} (calls keep dagayn's own resolution)")
+        elif missing:
             hints.append(
                 f"{indexer.language}: no SCIP indexer found; install it with "
                 f"`{indexer.install}` (calls keep dagayn's own resolution)"

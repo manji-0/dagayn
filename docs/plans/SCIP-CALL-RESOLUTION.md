@@ -227,7 +227,10 @@ TypeScript project without `node_modules` (in the project or up to the
 repository root) is still indexed, with a hint: its own symbols resolve and
 calls into packages stay unsettled. scip-java runs the project's build with
 `clean`, so it also needs `DAGAYN_SCIP_ALLOW_BUILD=1`. TypeScript's and
-Python's indexers ship with dagayn; the others are run, not bundled. The per-language table is
+Python's indexers ship with dagayn. scip-go is written in Go and cannot be
+linked in, so a build that finds a Go module and no scip-go downloads the
+pinned release (`dagayn/scip_go.py`); a wheel that carried it would cost
+every user the space. The others are run, not bundled. The per-language table is
 in [COMMANDS.md](../COMMANDS.md#scip-call-resolution).
 
 ### Freezing the inference layer

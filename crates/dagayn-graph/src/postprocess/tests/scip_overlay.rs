@@ -695,3 +695,94 @@ fn a_definition_one_index_holds_settles_another_indexs_reference() {
     let _ = std::fs::remove_file(path);
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[test]
+fn an_occurrence_is_read_from_the_typed_range_or_the_deprecated_one() {
+    use protobuf::{EnumOrUnknown, Message};
+    use scip::types::occurrence::Typed_range;
+    use scip::types::{
+        Document, Index, MultiLineRange, Occurrence, PositionEncoding, SingleLineRange,
+    };
+
+    let root = std::env::temp_dir().join(format!("dagayn-scip-ranges-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let source = "package z\nfunc helper() {}\nfunc run() { helper() }\n";
+    std::fs::write(root.join("a.go"), source).unwrap();
+
+    let deprecated = |line: i32, start: i32| Occurrence {
+        range: vec![line, start, start + 6],
+        ..Occurrence::default()
+    };
+    // scip-go since v0.2.10 leaves `range` empty.
+    let single = |line: i32, start: i32| Occurrence {
+        typed_range: Some(Typed_range::SingleLineRange(SingleLineRange {
+            line,
+            start_character: start,
+            end_character: start + 6,
+            ..SingleLineRange::default()
+        })),
+        ..Occurrence::default()
+    };
+    let multi = |line: i32, start: i32| Occurrence {
+        typed_range: Some(Typed_range::MultiLineRange(MultiLineRange {
+            start_line: line,
+            start_character: start,
+            end_line: line + 1,
+            end_character: 0,
+            ..MultiLineRange::default()
+        })),
+        ..Occurrence::default()
+    };
+    type Shape = fn(i32, i32) -> Occurrence;
+    let shapes: [(&str, Shape); 3] = [
+        ("deprecated", deprecated),
+        ("single", single),
+        ("multi", multi),
+    ];
+    for (shape, at) in shapes {
+        let helper = "scip-go gomod example.com/z . `example.com/z`/helper().";
+        let occurrence = |line: i32, start: i32, roles: i32| Occurrence {
+            symbol: helper.to_string(),
+            symbol_roles: roles,
+            ..at(line, start)
+        };
+        let index = Index {
+            documents: vec![Document {
+                relative_path: "a.go".to_string(),
+                position_encoding: EnumOrUnknown::new(
+                    PositionEncoding::UTF8CodeUnitOffsetFromLineStart,
+                ),
+                occurrences: vec![occurrence(1, 5, 1), occurrence(2, 13, 0)],
+                ..Document::default()
+            }],
+            ..Index::default()
+        };
+        let index_path = root.join("index.scip");
+        std::fs::write(&index_path, index.write_to_bytes().unwrap()).unwrap();
+
+        let path = temp_db(&format!("scip-range-{shape}"));
+        let mut store = GraphStore::open(&path).expect("open");
+        let ranged = |name: &str, line: i64| NodeInput {
+            line_start: line,
+            line_end: line,
+            ..function_node(name, "a.go")
+        };
+        store
+            .store_file_nodes_edges(
+                "a.go",
+                &[file_node("a.go"), ranged("helper", 2), ranged("run", 3)],
+                &[edge("CALLS", "a.go::run", "helper", "a.go", 3)],
+                &sha256_hex(source.as_bytes()),
+                0,
+            )
+            .expect("store a.go");
+        let stats = store
+            .apply_scip_overlays(&[one_index(&index_path, true)], &root)
+            .unwrap()
+            .remove(0);
+        assert_eq!(stats.rewritten_to_node, 1, "{shape}: {stats:?}");
+        let _ = std::fs::remove_file(path);
+    }
+    let _ = std::fs::remove_dir_all(root);
+}
