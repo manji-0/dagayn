@@ -162,7 +162,8 @@ fn move_owner_edges(
     owner_node: &str,
 ) -> Result<i64> {
     let from = format!("{file}::{owner}");
-    let changed = tx.execute(
+    let changed = execute_cached(
+        tx,
         "UPDATE edges SET source_qualified = ?1, \
              extra = json_set(COALESCE(NULLIF(extra, ''), '{}'), '$.impl_owner_from', \
                               source_qualified) \

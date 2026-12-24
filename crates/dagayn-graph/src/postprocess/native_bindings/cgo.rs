@@ -29,7 +29,8 @@ pub(super) fn bind_cgo(tx: &Transaction<'_>, bridges: &mut Vec<NewBridge>) -> Re
     {
         let mut stmt = tx.prepare(
             "SELECT qualified_name, file_path, language, json_extract(extra, '$.ffi_export.name') \
-             FROM nodes WHERE json_extract(extra, '$.ffi_export.abi') = 'c'",
+             FROM nodes WHERE instr(extra, '\"ffi_export\"') \
+               AND json_extract(extra, '$.ffi_export.abi') = 'c'",
         )?;
         let rows = stmt.query_map([], |row| {
             <(String, String, Option<String>, String)>::try_from(row)

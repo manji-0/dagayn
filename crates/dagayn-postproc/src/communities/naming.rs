@@ -1,7 +1,15 @@
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use dagayn_graph::GraphNode;
 use regex::Regex;
+
+static CAMEL_CASE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"([a-z])([A-Z])").expect("valid camelCase regex"));
+static WORD_SEPARATORS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[_\-.\s]+").expect("valid split regex"));
+static NOT_SLUG: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[^a-z0-9]+").expect("valid slug regex"));
 
 const COMMON_WORDS: &[&str] = &[
     "get", "set", "self", "init", "new", "create", "update", "delete", "add", "remove", "make",
@@ -9,13 +17,12 @@ const COMMON_WORDS: &[&str] = &[
     "on", "of", "in", "at", "by", "my", "this", "that", "all", "none",
 ];
 
-pub(crate) fn generate_community_name(members: &[GraphNode]) -> String {
+pub(crate) fn generate_community_name(members: &[&GraphNode]) -> String {
     if members.is_empty() {
         return "empty".to_string();
     }
 
-    let file_paths: Vec<String> = members.iter().map(|node| node.file_path.clone()).collect();
-    let prefix = extract_file_prefix(&file_paths);
+    let prefix = extract_file_prefix(members);
 
     let class_names: Vec<&str> = members
         .iter()
@@ -51,37 +58,24 @@ pub(crate) fn generate_community_name(members: &[GraphNode]) -> String {
     }
 }
 
-fn extract_file_prefix(file_paths: &[String]) -> String {
-    if file_paths.is_empty() {
-        return String::new();
-    }
-
-    let mut parts = Vec::new();
-    for fp in file_paths {
-        let normalized = fp.replace('\\', "/");
-        let segments: Vec<&str> = normalized.split('/').collect();
-        if segments.len() >= 2 {
-            parts.push(segments[segments.len() - 2].to_string());
-        } else {
-            let stem = segments
-                .last()
-                .and_then(|name| name.rsplit_once('.').map(|(stem, _)| stem))
-                .unwrap_or("");
-            parts.push(stem.to_string());
-        }
-    }
-
-    let mut counts: HashMap<String, usize> = HashMap::new();
-    for part in parts {
+/// The directory most members are in, or the file stem for files at the root.
+fn extract_file_prefix(members: &[&GraphNode]) -> String {
+    let mut counts: HashMap<&str, usize> = HashMap::new();
+    for node in members {
+        let mut segments = node.file_path.rsplit(['/', '\\']);
+        let file = segments.next().unwrap_or_default();
+        let part = segments
+            .next()
+            .unwrap_or_else(|| file.rsplit_once('.').map_or("", |(stem, _)| stem));
         *counts.entry(part).or_default() += 1;
     }
     most_common(counts)
-        .map(|(part, _)| to_slug(&part))
+        .map(|(part, _)| to_slug(part))
         .unwrap_or_default()
 }
 
 /// The most common non-empty language, ties going to the smallest name.
-pub(crate) fn dominant_language(members: &[GraphNode]) -> String {
+pub(crate) fn dominant_language(members: &[&GraphNode]) -> String {
     let mut counts: HashMap<&str, usize> = HashMap::new();
     for node in members {
         if !node.language.is_empty() {
@@ -101,7 +95,7 @@ fn most_common<K: Ord>(counts: HashMap<K, usize>) -> Option<(K, usize)> {
         .max_by(|left, right| left.1.cmp(&right.1).then_with(|| right.0.cmp(&left.0)))
 }
 
-fn extract_keywords(members: &[GraphNode]) -> Vec<String> {
+fn extract_keywords(members: &[&GraphNode]) -> Vec<String> {
     let mut word_counts: HashMap<String, usize> = HashMap::new();
     for node in members {
         if matches!(node.kind.as_str(), "Function" | "Class" | "Test" | "Type") {
@@ -120,11 +114,8 @@ fn extract_keywords(members: &[GraphNode]) -> Vec<String> {
 }
 
 fn split_name(name: &str) -> Vec<String> {
-    let camel = Regex::new(r"([a-z])([A-Z])")
-        .expect("valid camelCase regex")
-        .replace_all(name, "$1_$2");
-    Regex::new(r"[_\-.\s]+")
-        .expect("valid split regex")
+    let camel = CAMEL_CASE.replace_all(name, "$1_$2");
+    WORD_SEPARATORS
         .split(&camel)
         .filter(|part| !part.is_empty())
         .map(str::to_string)
@@ -132,8 +123,7 @@ fn split_name(name: &str) -> Vec<String> {
 }
 
 fn to_slug(value: &str) -> String {
-    Regex::new(r"[^a-z0-9]+")
-        .expect("valid slug regex")
+    NOT_SLUG
         .replace_all(&value.to_lowercase(), "-")
         .trim_matches('-')
         .chars()

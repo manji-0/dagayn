@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use dagayn_graph::{GraphEdge, GraphNode};
+use dagayn_graph::{EdgeLink, GraphNode};
 use leiden_rs::{Leiden, LeidenConfig, QualityType, from_petgraph};
 use petgraph::Undirected;
 use petgraph::graph::Graph;
@@ -30,16 +30,16 @@ const EDGE_WEIGHTS: &[(&str, f64)] = &[
 
 pub(crate) fn detect_leiden(
     nodes: &[GraphNode],
-    edges: &[GraphEdge],
+    edges: &[EdgeLink],
     min_size: usize,
 ) -> Vec<DetectedCommunity> {
     if nodes.is_empty() {
         return Vec::new();
     }
 
-    let mut qn_to_idx: HashMap<String, usize> = HashMap::new();
+    let mut qn_to_idx: HashMap<&str, usize> = HashMap::new();
     for (idx, node) in nodes.iter().enumerate() {
-        qn_to_idx.insert(node.qualified_name.clone(), idx);
+        qn_to_idx.insert(node.qualified_name.as_str(), idx);
     }
 
     let mut graph: Graph<(), f64, Undirected> = Graph::new_undirected();
@@ -50,10 +50,10 @@ pub(crate) fn detect_leiden(
 
     let mut seen_edges: HashSet<(usize, usize)> = HashSet::new();
     for edge in edges {
-        let Some(src_idx) = qn_to_idx.get(&edge.source_qualified).copied() else {
+        let Some(src_idx) = qn_to_idx.get(edge.source_qualified.as_str()).copied() else {
             continue;
         };
-        let Some(tgt_idx) = qn_to_idx.get(&edge.target_qualified).copied() else {
+        let Some(tgt_idx) = qn_to_idx.get(edge.target_qualified.as_str()).copied() else {
             continue;
         };
         if src_idx == tgt_idx {
@@ -104,21 +104,21 @@ pub(crate) fn detect_leiden(
         clusters.entry(community_id).or_default().push(idx);
     }
 
-    let mut pending: Vec<(Vec<GraphNode>, HashSet<String>)> = Vec::new();
+    let mut pending: Vec<(Vec<&GraphNode>, HashSet<&str>)> = Vec::new();
     for cluster_ids in clusters.into_values() {
         if cluster_ids.len() < min_size {
             continue;
         }
-        let members: Vec<GraphNode> = cluster_ids
+        let members: Vec<&GraphNode> = cluster_ids
             .iter()
-            .filter_map(|idx| nodes.get(*idx).cloned())
+            .filter_map(|idx| nodes.get(*idx))
             .collect();
         if members.len() < min_size {
             continue;
         }
         let member_qns = members
             .iter()
-            .map(|node| node.qualified_name.clone())
+            .map(|node| node.qualified_name.as_str())
             .collect::<HashSet<_>>();
         pending.push((members, member_qns));
     }
@@ -143,7 +143,7 @@ pub(crate) fn detect_leiden(
                 cohesion: round_cohesion(cohesion),
                 dominant_language,
                 description: format!("Community of {} nodes", members.len()),
-                members: member_qns.into_iter().collect(),
+                members: member_qns.into_iter().map(str::to_string).collect(),
             }
         })
         .collect()
@@ -152,7 +152,7 @@ pub(crate) fn detect_leiden(
 pub(crate) fn split_oversized(
     communities: Vec<DetectedCommunity>,
     nodes: &[GraphNode],
-    edges: &[GraphEdge],
+    edges: &[EdgeLink],
     threshold_pct: f64,
     min_split_size: usize,
 ) -> Vec<DetectedCommunity> {
@@ -179,7 +179,7 @@ pub(crate) fn split_oversized(
             }
         }
     }
-    let mut edges_by_community: HashMap<usize, Vec<&GraphEdge>> = HashMap::new();
+    let mut edges_by_community: HashMap<usize, Vec<&EdgeLink>> = HashMap::new();
     if !qn_to_oversized.is_empty() {
         for edge in edges {
             let Some(&src_comm) = qn_to_oversized.get(edge.source_qualified.as_str()) else {
@@ -203,24 +203,18 @@ pub(crate) fn split_oversized(
         // In the members' (sorted) order: Leiden's result depends on the node
         // order, so a set's iteration order made each run split differently.
         let mut seen: HashSet<&str> = HashSet::new();
-        let member_nodes: Vec<GraphNode> = community
+        let member_nodes: Vec<&GraphNode> = community
             .members
             .iter()
             .filter(|qn| seen.insert(qn.as_str()))
-            .filter_map(|qn| nodes_by_qn.get(qn.as_str()).cloned())
-            .cloned()
+            .filter_map(|qn| nodes_by_qn.get(qn.as_str()).copied())
             .collect();
         if member_nodes.len() < min_split_size {
             result.push(community);
             continue;
         }
 
-        let member_edges: Vec<GraphEdge> = edges_by_community
-            .remove(&idx)
-            .unwrap_or_default()
-            .into_iter()
-            .cloned()
-            .collect();
+        let member_edges = edges_by_community.remove(&idx).unwrap_or_default();
 
         let sub_communities = detect_leiden_subgraph(&member_nodes, &member_edges, 0.5);
         if sub_communities.len() <= 1 {
@@ -242,17 +236,17 @@ pub(crate) fn split_oversized(
 }
 
 fn detect_leiden_subgraph(
-    nodes: &[GraphNode],
-    edges: &[GraphEdge],
+    nodes: &[&GraphNode],
+    edges: &[&EdgeLink],
     resolution: f64,
 ) -> Vec<DetectedCommunity> {
     if nodes.is_empty() {
         return Vec::new();
     }
 
-    let mut qn_to_idx: HashMap<String, usize> = HashMap::new();
+    let mut qn_to_idx: HashMap<&str, usize> = HashMap::new();
     for (idx, node) in nodes.iter().enumerate() {
-        qn_to_idx.insert(node.qualified_name.clone(), idx);
+        qn_to_idx.insert(node.qualified_name.as_str(), idx);
     }
 
     let mut graph: Graph<(), f64, Undirected> = Graph::new_undirected();
@@ -262,10 +256,10 @@ fn detect_leiden_subgraph(
     }
 
     for edge in edges {
-        let Some(src_idx) = qn_to_idx.get(&edge.source_qualified).copied() else {
+        let Some(src_idx) = qn_to_idx.get(edge.source_qualified.as_str()).copied() else {
             continue;
         };
-        let Some(tgt_idx) = qn_to_idx.get(&edge.target_qualified).copied() else {
+        let Some(tgt_idx) = qn_to_idx.get(edge.target_qualified.as_str()).copied() else {
             continue;
         };
         if src_idx == tgt_idx {
@@ -310,9 +304,9 @@ fn detect_leiden_subgraph(
     clusters
         .into_values()
         .filter_map(|cluster_ids| {
-            let members: Vec<GraphNode> = cluster_ids
+            let members: Vec<&GraphNode> = cluster_ids
                 .iter()
-                .filter_map(|idx| nodes.get(*idx).cloned())
+                .filter_map(|idx| nodes.get(*idx).copied())
                 .collect();
             if members.is_empty() {
                 return None;
@@ -321,23 +315,24 @@ fn detect_leiden_subgraph(
                 .iter()
                 .map(|node| node.qualified_name.clone())
                 .collect::<Vec<_>>();
+            let name = generate_community_name(&members);
             Some(DetectedCommunity {
-                name: generate_community_name(&members),
+                description: format!("Split from {name}"),
+                name,
                 level: 0,
                 size: members.len() as i64,
                 cohesion: 0.0,
                 dominant_language: dominant_language(&members),
-                description: format!("Split from {}", generate_community_name(&members)),
                 members: member_qns.into(),
             })
         })
         .collect()
 }
 
-fn backfill_split_cohesion(communities: &mut [DetectedCommunity], edges: &[GraphEdge]) {
-    let member_sets: Vec<HashSet<String>> = communities
+fn backfill_split_cohesion(communities: &mut [DetectedCommunity], edges: &[EdgeLink]) {
+    let member_sets: Vec<HashSet<&str>> = communities
         .iter()
-        .map(|community| community.members.iter().cloned().collect())
+        .map(|community| community.members.iter().map(String::as_str).collect())
         .collect();
     let cohesions = compute_cohesion_batch(&member_sets, edges);
     for (community, cohesion) in communities.iter_mut().zip(cohesions) {
@@ -350,7 +345,7 @@ fn backfill_split_cohesion(communities: &mut [DetectedCommunity], edges: &[Graph
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dagayn_graph::{ConfidenceTier, GraphEdge, GraphNode};
+    use dagayn_graph::{EdgeLink, GraphNode};
     use serde_json::Value;
 
     fn test_node(qualified_name: &str) -> GraphNode {
@@ -376,17 +371,11 @@ mod tests {
         }
     }
 
-    fn test_edge(source: &str, target: &str) -> GraphEdge {
-        GraphEdge {
-            id: 0,
+    fn test_edge(source: &str, target: &str) -> EdgeLink {
+        EdgeLink {
             kind: "CALLS".to_string(),
             source_qualified: source.to_string(),
             target_qualified: target.to_string(),
-            file_path: String::new(),
-            line: 1,
-            extra: Value::Null,
-            confidence: 1.0,
-            confidence_tier: ConfidenceTier::Exact,
         }
     }
 

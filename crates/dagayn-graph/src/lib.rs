@@ -328,6 +328,14 @@ pub struct GraphEdge {
     pub confidence_tier: ConfidenceTier,
 }
 
+/// An edge as clustering needs it: [`GraphEdge`] without the metadata.
+#[derive(Clone, Debug)]
+pub struct EdgeLink {
+    pub kind: String,
+    pub source_qualified: String,
+    pub target_qualified: String,
+}
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ConfidenceTier {
     Exact,
@@ -466,6 +474,8 @@ impl CommunitySortBy {
 pub struct GraphStore {
     conn: Connection,
     bulk_load_indexes_suspended: bool,
+    /// Batches leave `nodes_fts` alone: a rebuild follows the bulk load.
+    fts_rebuild_follows: bool,
 }
 
 pub type FileBatchItem = (String, Vec<NodeInput>, Vec<EdgeInput>, String, i64);

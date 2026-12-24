@@ -172,7 +172,8 @@ pub(crate) fn resolve_reexported_targets(tx: &Transaction<'_>) -> Result<i64> {
         let Some(qualified) = follow(file, symbol, &imports, &nodes, 0) else {
             continue;
         };
-        tx.execute(
+        execute_cached(
+            tx,
             "UPDATE edges SET target_qualified = ?, target_name = ?, \
              confidence = ?, confidence_tier = ? WHERE id = ?",
             params![

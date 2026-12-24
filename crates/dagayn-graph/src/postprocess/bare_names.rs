@@ -618,7 +618,8 @@ fn set_call_target(
     confidence: f64,
     tier: ConfidenceTier,
 ) -> Result<()> {
-    tx.execute(
+    execute_cached(
+        tx,
         "UPDATE edges SET target_qualified = ?, target_name = ?, \
          confidence = ?, confidence_tier = ? WHERE id = ?",
         params![
@@ -971,14 +972,14 @@ impl GraphStore {
             &visibility,
             false,
         )?;
-        resolved += resolve_enum_variant_calls(&tx)?;
+        resolved += resolve_enum_variant_calls(&tx, &context)?;
         // Twice: a call these passes type (`repo_root.join(x)` as `std`) is
         // the origin a call on its result (`.exists()`) waits for.
         for _ in 0..2 {
             resolve_returned_receivers(&tx, &context)?;
-            resolve_pyo3_methods(&tx)?;
+            resolve_pyo3_methods(&tx, &context)?;
             mark_glob_imported_external_calls(&tx)?;
-            mark_deref_calls(&tx)?;
+            mark_deref_calls(&tx, &context)?;
             mark_stdlib_method_calls(&tx, &context)?;
         }
         resolved += bind_bare_call_targets(
@@ -1035,7 +1036,8 @@ impl GraphStore {
                     },
                 );
             if let Some((qualified, confidence, tier)) = resolved_target {
-                tx.execute(
+                execute_cached(
+                    &tx,
                     "UPDATE edges SET target_qualified = ?, target_name = ?, \
                      confidence = ?, confidence_tier = ? WHERE id = ?",
                     params![
@@ -1060,7 +1062,8 @@ impl GraphStore {
             extra
                 .as_object_mut()
                 .map(|obj| obj.insert("bare_name_unresolved".to_string(), Value::Bool(true)));
-            tx.execute(
+            execute_cached(
+                &tx,
                 "UPDATE edges SET extra = ?, confidence = ?, confidence_tier = ? WHERE id = ?",
                 params![
                     extra_json(&extra)?,

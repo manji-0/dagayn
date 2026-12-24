@@ -228,7 +228,7 @@ fn stores_file_batch_edge_metadata_once_per_call_site() {
             0,
         )],
         false,
-        false,
+        BatchFts::RowsAndWatermark,
     )
     .unwrap();
     tx.commit().unwrap();
@@ -397,7 +397,7 @@ fn stores_compact_json_batch_edge_metadata() {
     )
     .unwrap();
     let tx = write_tx(&mut store.conn).unwrap();
-    store_raw_compact_file_batch_tx(&tx, &compact, false, false).unwrap();
+    store_raw_compact_file_batch_tx(&tx, &compact, false, BatchFts::RowsAndWatermark).unwrap();
     tx.commit().unwrap();
 
     let edges = store.get_edges_by_source("app.py::caller").unwrap();
@@ -465,5 +465,32 @@ fn computes_missing_signatures() {
             ),
         ]
     );
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_bulk_load_before_an_fts_rebuild_leaves_the_index_to_it() {
+    let path = temp_db("bulk-load-fts-rebuild");
+    let mut store = GraphStore::open(&path).expect("open graph store");
+    let batch = r#"[
+        ["app.py",
+         [["Function","run","app.py",2,4,"python",null,null,null,null,false,{}]],
+         [],
+         "hash",
+         1]
+    ]"#;
+    store.begin_bulk_load_before_fts_rebuild().unwrap();
+    store.store_file_batch_json(batch).unwrap();
+    store.finish_bulk_load().unwrap();
+    // Until the rebuild, the index says it is behind.
+    assert_eq!(store.fts_index_health().unwrap().0, "stale");
+    store.rebuild_fts_index().unwrap();
+    assert_eq!(store.fts_index_health().unwrap(), ("synced", 1, 1, Some(1)));
+
+    // The next batch is indexed as it is stored again.
+    store
+        .store_file_batch_json(&batch.replace("app.py", "b.py"))
+        .unwrap();
+    assert_eq!(store.fts_index_health().unwrap(), ("synced", 2, 2, Some(2)));
     let _ = std::fs::remove_file(path);
 }

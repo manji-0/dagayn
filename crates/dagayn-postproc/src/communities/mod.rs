@@ -3,6 +3,8 @@ mod file_based;
 mod leiden;
 mod naming;
 
+use std::collections::HashSet;
+
 use dagayn_graph::{GraphError, GraphStore, Result};
 use serde::Serialize;
 use serde_json::json;
@@ -24,13 +26,13 @@ pub struct DetectedCommunity {
 
 pub fn detect_communities(store: &GraphStore, min_size: i64) -> Result<Vec<DetectedCommunity>> {
     let unique_nodes = store.get_all_nodes_filtered(true)?;
-    let all_edges = store.get_all_edges()?;
+    let all_edges = store.get_all_edge_links()?;
     Ok(detect_communities_from(&unique_nodes, &all_edges, min_size))
 }
 
 pub fn detect_communities_from(
     nodes: &[dagayn_graph::GraphNode],
-    edges: &[dagayn_graph::GraphEdge],
+    edges: &[dagayn_graph::EdgeLink],
     min_size: i64,
 ) -> Vec<DetectedCommunity> {
     let min_size = min_size.max(1) as usize;
@@ -94,7 +96,7 @@ pub fn incremental_detect_communities(
         return store.store_communities_json(&payload);
     }
 
-    let region_edges = store.get_edges_within_community_ids(&region_vec)?;
+    let region_edges = store.get_edge_links_within_community_ids(&region_vec)?;
     let detected = detect_communities_from(&region_nodes, &region_edges, min_size);
     let inputs: Vec<dagayn_graph::CommunityInput> = detected
         .into_iter()
@@ -113,23 +115,15 @@ pub fn incremental_detect_communities(
 
 pub fn refresh_community_stats_json(store: &mut GraphStore) -> Result<String> {
     let members_by_id = store.get_all_community_member_qns()?;
-    let all_edges = store.get_all_edges()?;
     let mut updated = 0i64;
     let mut deleted = 0i64;
 
     if !members_by_id.is_empty() {
-        let community_ids: Vec<i64> = members_by_id.keys().copied().collect();
-        let member_sets: Vec<std::collections::HashSet<String>> = community_ids
+        let all_edges = store.get_all_edge_links()?;
+        let (community_ids, member_sets): (Vec<i64>, Vec<HashSet<&str>>) = members_by_id
             .iter()
-            .map(|community_id| {
-                members_by_id
-                    .get(community_id)
-                    .cloned()
-                    .unwrap_or_default()
-                    .into_iter()
-                    .collect()
-            })
-            .collect();
+            .map(|(id, members)| (*id, members.iter().map(String::as_str).collect()))
+            .unzip();
         let cohesions = cohesion::compute_cohesion_batch(&member_sets, &all_edges);
 
         for ((community_id, member_qns), cohesion) in

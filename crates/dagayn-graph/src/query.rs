@@ -273,6 +273,7 @@ impl GraphStore {
                 out.push(row?);
             }
         }
+        out.sort_unstable_by_key(|node: &GraphNode| node.id);
         Ok(out)
     }
 
@@ -309,38 +310,47 @@ impl GraphStore {
         Ok(total)
     }
 
-    /// The edges with both endpoints (neither a File) in `community_ids`.
-    pub fn get_edges_within_community_ids(&self, community_ids: &[i64]) -> Result<Vec<GraphEdge>> {
-        let mut by_id = HashMap::<i64, GraphEdge>::new();
-        if community_ids.is_empty() {
-            return Ok(Vec::new());
-        }
+    /// The edges with both endpoints (neither a File) in `community_ids`,
+    /// in id order.
+    pub fn get_edge_links_within_community_ids(
+        &self,
+        community_ids: &[i64],
+    ) -> Result<Vec<EdgeLink>> {
+        let members: HashSet<i64> = community_ids.iter().copied().collect();
+        let mut found: Vec<(i64, EdgeLink)> = Vec::new();
         for chunk in community_ids.chunks(450) {
-            if chunk.is_empty() {
-                continue;
-            }
-            let placeholders = std::iter::repeat_n("?", chunk.len())
-                .collect::<Vec<_>>()
-                .join(",");
+            // Only the source is limited to the chunk: a target may be in a
+            // community of another one.
             let sql = format!(
-                "SELECT e.* FROM edges e \
+                "SELECT e.id, t.community_id, e.kind, e.source_qualified, e.target_qualified \
+                 FROM edges e \
                  JOIN nodes s ON s.qualified_name = e.source_qualified \
                  JOIN nodes t ON t.qualified_name = e.target_qualified \
                  WHERE s.kind != 'File' AND t.kind != 'File' \
-                   AND s.community_id IN ({placeholders}) \
-                   AND t.community_id IN ({placeholders})"
+                   AND s.community_id IN ({}) AND t.community_id IS NOT NULL",
+                placeholder_list(chunk.len())
             );
-            let mut params = Vec::with_capacity(chunk.len() * 2);
-            params.extend_from_slice(chunk);
-            params.extend_from_slice(chunk);
             let mut stmt = self.conn.prepare(&sql)?;
-            let rows = stmt.query_map(rusqlite::params_from_iter(params), edge_from_row)?;
-            for row in rows {
-                let edge = row?;
-                by_id.insert(edge.id, edge);
+            let mut rows = stmt.query(rusqlite::params_from_iter(chunk))?;
+            while let Some(row) = rows.next()? {
+                if members.contains(&row.get(1)?) {
+                    found.push((row.get(0)?, edge_link(row, 2)?));
+                }
             }
         }
-        Ok(by_id.into_values().collect())
+        found.sort_unstable_by_key(|(id, _)| *id);
+        Ok(found.into_iter().map(|(_, link)| link).collect())
+    }
+
+    /// Every edge's kind and endpoints, in id order, without the metadata
+    /// [`Self::get_all_edges`] parses.
+    pub fn get_all_edge_links(&self) -> Result<Vec<EdgeLink>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT kind, source_qualified, target_qualified FROM edges ORDER BY id")?;
+        let rows = stmt.query_map([], |row| edge_link(row, 0))?;
+        rows.collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(Into::into)
     }
 
     pub fn get_all_edges(&self) -> Result<Vec<GraphEdge>> {
@@ -349,4 +359,13 @@ impl GraphStore {
         rows.collect::<std::result::Result<Vec<_>, _>>()
             .map_err(Into::into)
     }
+}
+
+/// The link in three columns of `row`, the first at `column`.
+fn edge_link(row: &rusqlite::Row<'_>, column: usize) -> rusqlite::Result<EdgeLink> {
+    Ok(EdgeLink {
+        kind: row.get(column)?,
+        source_qualified: row.get(column + 1)?,
+        target_qualified: row.get(column + 2)?,
+    })
 }

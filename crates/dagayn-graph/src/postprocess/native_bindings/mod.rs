@@ -804,9 +804,11 @@ type CallRow = (String, String, i64, Option<String>);
 
 /// `CALLS` rows from *file_path*.
 fn calls_in_file(tx: &Transaction<'_>, file_path: &str) -> Result<Vec<CallRow>> {
+    // `+kind` keeps SQLite off `idx_edges_kind`, which reads every call of
+    // the graph for each file.
     let mut stmt = tx.prepare_cached(
         "SELECT source_qualified, COALESCE(target_name, target_qualified), line, extra \
-         FROM edges WHERE kind = 'CALLS' AND file_path = ?",
+         FROM edges WHERE +kind = 'CALLS' AND file_path = ?",
     )?;
     let rows = stmt.query_map([file_path], |row| {
         <(String, String, i64, Option<String>)>::try_from(row)
@@ -974,7 +976,8 @@ impl GraphStore {
         });
         let mut written = 0_i64;
         for bridge in bridges {
-            tx.execute(
+            execute_cached(
+                &tx,
                 "INSERT INTO edges
                     (kind, source_qualified, target_qualified, target_name, file_path, line,
                      extra, confidence, confidence_tier, updated_at)

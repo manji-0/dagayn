@@ -102,3 +102,13 @@ pub(super) fn remove_files_rows_tx(tx: &Transaction<'_>, file_paths: &[String]) 
     }
     Ok(())
 }
+
+/// `tx.execute` with the statement kept in the connection's cache, for one
+/// run once per row.
+pub(crate) fn execute_cached(
+    tx: &Transaction<'_>,
+    sql: &str,
+    params: impl rusqlite::Params,
+) -> rusqlite::Result<usize> {
+    tx.prepare_cached(sql)?.execute(params)
+}

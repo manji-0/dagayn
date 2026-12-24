@@ -75,7 +75,7 @@ pub(crate) struct SourceCache {
 }
 
 impl SourceCache {
-    fn lines_of(&mut self, path: PathBuf) -> Vec<&str> {
+    fn load(&mut self, path: PathBuf) {
         if self.path.as_ref() != Some(&path) {
             self.text = std::fs::read_to_string(&path).unwrap_or_default();
             let base = self.text.as_ptr() as usize;
@@ -89,10 +89,10 @@ impl SourceCache {
                 .collect();
             self.path = Some(path);
         }
-        self.lines
-            .iter()
-            .map(|range| &self.text[range.clone()])
-            .collect()
+    }
+
+    fn line(&self, idx: usize) -> &str {
+        &self.text[self.lines[idx].clone()]
     }
 }
 
@@ -111,21 +111,22 @@ pub(crate) fn read_node_source_excerpt(
         };
         path = root.join(path);
     }
-    let lines = cache.lines_of(path);
-    if lines.is_empty() {
+    cache.load(path);
+    let line_count = cache.lines.len();
+    if line_count == 0 {
         return String::new();
     }
     let start = line_start.unwrap_or(1).saturating_sub(1).max(0) as usize;
     let mut end = line_end
         .unwrap_or(line_start.unwrap_or(1))
         .max(line_start.unwrap_or(1)) as usize;
-    let start = start.min(lines.len().saturating_sub(1));
-    end = end.min(lines.len());
+    let start = start.min(line_count - 1);
+    end = end.min(line_count);
     if kind == "DocSection" {
-        let level = markdown_heading_level(lines[start]);
-        end = lines.len();
-        for (idx, line) in lines.iter().enumerate().skip(start + 1) {
-            if let Some(candidate_level) = markdown_heading_level(line)
+        let level = markdown_heading_level(cache.line(start));
+        end = line_count;
+        for idx in start + 1..line_count {
+            if let Some(candidate_level) = markdown_heading_level(cache.line(idx))
                 && level.is_none_or(|current_level| candidate_level <= current_level)
             {
                 end = idx;
@@ -135,8 +136,9 @@ pub(crate) fn read_node_source_excerpt(
     }
     let mut excerpt = String::new();
     let mut chars = 0_usize;
-    for (idx, line) in lines[start..end].iter().enumerate() {
-        if idx > 0 {
+    for idx in start..end {
+        let line = cache.line(idx);
+        if idx > start {
             excerpt.push('\n');
             chars += 1;
         }

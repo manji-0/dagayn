@@ -373,11 +373,14 @@ pub(crate) fn mark_stdlib_method_calls(
     let edges = {
         let mut stmt = tx.prepare(
             "SELECT id, target_qualified, file_path, extra FROM edges \
-             WHERE kind = 'CALLS' AND target_qualified NOT LIKE '%::%' \
+             WHERE id IN (SELECT value FROM json_each(?)) \
+               AND target_qualified NOT LIKE '%::%' \
                AND COALESCE(json_extract(extra, '$.receiver_unknown'), 0) = 1 \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0",
         )?;
-        let rows = stmt.query_map([], |row| <(i64, String, String, String)>::try_from(row))?;
+        let rows = stmt.query_map([&context.receivers().unknown], |row| {
+            <(i64, String, String, String)>::try_from(row)
+        })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
     };
     let mut marked = 0_i64;
@@ -412,7 +415,8 @@ pub(crate) fn mark_stdlib_method_calls(
         extra["stdlib"] = json!(true);
         extra["confidence"] = json!(INFERRED_CONFIDENCE);
         extra["confidence_tier"] = json!("MEDIUM");
-        tx.execute(
+        execute_cached(
+            tx,
             "UPDATE edges SET target_qualified = ?, target_name = ?, extra = ?, \
              confidence = ?, confidence_tier = ? WHERE id = ?",
             params![
@@ -549,7 +553,8 @@ pub(crate) fn mark_glob_imported_external_calls(tx: &Transaction<'_>) -> Result<
         }
         extra["confidence"] = json!(INFERRED_CONFIDENCE);
         extra["confidence_tier"] = json!("MEDIUM");
-        tx.execute(
+        execute_cached(
+            tx,
             "UPDATE edges SET target_qualified = ?, target_name = ?, extra = ?, \
              confidence = ?, confidence_tier = ? WHERE id = ?",
             params![
@@ -608,11 +613,12 @@ const RUST_RESULT_OPTION_METHODS: &[&str] = &[
 /// `file_path.as_str()`), or of the `Result` / `Option` a fallible
 /// constructor returns (`GraphStore::open(p).expect(..)`). Returns how many
 /// changed.
-pub(crate) fn mark_deref_calls(tx: &Transaction<'_>) -> Result<i64> {
+pub(crate) fn mark_deref_calls(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
     let targets: HashMap<String, String> = {
         let mut stmt = tx.prepare(
             "SELECT name, json_extract(extra, '$.deref_target') FROM nodes \
              WHERE kind = 'Class' AND file_path LIKE '%.rs' \
+               AND instr(extra, '\"deref_target\"') \
                AND json_extract(extra, '$.deref_target') IS NOT NULL",
         )?;
         let rows = stmt.query_map([], |row| <(String, String)>::try_from(row))?;
@@ -622,12 +628,15 @@ pub(crate) fn mark_deref_calls(tx: &Transaction<'_>) -> Result<i64> {
         let mut stmt = tx.prepare(
             "SELECT id, target_qualified, json_extract(extra, '$.receiver_type'), extra \
              FROM edges \
-             WHERE kind = 'CALLS' AND file_path LIKE '%.rs' \
+             WHERE id IN (SELECT value FROM json_each(?)) \
+               AND file_path LIKE '%.rs' \
                AND target_qualified NOT LIKE '%::%' \
                AND json_extract(extra, '$.receiver_type') IS NOT NULL \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0",
         )?;
-        let rows = stmt.query_map([], |row| <(i64, String, String, String)>::try_from(row))?;
+        let rows = stmt.query_map([&context.receivers().typed], |row| {
+            <(i64, String, String, String)>::try_from(row)
+        })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
     };
     let mut marked = 0_i64;
@@ -647,7 +656,8 @@ pub(crate) fn mark_deref_calls(tx: &Transaction<'_>) -> Result<i64> {
         extra["stdlib"] = json!(true);
         extra["confidence"] = json!(INFERRED_CONFIDENCE);
         extra["confidence_tier"] = json!("MEDIUM");
-        tx.execute(
+        execute_cached(
+            tx,
             "UPDATE edges SET target_qualified = 'std', target_name = 'std', extra = ?, \
              confidence = ?, confidence_tier = ? WHERE id = ?",
             params![
@@ -684,7 +694,8 @@ fn observed_methods(tx: &Transaction<'_>) -> Result<Observations> {
         "SELECT file_path, json_extract(extra, '$.external_package'), \
                 COALESCE(json_extract(extra, '$.stdlib'), 0), \
                 json_extract(extra, '$.external_symbol') FROM edges \
-         WHERE kind = 'CALLS' AND COALESCE(json_extract(extra, '$.external'), 0) = 1 \
+         WHERE kind = 'CALLS' AND instr(extra, '\"external_symbol\"') \
+           AND COALESCE(json_extract(extra, '$.external'), 0) = 1 \
            AND json_extract(extra, '$.external_symbol') IS NOT NULL \
            AND COALESCE(json_extract(extra, '$.inferred_from'), '') = '' \
            AND json_extract(extra, '$.resolved_by') IS NULL",
@@ -754,11 +765,14 @@ pub(crate) fn mark_observed_method_calls(
     let edges = {
         let mut stmt = tx.prepare(
             "SELECT id, target_qualified, file_path, extra FROM edges \
-             WHERE kind = 'CALLS' AND target_qualified NOT LIKE '%::%' \
+             WHERE id IN (SELECT value FROM json_each(?)) \
+               AND target_qualified NOT LIKE '%::%' \
                AND COALESCE(json_extract(extra, '$.receiver_unknown'), 0) = 1 \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0",
         )?;
-        let rows = stmt.query_map([], |row| <(i64, String, String, String)>::try_from(row))?;
+        let rows = stmt.query_map([&context.receivers().unknown], |row| {
+            <(i64, String, String, String)>::try_from(row)
+        })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
     };
     let mut marked = 0_i64;
@@ -797,7 +811,8 @@ pub(crate) fn mark_observed_method_calls(
         }
         extra["confidence"] = json!(INFERRED_CONFIDENCE);
         extra["confidence_tier"] = json!("MEDIUM");
-        tx.execute(
+        execute_cached(
+            tx,
             "UPDATE edges SET target_qualified = ?, target_name = ?, extra = ?, \
              confidence = ?, confidence_tier = ? WHERE id = ?",
             params![
@@ -820,13 +835,17 @@ pub(crate) fn mark_observed_method_calls(
 /// constructor: the one enum of that name declaring the variant, preferring
 /// the caller's own file. `enum_variant` keeps the variant. Returns how many
 /// changed.
-pub(crate) fn resolve_enum_variant_calls(tx: &Transaction<'_>) -> Result<i64> {
+pub(crate) fn resolve_enum_variant_calls(
+    tx: &Transaction<'_>,
+    context: &ResolveContext,
+) -> Result<i64> {
     // Enum name -> (QN, file, variants).
     let mut enums: HashMap<String, Vec<(String, String, HashSet<String>)>> = HashMap::new();
     {
         let mut stmt = tx.prepare(
             "SELECT qualified_name, name, file_path, json_extract(extra, '$.variants') \
              FROM nodes WHERE kind = 'Class' AND file_path LIKE '%.rs' \
+               AND instr(extra, '\"variants\"') \
                AND json_extract(extra, '$.variants') IS NOT NULL",
         )?;
         let rows = stmt.query_map([], |row| <(String, String, String, String)>::try_from(row))?;
@@ -846,12 +865,13 @@ pub(crate) fn resolve_enum_variant_calls(tx: &Transaction<'_>) -> Result<i64> {
         let mut stmt = tx.prepare(
             "SELECT id, target_qualified, file_path, json_extract(extra, '$.receiver_type'), extra \
              FROM edges \
-             WHERE kind = 'CALLS' AND file_path LIKE '%.rs' \
+             WHERE id IN (SELECT value FROM json_each(?)) \
+               AND file_path LIKE '%.rs' \
                AND target_qualified NOT LIKE '%::%' \
                AND json_extract(extra, '$.receiver_type') IS NOT NULL \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0",
         )?;
-        let rows = stmt.query_map([], |row| {
+        let rows = stmt.query_map([&context.receivers().typed], |row| {
             <(i64, String, String, String, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
@@ -877,7 +897,8 @@ pub(crate) fn resolve_enum_variant_calls(tx: &Transaction<'_>) -> Result<i64> {
         };
         let mut extra: Value = serde_json::from_str(&extra).unwrap_or_else(|_| json!({}));
         extra["enum_variant"] = json!(variant);
-        tx.execute(
+        execute_cached(
+            tx,
             "UPDATE edges SET target_qualified = ?, target_name = ?, extra = ?, \
              confidence = ?, confidence_tier = ? WHERE id = ?",
             params![

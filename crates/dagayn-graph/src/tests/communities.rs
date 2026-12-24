@@ -131,7 +131,7 @@ fn community_edge_queries_are_region_local() {
         .and_then(|community| community["id"].as_i64())
         .unwrap();
 
-    let within = store.get_edges_within_community_ids(&[id_a]).unwrap();
+    let within = store.get_edge_links_within_community_ids(&[id_a]).unwrap();
     assert!(
         within.iter().all(|edge| {
             edge.source_qualified.starts_with("a.py::")
@@ -227,5 +227,60 @@ fn deleting_emptied_communities_drops_their_summaries() {
     store.delete_community(id_b).unwrap();
 
     assert_eq!(count(&store, "communities"), 0);
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_regions_edges_reach_every_community_of_it() {
+    // One function per community, more than one query's worth of ids, and a
+    // call from the first to the last.
+    const COUNT: usize = 460;
+    let path = temp_db("region-edges");
+    let mut store = GraphStore::open(&path).unwrap();
+    let name = |i: usize| format!("f{i:03}");
+    let nodes: Vec<NodeInput> = (0..COUNT)
+        .map(|i| flow_test_node("Function", &name(i), "a.py"))
+        .collect();
+    let qualified = |i: usize| format!("a.py::{}", name(i));
+    let last = COUNT - 1;
+    store
+        .store_file_nodes_edges(
+            "a.py",
+            &nodes,
+            &[
+                flow_test_call(&qualified(0), &qualified(last), "a.py"),
+                flow_test_call(&qualified(0), &qualified(1), "a.py"),
+            ],
+            "hash",
+            0,
+        )
+        .unwrap();
+    let communities: Vec<CommunityInput> = (0..COUNT)
+        .map(|i| CommunityInput {
+            name: name(i),
+            level: 0,
+            cohesion: 0.0,
+            size: 1,
+            dominant_language: "python".to_string(),
+            description: String::new(),
+            members: vec![qualified(i)].into(),
+        })
+        .collect();
+    store
+        .store_communities_json(&serde_json::to_string(&communities).unwrap())
+        .unwrap();
+    let region = store
+        .get_all_community_member_qns()
+        .unwrap()
+        .into_keys()
+        .collect::<Vec<_>>();
+    assert_eq!(region.len(), COUNT);
+    let targets: Vec<String> = store
+        .get_edge_links_within_community_ids(&region)
+        .unwrap()
+        .into_iter()
+        .map(|link| link.target_qualified)
+        .collect();
+    assert_eq!(targets, vec![qualified(last), qualified(1)]);
     let _ = std::fs::remove_file(path);
 }
