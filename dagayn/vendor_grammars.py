@@ -421,7 +421,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="perl",
         owner="tree-sitter-perl",
         repo="tree-sitter-perl",
-        commit="5298c166808f680500070244d50df47c7d6144da",
+        commit="20ba11842e73d4187f606aa832372a3bc125fbab",
         required_paths=(
             "src/parser.c",
             "src/scanner.c",
@@ -433,6 +433,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
             "src/tsp_intuit_more.h",
             "src/tsp_intuit_readline.h",
             "src/tsp_keywords.h",
+            "src/tsp_quote_closer.h",
             "src/tsp_unicode.h",
         ),
     ),

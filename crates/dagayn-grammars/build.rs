@@ -343,6 +343,7 @@ const PERL: GrammarSpec = GrammarSpec {
         "src/tsp_intuit_more.h",
         "src/tsp_intuit_readline.h",
         "src/tsp_keywords.h",
+        "src/tsp_quote_closer.h",
         "src/tsp_unicode.h",
     ],
     parser_subdirectory: None,
