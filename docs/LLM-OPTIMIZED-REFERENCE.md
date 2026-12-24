@@ -56,6 +56,14 @@ The reply contract of `query_graph_tool`, `semantic_search_nodes_tool`,
   `missingness`, and `next:` lines appear when the answer is empty, cut, or
   ambiguous. `All N row(s)` is `results_complete: true`.
   `detail_level="verbose"` and `dagayn tool` return the JSON.
+- `review_tool` answers an MCP client in text too: findings that name
+  something broken or out of step first, each `file:line` with its source
+  line; then the functions no test reaches, by file; then one `run:` line per
+  test command. The changed files and symbols are the diff's to show and are
+  only counted. `detail_level="verbose"` returns the JSON.
+- `ensure_graph_tool` answers in one line when the graph is ready, with a line
+  more for each thing that is not (`status: partial`, `graph_health:`,
+  `embedding:`, `warnings:`). Its JSON is `dagayn tool`'s.
 - `next` items are `{"tool", "args", "why"}`; pass `args` unchanged.
   Arguments at their defaults are left out. A test to run is
   `{"tool": "shell", "args": {"command": ...}}`.

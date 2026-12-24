@@ -182,10 +182,6 @@
     "additionalProperties": false
    },
    "name": "ensure_graph_tool",
-   "outputSchema": {
-    "type": "object",
-    "additionalProperties": {}
-   },
    "title": "Ensure Graph Tool"
   },
   {
@@ -758,17 +754,14 @@
        "standard",
        "verbose"
       ],
-      "type": "string"
+      "type": "string",
+      "description": "\"standard\" (default) names every finding and place;\n\"minimal\" is cut shorter. \"verbose\" is the raw analysis as JSON,\nfor debugging dagayn: it adds no finding."
      }
     },
     "type": "object",
     "additionalProperties": false
    },
    "name": "review_tool",
-   "outputSchema": {
-    "type": "object",
-    "additionalProperties": {}
-   },
    "title": "Review Tool"
   },
   {

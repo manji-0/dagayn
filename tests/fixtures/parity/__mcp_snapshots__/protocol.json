@@ -431,10 +431,6 @@
               "type": "object"
             },
             "name": "ensure_graph_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Ensure Graph Tool"
           },
           {
@@ -972,6 +968,7 @@
                 },
                 "detail_level": {
                   "default": "standard",
+                  "description": "\"standard\" (default) names every finding and place;\n\"minimal\" is cut shorter. \"verbose\" is the raw analysis as JSON,\nfor debugging dagayn: it adds no finding.",
                   "enum": [
                     "minimal",
                     "standard",
@@ -1014,10 +1011,6 @@
               "type": "object"
             },
             "name": "review_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Review Tool"
           },
           {
@@ -1671,10 +1664,6 @@
               "type": "object"
             },
             "name": "ensure_graph_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Ensure Graph Tool"
           },
           {
@@ -2082,6 +2071,7 @@
                 },
                 "detail_level": {
                   "default": "standard",
+                  "description": "\"standard\" (default) names every finding and place;\n\"minimal\" is cut shorter. \"verbose\" is the raw analysis as JSON,\nfor debugging dagayn: it adds no finding.",
                   "enum": [
                     "minimal",
                     "standard",
@@ -2124,10 +2114,6 @@
               "type": "object"
             },
             "name": "review_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Review Tool"
           },
           {

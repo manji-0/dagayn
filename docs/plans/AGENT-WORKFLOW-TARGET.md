@@ -226,6 +226,12 @@ related node(s)" with `counts.result_count: 13`.
   answer agents made few of the calls it offered.
 - `structuredContent` and the output schema go with the JSON: Claude Code
   shows the model `structuredContent` when there is one, not the text.
+- `review_tool` and `ensure_graph_tool` follow the same rule. In 322 recorded
+  calls they were 70% of all reply characters, most of it sentences repeated
+  per finding, test names next to the command that runs them, and file lists
+  given three times. The recorded replies rendered as text are 85% and 94%
+  shorter. A finding that names a broken place keeps every place and gains its
+  source line. What this does to a whole task was not measured.
 - The JSON stays the tools' contract. `detail_level="verbose"`, errors,
   `not_found`, `dagayn tool`, and Python callers get it unchanged.
 

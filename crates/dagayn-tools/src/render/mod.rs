@@ -1,10 +1,13 @@
-//! `query_graph_tool` and `semantic_search_nodes_tool` replies as the text an
-//! MCP client reads: rows grouped by file, each with the source line that
-//! backs it, and nothing the rows or the summary already say
+//! Replies as the text an MCP client reads: what was found grouped by file,
+//! each place with the source line that backs it, and nothing the rows or the
+//! summary already say
 //! (docs/plans/AGENT-WORKFLOW-TARGET.md#decisions-2026-12-24).
 //!
 //! The JSON payload stays the tools' contract: `detail_level="verbose"`,
 //! errors, `dagayn tool`, and Python callers get it unchanged.
+
+mod ensure;
+mod review;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -133,8 +136,11 @@ pub fn mcp_reply(context: &Context, name: &str, arguments: &Value) -> Option<Rep
 /// The characters `name(arguments)` is rendered in; `None` where the reply
 /// stays JSON.
 fn budget(name: &str, arguments: &Value) -> Option<usize> {
-    if !matches!(name, "query_graph_tool" | "semantic_search_nodes_tool") {
-        return None;
+    match name {
+        // No level to ask for: a status line, and what is wrong.
+        "ensure_graph_tool" => return Some(MINIMAL_CHARS),
+        "query_graph_tool" | "semantic_search_nodes_tool" | "review_tool" => {}
+        _ => return None,
     }
     match arguments.get("detail_level") {
         None => Some(STANDARD_CHARS),
@@ -164,11 +170,16 @@ pub fn mcp_arguments(name: &str, arguments: &Value) -> Value {
 pub fn render(name: &str, arguments: &Value, reply: &Value) -> Option<String> {
     let budget = budget(name, arguments)?;
     let status = reply.get("status")?.as_str()?;
-    if !matches!(status, "ok" | "degraded" | "ambiguous") {
+    if !matches!(status, "ok" | "degraded" | "ambiguous" | "partial") {
         return None;
     }
     let root = reply["_repo"]["repo_root"].as_str().map(PathBuf::from);
     let mut sources = Sources::new(root);
+    match name {
+        "ensure_graph_tool" => return Some(ensure::text(reply, status)),
+        "review_tool" => return Some(review::text(reply, budget, &mut sources)),
+        _ => {}
+    }
     let text = reply_text(name, reply, status, Some(&mut sources));
     if text.chars().count() <= budget {
         return Some(text);
@@ -245,25 +256,8 @@ fn reply_text(
     if limited("depth_limit_reached") || limited("truncated") {
         out.push(format!("reachability: {}", reply["reachability"]));
     }
-    if let Some(fields) = reply.as_object() {
-        out.extend(
-            fields
-                .iter()
-                .filter(|(key, value)| {
-                    !REPLY_FIELDS_SAID.contains(&key.as_str()) && !is_empty(value)
-                })
-                .map(|(key, value)| format!("{key}: {value}")),
-        );
-    }
-    for gap in list(reply, "missingness") {
-        let code = gap["reason_code"].as_str().unwrap_or("");
-        if rows.is_empty() || !ROUTINE_GAPS.contains(&code) {
-            out.push(format!(
-                "gap: {code}: {}",
-                gap["claim_effect"].as_str().unwrap_or("")
-            ));
-        }
-    }
+    unsaid(reply, &REPLY_FIELDS_SAID, &mut out);
+    gaps(reply, rows.is_empty(), &mut out);
     // A whole answer needs no next call, and agents took few of those
     // offered after one.
     if rows.is_empty() || cut || (!complete && name == "query_graph_tool") {
@@ -278,6 +272,57 @@ fn reply_text(
     }
     out.retain(|line| !line.is_empty());
     out.join("\n")
+}
+
+/// Every field with a value that `said` does not account for, so that a new
+/// one is never dropped unsaid.
+fn unsaid(reply: &Value, said: &[&str], out: &mut Vec<String>) {
+    let Some(fields) = reply.as_object() else {
+        return;
+    };
+    out.extend(
+        fields
+            .iter()
+            .filter(|(key, value)| !said.contains(&key.as_str()) && !is_empty(value))
+            .map(|(key, value)| format!("{key}: {value}")),
+    );
+}
+
+/// A line per `missingness` item; the routine ones only on an empty answer.
+fn gaps(reply: &Value, empty: bool, out: &mut Vec<String>) {
+    for gap in list(reply, "missingness") {
+        let code = gap["reason_code"].as_str().unwrap_or("");
+        if !empty && ROUTINE_GAPS.contains(&code) {
+            continue;
+        }
+        let mut line = format!(
+            "gap: {code}: {}",
+            gap["claim_effect"].as_str().unwrap_or("")
+        );
+        let files = strings(&gap["files"]);
+        if !files.is_empty() {
+            line.push_str(&format!(" ({})", listed(&files, NAMES)));
+        }
+        out.push(line);
+    }
+}
+
+/// Names a list shows before it counts the rest.
+const NAMES: usize = 10;
+
+fn strings(value: &Value) -> Vec<&str> {
+    value
+        .as_array()
+        .map(|items| items.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default()
+}
+
+fn listed(names: &[&str], cap: usize) -> String {
+    let mut text = names[..names.len().min(cap)].join(", ");
+    if names.len() > cap {
+        text.push_str(&format!(", +{} more", names.len() - cap));
+    }
+    text
 }
 
 /// One candidate's answer in an ambiguous reply.
