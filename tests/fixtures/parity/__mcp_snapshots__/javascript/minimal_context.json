@@ -4,7 +4,7 @@
   },
   "communities": [
     "legacy-handle",
-    "types-field",
+    "types-class",
     "types-obj"
   ],
   "confidence": "high",
