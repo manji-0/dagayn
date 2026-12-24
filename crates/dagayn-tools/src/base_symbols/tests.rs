@@ -486,6 +486,49 @@ fn renamed_file_with_a_stale_importer_is_referenced() {
 }
 
 #[test]
+fn file_moved_to_the_same_module_leaves_its_importers_connected() {
+    let rust = rust_repo("rs-module-move");
+    let python = python_repo("py-module-move");
+    let typescript = Repo::new("ts-module-move");
+    typescript.write(
+        "src/util.ts",
+        "export function helper() {\n  return 1;\n}\n",
+    );
+    typescript.write(
+        "src/app.ts",
+        "import { helper } from './util';\n\nexport function main() {\n  return helper();\n}\n",
+    );
+    typescript.commit("init");
+    for (repo, from, to, importer) in [
+        (&rust, "src/util.rs", "src/util/mod.rs", "src/main.rs"),
+        (&python, "pkg/lib.py", "pkg/lib/__init__.py", "app.py"),
+        (
+            &typescript,
+            "src/util.ts",
+            "src/util/index.ts",
+            "src/app.ts",
+        ),
+    ] {
+        let base = change_and_index(repo, Index::Incremental, true, |repo| {
+            let dir = repo.0.join(to);
+            std::fs::create_dir_all(dir.parent().expect("parent")).expect("mkdir");
+            repo.git(&["mv", from, to]);
+        });
+        let (_, _, references) = repo.analyze(&base);
+        assert!(references.is_empty(), "{to}: {references:?}");
+        // The importer's edges name the file where it is now.
+        let dependents = repo
+            .store()
+            .get_direct_dependents(&[to.to_string()])
+            .expect("dependents");
+        assert!(
+            dependents.contains(&importer.to_string()),
+            "{to}: {dependents:?}"
+        );
+    }
+}
+
+#[test]
 fn typescript_export_removed_with_an_importer() {
     for index in BOTH {
         let repo = Repo::new("ts-export");

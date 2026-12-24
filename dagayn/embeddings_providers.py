@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 import sys
@@ -13,6 +14,23 @@ from typing import Any, TypedDict
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
+
+
+NON_NUMERIC_VECTOR = (
+    "the server answered with null or NaN values instead of a vector; "
+    "its model file may be corrupt: delete it, then restart the server to download it again"
+)
+
+
+def is_numeric_vector(vector: object) -> bool:
+    """Whether *vector* holds only finite numbers.
+
+    A llama-server running a corrupt model file still answers 200, with
+    every value ``null``.
+    """
+    return isinstance(vector, list) and all(
+        isinstance(value, (int, float)) and math.isfinite(value) for value in vector
+    )
 
 
 class EmbeddingRequestPayload(TypedDict, total=False):
@@ -524,6 +542,8 @@ class OpenAIEmbeddingProvider(EmbeddingProvider):
                     )
 
                 vectors = [item["embedding"] for item in data]
+                if not all(is_numeric_vector(vector) for vector in vectors):
+                    raise RuntimeError(NON_NUMERIC_VECTOR)
                 if vectors and self._dimension is None:
                     self._dimension = len(vectors[0])
                 return vectors

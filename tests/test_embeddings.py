@@ -2086,6 +2086,26 @@ class TestOpenAIEmbeddingProvider:
             with pytest.raises(RuntimeError, match="mixed indexed/unindexed"):
                 p.embed(["a", "b"])
 
+    @pytest.mark.parametrize("bad", ["null", "NaN"])
+    def test_vector_without_numbers_raises(self, bad):
+        """llama-server with a corrupt model file answers 200 with every value null."""
+        p = OpenAIEmbeddingProvider(
+            api_key="k",
+            base_url="http://localhost:3000/v1",
+            model="m",
+        )
+        mock = MagicMock()
+        mock.read.return_value = (
+            f'{{"data": [{{"embedding": [1.0, 2.0], "index": 0}},'
+            f' {{"embedding": [{bad}, {bad}], "index": 1}}]}}'
+        ).encode()
+        mock.__enter__ = MagicMock(return_value=mock)
+        mock.__exit__ = MagicMock(return_value=False)
+        with patch("urllib.request.urlopen", return_value=mock) as urlopen:
+            with pytest.raises(RuntimeError, match="model file may be corrupt"):
+                p.embed(["a", "b"])
+        assert urlopen.call_count == 1
+
     def test_string_index_treated_as_mixed(self):
         """Some OpenAI-compatible gateways serialize index as a string.
         Our permutation check requires ints; string index must fall to

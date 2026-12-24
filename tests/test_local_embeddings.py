@@ -171,6 +171,31 @@ def test_probe_rejects_wrong_embedding_dimension(monkeypatch):
     assert "dimension 3" in result.detail
 
 
+def test_probe_rejects_a_server_that_answers_null_vectors(monkeypatch):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_val, exc_tb):
+            return None
+
+        def read(self):
+            return b'{"data":[{"embedding":[null,null,null]}]}'
+
+    monkeypatch.setattr(
+        "dagayn.local_embeddings.urllib.request.urlopen", lambda *a, **k: Response()
+    )
+
+    result = _probe_embedding_server(
+        "http://127.0.0.1:18080/v1",
+        "qwen3-embedding-0.6b-gguf-q8_0",
+        3,
+    )
+
+    assert result.status == "incompatible"
+    assert "model file may be corrupt" in result.detail
+
+
 def test_probe_treats_retryable_http_as_not_ready(monkeypatch):
     def raise_503(*args, **kwargs):
         raise urllib.error.HTTPError(
