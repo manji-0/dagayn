@@ -4,6 +4,8 @@ All notable changes to `dagayn` are documented here.
 
 ## Unreleased
 
+## 12.0.0 — 2026-12-25
+
 ### Changed
 
 - **Breaking:** over MCP, `query_graph_tool` and `semantic_search_nodes_tool`
