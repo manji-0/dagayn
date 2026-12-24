@@ -39,6 +39,11 @@ READS: list[tuple[str, dict[str, Any]]] = [
     ("query_graph_tool", {"pattern": "callers_of", "target": "app.py::helper"}),
     ("query_graph_tool", {"pattern": "callees_of", "target": "main", "detail_level": "minimal"}),
     ("semantic_search_nodes_tool", {"query": "helper"}),
+    (
+        "query_graph_tool",
+        {"pattern": "callers_of", "target": "app.py::helper", "detail_level": "full"},
+    ),
+    ("semantic_search_nodes_tool", {"query": "helper", "detail_level": "verbose"}),
 ]
 
 REVIEWS: list[tuple[str, dict[str, Any]]] = [
@@ -65,7 +70,16 @@ def _dagayn(command: str, repo: Path) -> None:
 
 
 def _structured(results: list[dict[str, Any]]) -> list[Any]:
-    return [result.get("structuredContent") for result in results]
+    """Each reply's JSON, or its text where it is not JSON."""
+    return [result.get("structuredContent", result.get("content")) for result in results]
+
+
+def _json_replies(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The reads asked for in full; the text of the others names a gap only
+    where the answer is empty."""
+    replies = [result for result in results if "structuredContent" in result]
+    assert len(replies) == 2, results
+    return replies
 
 
 @pytest.fixture
@@ -133,7 +147,7 @@ def test_a_jj_workspace_is_answered_in_rust_as_python_does(jj_workspace: Path, c
     reads = rust[len(context) : len(context) + len(READS)]
     # The freshness codes reach every read's missingness, the graph-wide
     # summary only verbose replies.
-    for result in reads:
+    for result in _json_replies(reads):
         codes = [item["reason_code"] for item in result["structuredContent"]["missingness"]]
         assert ("graph_describes_another_commit" in codes) is (change == "committed"), codes
         assert ("uncommitted_changes_may_be_unindexed" in codes) is (
@@ -200,7 +214,7 @@ def test_a_stale_jj_workspace_is_answered_in_rust_as_python_does(jj_workspace: P
     assert listing["error"].startswith(f"jj could not read the working copy of {jj_workspace}")
     assert "jj workspace update-stale" in listing["error"]
     assert listing["missingness"][0]["reason_code"] == "unexpected_tool_failure"
-    for result in rust[:3]:
+    for result in _json_replies(rust[: len(READS)]):
         codes = [item["reason_code"] for item in result["structuredContent"]["missingness"]]
         assert "graph_describes_another_commit" not in codes, codes
         assert "uncommitted_changes_may_be_unindexed" not in codes, codes

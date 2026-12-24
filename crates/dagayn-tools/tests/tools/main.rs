@@ -13,6 +13,7 @@ mod minimal_context;
 mod postprocess;
 mod query_graph;
 mod refactor;
+mod rendered;
 mod reply_contract;
 mod request_boundary;
 mod review;

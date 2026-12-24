@@ -965,6 +965,8 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(serve_mcp, module)?)?;
     module.add_function(wrap_pyfunction!(call_tool, module)?)?;
     module.add_function(wrap_pyfunction!(docs_section_json, module)?)?;
+    module.add_function(wrap_pyfunction!(mcp_arguments, module)?)?;
+    module.add_function(wrap_pyfunction!(render_reply, module)?)?;
     Ok(())
 }
 
@@ -1008,6 +1010,30 @@ fn call_tool(
         }),
     };
     Ok(py.detach(|| dagayn_tools::call(&context, name, &arguments).map(|payload| payload.text)))
+}
+
+/// The arguments the Python MCP server answers `name(arguments)` with, before
+/// [`render_reply`] renders the answer.
+#[pyfunction]
+fn mcp_arguments(name: &str, arguments_json: &str) -> PyResult<String> {
+    let arguments = serde_json::from_str(arguments_json)
+        .map_err(|err| pyo3::exceptions::PyValueError::new_err(err.to_string()))?;
+    Ok(dagayn_tools::mcp_arguments(name, &arguments).to_string())
+}
+
+/// The text an MCP client reads for `reply_json`, the answer to
+/// `name(arguments)`; `None` where the reply stays JSON.
+#[pyfunction]
+fn render_reply(
+    py: Python<'_>,
+    name: &str,
+    arguments_json: &str,
+    reply_json: &str,
+) -> PyResult<Option<String>> {
+    let invalid = |err: serde_json::Error| pyo3::exceptions::PyValueError::new_err(err.to_string());
+    let arguments: serde_json::Value = serde_json::from_str(arguments_json).map_err(invalid)?;
+    let reply: serde_json::Value = serde_json::from_str(reply_json).map_err(invalid)?;
+    Ok(py.detach(|| dagayn_tools::render(name, &arguments, &reply)))
 }
 
 /// `get_docs_section_tool`'s answer from `search_roots`' reference files,
@@ -1061,9 +1087,9 @@ fn serve_mcp(
             &self,
             name: &str,
             arguments: &serde_json::Value,
-        ) -> Option<(String, serde_json::Value)> {
-            dagayn_tools::call(&self.0, name, arguments)
-                .map(|payload| (payload.text, payload.value))
+        ) -> Option<(String, Option<serde_json::Value>)> {
+            dagayn_tools::mcp_reply(&self.0, name, arguments)
+                .map(|reply| (reply.text, reply.structured))
         }
 
         fn writes_graph(&self, name: &str) -> bool {

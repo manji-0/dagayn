@@ -129,8 +129,9 @@ pub struct Config {
 
 /// Tools this front end answers itself.
 pub trait Native {
-    /// The JSON text and value of `name(arguments)`, or `None` to delegate.
-    fn call_tool(&self, name: &str, arguments: &Value) -> Option<(String, Value)>;
+    /// The text of `name(arguments)` and, where the text is JSON, its value;
+    /// `None` to delegate.
+    fn call_tool(&self, name: &str, arguments: &Value) -> Option<(String, Option<Value>)>;
 
     /// Whether `name` writes the graph database. Such a call is answered
     /// only before the backend runs: its SQLite connections and a native
@@ -144,7 +145,7 @@ pub trait Native {
 pub struct NoNative;
 
 impl Native for NoNative {
-    fn call_tool(&self, _name: &str, _arguments: &Value) -> Option<(String, Value)> {
+    fn call_tool(&self, _name: &str, _arguments: &Value) -> Option<(String, Option<Value>)> {
         None
     }
 }
@@ -405,23 +406,32 @@ impl<B: Backend> Session<'_, B> {
     }
 
     /// A `tools/call` result from [`Native`], shaped as fastmcp shapes a
-    /// tool's dict: the JSON as text and as `structuredContent`. Only for an
+    /// tool's reply: its text, and a JSON reply again as `structuredContent`
+    /// (clients that find one show it instead of the text). Only for an
     /// exposed tool, after `initialize`, and for params that carry nothing
     /// but the name, the arguments, and a plain `_meta`.
     fn native_call(&self, params: Option<&Value>) -> Option<Value> {
         self.init_params.as_ref()?;
+        self.native_result(params)
+    }
+
+    /// The result object of a [`Self::native_answer`].
+    fn native_result(&self, params: Option<&Value>) -> Option<Value> {
         let (text, value) = self.native_answer(params)?;
-        Some(json!({
+        let mut result = json!({
             "content": [{"type": "text", "text": text}],
-            "structuredContent": value,
             "isError": false,
-        }))
+        });
+        if let Some(value) = value {
+            result["structuredContent"] = value;
+        }
+        Some(result)
     }
 
     /// The text and value of a `tools/call` this front end answers: an
     /// exposed tool, params that carry nothing but the name, the arguments,
     /// and `_meta`, and a [`Native`] answer.
-    fn native_answer(&self, params: Option<&Value>) -> Option<(String, Value)> {
+    fn native_answer(&self, params: Option<&Value>) -> Option<(String, Option<Value>)> {
         let params = params?.as_object()?;
         if !params
             .keys()
@@ -495,14 +505,10 @@ impl<B: Backend> Session<'_, B> {
             }
             "resources/list" if only_meta => Some(listing("resources", json!([]))),
             "tools/call" => {
-                let (text, value) = self.native_answer(params)?;
-                Some(json!({
-                    "content": [{"type": "text", "text": text}],
-                    "isError": false,
-                    "resultType": "complete",
-                    "structuredContent": value,
-                    "_meta": self.server_info_stamp(),
-                }))
+                let mut result = self.native_result(params)?;
+                result["resultType"] = json!("complete");
+                result["_meta"] = self.server_info_stamp();
+                Some(result)
             }
             _ => None,
         }

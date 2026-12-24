@@ -1,0 +1,40 @@
+diff --git a/dagayn/cross_artifact.py b/dagayn/cross_artifact.py
+index 2d7ec4a..d7789de 100644
+--- a/dagayn/cross_artifact.py
++++ b/dagayn/cross_artifact.py
+@@ -102,7 +102,7 @@ def is_low_confidence_bridge(edge: Any) -> bool:
+     return False
+ 
+ 
+-def is_reportable_bridge(edge: Any) -> bool:
++def is_claimable_bridge(edge: Any) -> bool:
+     """True when a CROSS_ARTIFACT edge may expand impact/flows as a hard claim."""
+     if not is_cross_artifact(edge):
+         return False
+@@ -132,7 +132,7 @@ def bridge_transition_dict(edge: Any) -> BridgeTransitionRecord:
+         "confidence_tier": confidence_tier_of(edge) or None,
+         "file_path": _string(getattr(edge, "file_path", None)),
+         "line": getattr(edge, "line", None),
+-        "claim_strength": "hard" if is_reportable_bridge(edge) else "caveat",
++        "claim_strength": "hard" if is_claimable_bridge(edge) else "caveat",
+     }
+ 
+ 
+@@ -173,7 +173,7 @@ def annotate_flow_steps_with_bridges(
+     }
+     arrivals: dict[str, BridgeTransitionRecord] = {}
+     for edge in edges:
+-        if not is_reportable_bridge(edge):
++        if not is_claimable_bridge(edge):
+             continue
+         src = str(getattr(edge, "source_qualified", ""))
+         tgt = str(getattr(edge, "target_qualified", ""))
+@@ -209,7 +209,7 @@ def collect_bridge_transitions(
+     for edge in edges:
+         if not is_cross_artifact(edge):
+             continue
+-        if is_reportable_bridge(edge):
++        if is_claimable_bridge(edge):
+             transitions.append(bridge_transition_dict(edge))
+         elif include_low_confidence or is_low_confidence_bridge(edge):
+             caveats.append(low_confidence_bridge_missingness(edge))
