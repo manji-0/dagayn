@@ -74,7 +74,12 @@ pub fn full_build(
         files_parsed: files.len(),
         ..BuildReport::default()
     };
-    store.begin_bulk_load()?;
+    if options.postprocess == PostprocessLevel::None {
+        store.begin_bulk_load()?;
+    } else {
+        // Every other level rebuilds the search index.
+        store.begin_bulk_load_before_fts_rebuild()?;
+    }
     let stored = parse_and_store(repo_root, store, files, &mut report);
     store.finish_bulk_load()?;
     stored?;

@@ -323,6 +323,7 @@ impl Graph {
 /// run.
 pub(crate) struct ResolveContext {
     graph: Graph,
+    receivers: ReceiverCalls,
     import_targets: HashMap<String, HashSet<String>>,
 }
 
@@ -333,6 +334,7 @@ impl ResolveContext {
     ) -> Result<Self> {
         Ok(Self {
             graph: load_graph(tx)?,
+            receivers: ReceiverCalls::load(tx)?,
             import_targets,
         })
     }
@@ -344,6 +346,69 @@ impl ResolveContext {
 
     pub(crate) fn import_targets(&self) -> &HashMap<String, HashSet<String>> {
         &self.import_targets
+    }
+
+    pub(crate) fn receivers(&self) -> &ReceiverCalls {
+        &self.receivers
+    }
+}
+
+/// The calls whose metadata describes their receiver, by the key that does,
+/// as JSON arrays of edge ids for `id IN (SELECT value FROM json_each(?))`.
+///
+/// The passes run a dozen queries for these calls, and each would otherwise
+/// read every call of the graph. One load serves them all: no pass adds a
+/// call, and the only key one adds is `receiver_type`, to a call that
+/// already has a key `typed` covers. A pass still checks the key itself,
+/// because an earlier one may have removed it.
+pub(crate) struct ReceiverCalls {
+    /// `receiver_from`: on the result of another call.
+    from: String,
+    /// `receiver_field`: on a field of a known type.
+    field: String,
+    /// `receiver_shape`: on a value known by its members.
+    shape: String,
+    /// Calls that have, or may get, a `receiver_type`.
+    pub(crate) typed: String,
+    /// `receiver_unknown`.
+    pub(crate) unknown: String,
+}
+
+impl ReceiverCalls {
+    fn load(tx: &Transaction<'_>) -> Result<Self> {
+        let mut stmt = tx.prepare(
+            "SELECT id, instr(extra, '\"receiver_from\"') > 0, \
+                    instr(extra, '\"receiver_field\"') > 0, \
+                    instr(extra, '\"receiver_shape\"') > 0, \
+                    instr(extra, '\"receiver_type\"') > 0, \
+                    instr(extra, '\"receiver_unknown\"') > 0 \
+             FROM edges WHERE kind = 'CALLS' AND instr(extra, '\"receiver_')",
+        )?;
+        let mut rows = stmt.query([])?;
+        let [mut from, mut field, mut shape, mut typed, mut unknown] =
+            std::array::from_fn(|_| Vec::<i64>::new());
+        while let Some(row) = rows.next()? {
+            let (id, is_from, is_field, is_shape, is_typed, is_unknown) =
+                <(i64, bool, bool, bool, bool, bool)>::try_from(row)?;
+            for (has, ids) in [
+                (is_from, &mut from),
+                (is_field, &mut field),
+                (is_shape, &mut shape),
+                (is_from || is_field || is_shape || is_typed, &mut typed),
+                (is_unknown, &mut unknown),
+            ] {
+                if has {
+                    ids.push(id);
+                }
+            }
+        }
+        Ok(Self {
+            from: serde_json::to_string(&from)?,
+            field: serde_json::to_string(&field)?,
+            shape: serde_json::to_string(&shape)?,
+            typed: serde_json::to_string(&typed)?,
+            unknown: serde_json::to_string(&unknown)?,
+        })
     }
 }
 
@@ -1233,15 +1298,16 @@ fn returned_by(graph: &Graph, function: &str, unwrap: bool, element: bool) -> Op
 
 type PendingCall = (i64, String, String, String, Value);
 
-fn pending_calls(tx: &Transaction<'_>) -> Result<Vec<PendingCall>> {
+fn pending_calls(tx: &Transaction<'_>, ids: &str) -> Result<Vec<PendingCall>> {
     let mut stmt = tx.prepare(
         "SELECT id, source_qualified, file_path, target_qualified, extra FROM edges \
-         WHERE kind = 'CALLS' AND json_extract(extra, '$.receiver_from') IS NOT NULL \
+         WHERE id IN (SELECT value FROM json_each(?)) \
+               AND json_extract(extra, '$.receiver_from') IS NOT NULL \
            AND COALESCE(json_extract(extra, '$.external'), 0) = 0 \
            AND NOT EXISTS (SELECT 1 FROM nodes n \
                            WHERE n.qualified_name = edges.target_qualified)",
     )?;
-    let rows = stmt.query_map([], |row| {
+    let rows = stmt.query_map([ids], |row| {
         <(i64, String, String, String, String)>::try_from(row)
     })?;
     let mut calls = Vec::new();
@@ -1331,7 +1397,8 @@ fn update_call(
     } else {
         INFERRED_CONFIDENCE
     };
-    tx.execute(
+    execute_cached(
+        tx,
         "UPDATE edges SET target_qualified = ?, target_name = ?, extra = ?, \
          confidence = ?, confidence_tier = ? WHERE id = ?",
         params![
@@ -1350,16 +1417,20 @@ fn update_call(
 /// in another file (`receiver_field`: owner, field): the struct's
 /// `field_types` type the receiver, resolved where the struct is declared.
 /// Returns how many changed.
-fn resolve_field_receivers(tx: &Transaction<'_>, graph: &Graph) -> Result<i64> {
+fn resolve_field_receivers(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
+    let graph = &context.graph;
     let calls = {
         let mut stmt = tx.prepare(
             "SELECT id, file_path, target_qualified, extra FROM edges \
-             WHERE kind = 'CALLS' AND json_extract(extra, '$.receiver_field') IS NOT NULL \
+             WHERE id IN (SELECT value FROM json_each(?)) \
+               AND json_extract(extra, '$.receiver_field') IS NOT NULL \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0 \
                AND NOT EXISTS (SELECT 1 FROM nodes n \
                                WHERE n.qualified_name = edges.target_qualified)",
         )?;
-        let rows = stmt.query_map([], |row| <(i64, String, String, String)>::try_from(row))?;
+        let rows = stmt.query_map([&context.receivers.field], |row| {
+            <(i64, String, String, String)>::try_from(row)
+        })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
     };
     let mut changed = 0_i64;
@@ -1504,16 +1575,20 @@ pub(crate) const COMMON_MEMBERS: &[&str] = &[
 /// member types the parameter, and the declared return types of the
 /// members on the way (`get req(): HonoRequest`) type the receiver.
 /// Returns how many changed.
-fn resolve_shape_receivers(tx: &Transaction<'_>, graph: &Graph) -> Result<i64> {
+fn resolve_shape_receivers(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
+    let graph = &context.graph;
     let calls = {
         let mut stmt = tx.prepare(
             "SELECT id, file_path, target_qualified, extra FROM edges \
-             WHERE kind = 'CALLS' AND json_extract(extra, '$.receiver_shape') IS NOT NULL \
+             WHERE id IN (SELECT value FROM json_each(?)) \
+               AND json_extract(extra, '$.receiver_shape') IS NOT NULL \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0 \
                AND NOT EXISTS (SELECT 1 FROM nodes n \
                                WHERE n.qualified_name = edges.target_qualified)",
         )?;
-        let rows = stmt.query_map([], |row| <(i64, String, String, String)>::try_from(row))?;
+        let rows = stmt.query_map([&context.receivers.shape], |row| {
+            <(i64, String, String, String)>::try_from(row)
+        })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
     };
     if calls.is_empty() {
@@ -1626,7 +1701,7 @@ fn resolve_shape_receivers(tx: &Transaction<'_>, graph: &Graph) -> Result<i64> {
 /// [`resolve_shape_receivers`] before calls are bound by name, so a call
 /// the member shape types is not taken by a same-named member elsewhere.
 pub(crate) fn resolve_member_shapes(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
-    resolve_shape_receivers(tx, &context.graph)
+    resolve_shape_receivers(tx, context)
 }
 
 /// What the call a receiver came from records about the package it binds
@@ -1649,10 +1724,10 @@ pub(crate) fn resolve_returned_receivers(
     let import_targets = &context.import_targets;
     let mut changed = 0_i64;
     for _ in 0..MAX_ROUNDS {
-        let mut round = resolve_field_receivers(tx, graph)?
-            + resolve_go_declared_receivers(tx, graph)?
-            + resolve_shape_receivers(tx, graph)?;
-        for (id, source, file, method, mut extra) in pending_calls(tx)? {
+        let mut round = resolve_field_receivers(tx, context)?
+            + resolve_go_declared_receivers(tx, context)?
+            + resolve_shape_receivers(tx, context)?;
+        for (id, source, file, method, mut extra) in pending_calls(tx, &context.receivers.from)? {
             let Some(family) = language_family(&file) else {
                 continue;
             };
@@ -1763,7 +1838,8 @@ pub(crate) fn resolve_returned_receivers(
                             if family == "go" {
                                 extra["receiver_class"] = json!(class);
                             }
-                            tx.execute(
+                            execute_cached(
+                                tx,
                                 "UPDATE edges SET extra = ? WHERE id = ?",
                                 params![serde_json::to_string(&extra)?, id],
                             )?;
@@ -1840,7 +1916,7 @@ pub(crate) fn resolve_returned_receivers(
 /// Binds Python calls on a class a Rust extension exports (`#[pyclass(name
 /// = "GraphStore")]`) that no Python class of that name answers to the
 /// `#[pymethods]` method of that Python name. Returns how many changed.
-pub(crate) fn resolve_pyo3_methods(tx: &Transaction<'_>) -> Result<i64> {
+pub(crate) fn resolve_pyo3_methods(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
     // Python class name -> Rust struct QN, then (struct QN, Python method
     // name) -> method QN.
     let mut classes: HashMap<String, Vec<String>> = HashMap::new();
@@ -1850,7 +1926,8 @@ pub(crate) fn resolve_pyo3_methods(tx: &Transaction<'_>) -> Result<i64> {
             "SELECT qualified_name, kind, parent_name, file_path, \
                     json_extract(extra, '$.ffi_export.kind'), \
                     json_extract(extra, '$.ffi_export.name') FROM nodes \
-             WHERE json_extract(extra, '$.ffi_export.abi') = 'pyo3'",
+             WHERE instr(extra, '\"ffi_export\"') \
+               AND json_extract(extra, '$.ffi_export.abi') = 'pyo3'",
         )?;
         let rows = stmt.query_map([], |row| {
             <(
@@ -1885,13 +1962,16 @@ pub(crate) fn resolve_pyo3_methods(tx: &Transaction<'_>) -> Result<i64> {
         let mut stmt = tx.prepare(
             "SELECT id, target_qualified, json_extract(extra, '$.receiver_type'), extra \
              FROM edges \
-             WHERE kind = 'CALLS' AND file_path LIKE '%.py' \
+             WHERE id IN (SELECT value FROM json_each(?)) \
+               AND file_path LIKE '%.py' \
                AND json_extract(extra, '$.receiver_type') IS NOT NULL \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0 \
                AND NOT EXISTS (SELECT 1 FROM nodes n \
                                WHERE n.qualified_name = edges.target_qualified)",
         )?;
-        let rows = stmt.query_map([], |row| <(i64, String, String, String)>::try_from(row))?;
+        let rows = stmt.query_map([&context.receivers.typed], |row| {
+            <(i64, String, String, String)>::try_from(row)
+        })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
     };
     let mut resolved = 0_i64;

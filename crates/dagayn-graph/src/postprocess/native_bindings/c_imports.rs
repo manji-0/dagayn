@@ -15,7 +15,8 @@ pub(super) fn bind_c_imports(tx: &Transaction<'_>, bridges: &mut Vec<NewBridge>)
             "SELECT qualified_name, file_path, line_start, \
                     json_extract(extra, '$.ffi_import.name'), \
                     json_extract(extra, '$.ffi_import.library'), language \
-             FROM nodes WHERE json_extract(extra, '$.ffi_import.abi') = 'c'",
+             FROM nodes WHERE instr(extra, '\"ffi_import\"') \
+               AND json_extract(extra, '$.ffi_import.abi') = 'c'",
         )?;
         let rows = stmt.query_map([], |row| {
             <(
@@ -31,7 +32,8 @@ pub(super) fn bind_c_imports(tx: &Transaction<'_>, bridges: &mut Vec<NewBridge>)
         // Zig calls through `const c = @cImport(...)`: `c.fast_sum(...)`.
         let mut calls = tx.prepare(
             "SELECT source_qualified, file_path, line, COALESCE(target_name, target_qualified) \
-             FROM edges WHERE kind = 'CALLS' AND json_extract(extra, '$.c_import') = 1",
+             FROM edges WHERE kind = 'CALLS' AND instr(extra, '\"c_import\"') \
+               AND json_extract(extra, '$.c_import') = 1",
         )?;
         let rows = calls.query_map([], |row| <(String, String, i64, String)>::try_from(row))?;
         for row in rows {
@@ -56,7 +58,8 @@ pub(super) fn bind_c_imports(tx: &Transaction<'_>, bridges: &mut Vec<NewBridge>)
     {
         let mut stmt = tx.prepare(
             "SELECT qualified_name, file_path, language, json_extract(extra, '$.ffi_export.name') \
-             FROM nodes WHERE json_extract(extra, '$.ffi_export.abi') = 'c'",
+             FROM nodes WHERE instr(extra, '\"ffi_export\"') \
+               AND json_extract(extra, '$.ffi_export.abi') = 'c'",
         )?;
         let rows = stmt.query_map([], |row| {
             <(String, String, Option<String>, String)>::try_from(row)

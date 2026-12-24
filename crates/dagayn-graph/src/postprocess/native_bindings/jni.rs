@@ -12,7 +12,8 @@ pub(super) fn bind_jni_methods(tx: &Transaction<'_>, bridges: &mut Vec<NewBridge
         let mut stmt = tx.prepare(
             "SELECT qualified_name, language, json_extract(extra, '$.ffi_export.name') \
              FROM nodes \
-             WHERE json_extract(extra, '$.ffi_export.abi') = 'c' \
+             WHERE instr(extra, '\"ffi_export\"') \
+               AND json_extract(extra, '$.ffi_export.abi') = 'c' \
                AND json_extract(extra, '$.ffi_export.name') LIKE 'Java\\_%' ESCAPE '\\'",
         )?;
         let rows = stmt.query_map([], |row| <(String, Option<String>, String)>::try_from(row))?;
@@ -30,7 +31,8 @@ pub(super) fn bind_jni_methods(tx: &Transaction<'_>, bridges: &mut Vec<NewBridge
     let mut stmt = tx.prepare(
         "SELECT qualified_name, file_path, line_start, language, \
                 json_extract(extra, '$.ffi_import.symbol') \
-         FROM nodes WHERE json_extract(extra, '$.ffi_import.abi') = 'jni'",
+         FROM nodes WHERE instr(extra, '\"ffi_import\"') \
+               AND json_extract(extra, '$.ffi_import.abi') = 'jni'",
     )?;
     let rows = stmt.query_map([], |row| {
         <(String, String, i64, Option<String>, Option<String>)>::try_from(row)

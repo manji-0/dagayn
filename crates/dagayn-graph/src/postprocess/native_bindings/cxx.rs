@@ -14,8 +14,10 @@ pub(super) fn bind_cxx_bridges(tx: &Transaction<'_>, bridges: &mut Vec<NewBridge
                     json_extract(extra, '$.ffi_import.name'), \
                     json_extract(extra, '$.ffi_import.class'), \
                     json_extract(extra, '$.ffi_export.name') \
-             FROM nodes WHERE json_extract(extra, '$.ffi_import.abi') = 'cxx' \
-                OR json_extract(extra, '$.ffi_export.abi') = 'cxx'",
+             FROM nodes WHERE (instr(extra, '\"ffi_import\"') \
+                    AND json_extract(extra, '$.ffi_import.abi') = 'cxx') \
+                OR (instr(extra, '\"ffi_export\"') \
+                    AND json_extract(extra, '$.ffi_export.abi') = 'cxx')",
         )?;
         let rows = stmt.query_map([], |row| {
             <(

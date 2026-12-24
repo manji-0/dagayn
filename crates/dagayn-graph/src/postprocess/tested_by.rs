@@ -76,9 +76,10 @@ pub(crate) fn sync_tested_by_with_calls(tx: &Transaction<'_>) -> Result<i64> {
             .optional()?
             .is_some();
         if duplicate {
-            tx.execute("DELETE FROM edges WHERE id = ?", params![id])?;
+            execute_cached(tx, "DELETE FROM edges WHERE id = ?", params![id])?;
         } else {
-            tx.execute(
+            execute_cached(
+                tx,
                 "UPDATE edges SET source_qualified = ?, confidence = ?, confidence_tier = ? \
                  WHERE id = ?",
                 params![target, confidence, tier, id],
@@ -136,7 +137,8 @@ pub(crate) fn reconcile_tested_by_with_calls(tx: &Transaction<'_>) -> Result<(i6
         if !seen.insert((target.clone(), test.clone(), file_path.clone(), line)) {
             continue;
         }
-        tx.execute(
+        execute_cached(
+            tx,
             "INSERT INTO edges (kind, source_qualified, target_qualified, target_name, \
                                 file_path, line, extra, confidence, confidence_tier, updated_at) \
              VALUES ('TESTED_BY', ?, ?, ?, ?, ?, '{}', ?, ?, ?)",

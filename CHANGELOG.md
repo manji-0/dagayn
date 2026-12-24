@@ -21,6 +21,12 @@ All notable changes to `dagayn` are documented here.
 
 ### Changed
 
+- `dagayn update` and `dagayn build` do less work for the same graph. On
+  this repository an update after a one-file edit runs 51% fewer
+  instructions and peaks at about 165 MB instead of 300 MB, and a full
+  build runs 31% fewer. Post-processing no longer parses every call's
+  metadata once per pass, a full build writes the search index once instead
+  of twice, and community detection reads only edge endpoints.
 - tsrs, the TypeScript checker behind `dagayn-scip-typescript`, moves from
   `e906c9e4` to `48f84ed6`, which follows the 7.1.0 release. It needs Rust
   1.100, so the workspace now targets 1.100.0.
@@ -42,6 +48,10 @@ All notable changes to `dagayn` are documented here.
 
 ### Fixed
 
+- An update gives the same communities each time. The edges of the region
+  it clusters again came in hash order, so the same edit could split them
+  differently, and edges between communities were dropped when the region
+  had more than 450.
 - `build --scip` settles Go calls from scip-go 0.2.10. That version writes
   positions only in SCIP's typed ranges, which the overlay did not read, so
   every call stayed unmatched.

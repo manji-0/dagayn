@@ -2,15 +2,27 @@
 
 use super::*;
 
+/// What storing a file batch does to the search index.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum BatchFts {
+    /// Index the batch's nodes and record how many rows the index has.
+    RowsAndWatermark,
+    /// Index them only: a bulk load counts the rows once, when it finishes.
+    RowsOnly,
+    /// Nothing: the whole index is rebuilt after the bulk load.
+    Skip,
+}
+
 /// Index the batch's freshly inserted nodes. Their files' old FTS rows were
 /// removed with the old nodes, so there is nothing to delete first.
-/// `defer_watermark` skips the full FTS count for bulk loads, which set it
-/// once when they finish.
 pub(crate) fn sync_fts_after_file_batch_tx(
     tx: &Transaction<'_>,
     file_paths: &[String],
-    defer_watermark: bool,
+    fts: BatchFts,
 ) -> Result<()> {
+    if fts == BatchFts::Skip {
+        return Ok(());
+    }
     let repo_root = tx
         .query_row(
             "SELECT value FROM metadata WHERE key = 'repo_root'",
@@ -23,7 +35,7 @@ pub(crate) fn sync_fts_after_file_batch_tx(
         file_paths,
         repo_root.as_deref().map(Path::new),
     )?;
-    if !defer_watermark {
+    if fts == BatchFts::RowsAndWatermark {
         crate::fts_sync::set_fts_watermark_tx(tx, None)?;
     }
     Ok(())
@@ -33,7 +45,7 @@ pub(crate) fn store_file_batch_tx(
     tx: &Transaction<'_>,
     batch: &[FileBatchItem],
     suspend_indexes: bool,
-    defer_fts_watermark: bool,
+    fts: BatchFts,
 ) -> Result<()> {
     let now = now_seconds()?;
     let suspend_indexes = suspend_indexes && should_suspend_write_indexes(tx, batch.len())?;
@@ -135,7 +147,7 @@ pub(crate) fn store_file_batch_tx(
     if suspend_indexes {
         create_graph_write_indexes(tx)?;
     }
-    sync_fts_after_file_batch_tx(tx, &file_paths, defer_fts_watermark)?;
+    sync_fts_after_file_batch_tx(tx, &file_paths, fts)?;
     Ok(())
 }
 
@@ -143,7 +155,7 @@ pub(crate) fn store_raw_compact_file_batch_tx(
     tx: &Transaction<'_>,
     batch: &[RawCompactFileBatchItem],
     suspend_indexes: bool,
-    defer_fts_watermark: bool,
+    fts: BatchFts,
 ) -> Result<()> {
     let now = now_seconds()?;
     let suspend_indexes = suspend_indexes && should_suspend_write_indexes(tx, batch.len())?;
@@ -247,7 +259,7 @@ pub(crate) fn store_raw_compact_file_batch_tx(
     if suspend_indexes {
         create_graph_write_indexes(tx)?;
     }
-    sync_fts_after_file_batch_tx(tx, &file_paths, defer_fts_watermark)?;
+    sync_fts_after_file_batch_tx(tx, &file_paths, fts)?;
     Ok(())
 }
 

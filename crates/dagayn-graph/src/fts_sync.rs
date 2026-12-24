@@ -1,3 +1,5 @@
+use rayon::prelude::*;
+
 use crate::helpers::*;
 use crate::*;
 
@@ -52,7 +54,7 @@ pub(crate) fn delete_fts_for_node_ids_tx(tx: &Transaction<'_>, node_ids: &[i64])
         return Ok(());
     }
     for node_id in node_ids {
-        tx.execute(FTS_DELETE_SQL, params![node_id])?;
+        execute_cached(tx, FTS_DELETE_SQL, params![node_id])?;
     }
     Ok(())
 }
@@ -89,53 +91,137 @@ pub(crate) fn delete_fts_for_file_paths_tx(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn build_node_fts_values(
-    sources: &mut SourceCache,
-    repo_root: Option<&Path>,
-    kind: &str,
-    name: &str,
-    qualified_name: &str,
-    file_path: &str,
+/// The text is stored in the schema, which the parity snapshots compare, so
+/// its spacing matters.
+const FTS_CREATE_SQL: &str = "CREATE VIRTUAL TABLE nodes_fts USING fts5(
+            name, qualified_name, file_path, signature, identifier_tokens, doc_text,
+            tokenize='porter unicode61'
+        )";
+
+/// How many rows' texts are held at once while indexing.
+const FTS_CHUNK_ROWS: usize = 2048;
+
+/// A node as its FTS row is built from it.
+struct FtsNode {
+    rowid: i64,
+    kind: String,
+    name: String,
+    qualified_name: String,
+    file_path: String,
     line_start: Option<i64>,
     line_end: Option<i64>,
-    signature: Option<&str>,
-    extra: &Value,
-) -> (String, String, String, String, String, String) {
-    let display_name = extra
-        .get("display_name")
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let identifier_tokens = identifier_search_text([name, qualified_name, file_path, display_name]);
-    let source_excerpt =
-        read_node_source_excerpt(sources, repo_root, kind, file_path, line_start, line_end);
+    signature: String,
+    display_name: String,
+}
+
+/// The nodes `filter` selects (`WHERE ...` or empty), grouped by file.
+fn fts_nodes_tx(
+    tx: &Transaction<'_>,
+    filter: &str,
+    params: impl rusqlite::Params,
+) -> Result<Vec<FtsNode>> {
+    let mut stmt = tx.prepare(&format!(
+        "SELECT rowid, kind, name, qualified_name, file_path, line_start, line_end, signature, \
+         extra FROM nodes {filter} ORDER BY file_path"
+    ))?;
+    let mut rows = stmt.query(params)?;
+    let mut nodes = Vec::new();
+    while let Some(row) = rows.next()? {
+        let extra = parse_json_column(row.get(8)?)?;
+        nodes.push(FtsNode {
+            rowid: row.get(0)?,
+            kind: row.get(1)?,
+            name: row.get(2)?,
+            qualified_name: row.get(3)?,
+            file_path: row.get(4)?,
+            line_start: row.get(5)?,
+            line_end: row.get(6)?,
+            signature: row.get::<_, Option<String>>(7)?.unwrap_or_default(),
+            display_name: extra
+                .get("display_name")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string(),
+        });
+    }
+    Ok(nodes)
+}
+
+/// The `identifier_tokens` and `doc_text` of a node's FTS row.
+fn node_fts_texts(
+    sources: &mut SourceCache,
+    repo_root: Option<&Path>,
+    node: &FtsNode,
+) -> (String, String) {
+    let identifier_tokens = identifier_search_text([
+        node.name.as_str(),
+        &node.qualified_name,
+        &node.file_path,
+        &node.display_name,
+    ]);
+    let source_excerpt = read_node_source_excerpt(
+        sources,
+        repo_root,
+        &node.kind,
+        &node.file_path,
+        node.line_start,
+        node.line_end,
+    );
     let structured_description = structured_code_reference_text(
-        kind,
-        name,
-        qualified_name,
-        file_path,
-        display_name,
-        signature,
-        source_excerpt.as_str(),
+        &node.kind,
+        &node.name,
+        &node.qualified_name,
+        &node.file_path,
+        &node.display_name,
+        Some(&node.signature),
+        &source_excerpt,
     );
     let doc_text = [
-        display_name,
-        structured_description.as_str(),
-        source_excerpt.as_str(),
+        node.display_name.as_str(),
+        &structured_description,
+        &source_excerpt,
     ]
     .into_iter()
     .filter(|part| !part.is_empty())
     .collect::<Vec<_>>()
     .join(" ");
-    let doc_text = segment_japanese_fts_index(&doc_text);
-    (
-        name.to_string(),
-        qualified_name.to_string(),
-        file_path.to_string(),
-        signature.unwrap_or("").to_string(),
-        identifier_tokens,
-        doc_text,
-    )
+    (identifier_tokens, segment_japanese_fts_index(&doc_text))
+}
+
+/// Insert the FTS rows of `nodes` (grouped by file, so each source file is
+/// read once), which must have none yet. Returns how many.
+fn insert_fts_nodes_tx(
+    tx: &Transaction<'_>,
+    nodes: &[FtsNode],
+    repo_root: Option<&Path>,
+) -> Result<i64> {
+    let mut insert = tx.prepare_cached(FTS_INSERT_SQL)?;
+    for chunk in nodes.chunks(FTS_CHUNK_ROWS) {
+        let files: Vec<&[FtsNode]> = chunk
+            .chunk_by(|left, right| left.file_path == right.file_path)
+            .collect();
+        let texts: Vec<Vec<(String, String)>> = files
+            .par_iter()
+            .map(|file| {
+                let mut sources = SourceCache::default();
+                file.iter()
+                    .map(|node| node_fts_texts(&mut sources, repo_root, node))
+                    .collect()
+            })
+            .collect();
+        for (node, (identifier_tokens, doc_text)) in chunk.iter().zip(texts.iter().flatten()) {
+            insert.execute(params![
+                node.rowid,
+                node.name,
+                node.qualified_name,
+                node.file_path,
+                node.signature,
+                identifier_tokens,
+                doc_text
+            ])?;
+        }
+    }
+    Ok(nodes.len() as i64)
 }
 
 pub(crate) fn sync_fts_for_file_paths_tx(
@@ -165,83 +251,13 @@ pub(crate) fn insert_fts_for_file_paths_tx(
         return Ok(0);
     }
     if !table_exists(tx, "nodes_fts")? {
-        tx.execute_batch(
-            r#"
-            CREATE VIRTUAL TABLE nodes_fts USING fts5(
-                name, qualified_name, file_path, signature, identifier_tokens, doc_text,
-                tokenize='porter unicode61'
-            );
-            "#,
-        )?;
+        tx.execute_batch(FTS_CREATE_SQL)?;
     }
     let mut indexed = 0_i64;
-    let mut sources = SourceCache::default();
     for chunk in file_paths.chunks(450) {
-        if chunk.is_empty() {
-            continue;
-        }
-        let placeholders = std::iter::repeat_n("?", chunk.len())
-            .collect::<Vec<_>>()
-            .join(",");
-        let sql = format!(
-            "SELECT rowid AS node_rowid, kind, name, qualified_name, file_path, line_start, \
-             line_end, signature, extra FROM nodes WHERE file_path IN ({placeholders}) \
-             ORDER BY file_path"
-        );
-        let mut stmt = tx.prepare(&sql)?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk), |row| {
-            Ok((
-                row.get::<_, i64>("node_rowid")?,
-                row.get::<_, String>("kind")?,
-                row.get::<_, String>("name")?,
-                row.get::<_, String>("qualified_name")?,
-                row.get::<_, String>("file_path")?,
-                row.get::<_, Option<i64>>("line_start")?,
-                row.get::<_, Option<i64>>("line_end")?,
-                row.get::<_, Option<String>>("signature")?,
-                row.get::<_, Option<String>>("extra")?,
-            ))
-        })?;
-        for row in rows {
-            let (
-                rowid,
-                kind,
-                name,
-                qualified_name,
-                file_path,
-                line_start,
-                line_end,
-                signature,
-                extra_raw,
-            ) = row?;
-            let extra = parse_json_column(extra_raw)?;
-            let (name, qualified_name, file_path, signature, identifier_tokens, doc_text) =
-                build_node_fts_values(
-                    &mut sources,
-                    repo_root,
-                    &kind,
-                    &name,
-                    &qualified_name,
-                    &file_path,
-                    line_start,
-                    line_end,
-                    signature.as_deref(),
-                    &extra,
-                );
-            tx.execute(
-                FTS_INSERT_SQL,
-                params![
-                    rowid,
-                    name,
-                    qualified_name,
-                    file_path,
-                    signature,
-                    identifier_tokens,
-                    doc_text
-                ],
-            )?;
-            indexed += 1;
-        }
+        let filter = format!("WHERE file_path IN ({})", placeholder_list(chunk.len()));
+        let nodes = fts_nodes_tx(tx, &filter, rusqlite::params_from_iter(chunk))?;
+        indexed += insert_fts_nodes_tx(tx, &nodes, repo_root)?;
     }
     Ok(indexed)
 }
@@ -259,79 +275,14 @@ pub(crate) fn upsert_fts_for_node_ids_tx(
         return Ok(0);
     }
     if !table_exists(tx, "nodes_fts")? {
-        tx.execute_batch(
-            r#"
-            CREATE VIRTUAL TABLE nodes_fts USING fts5(
-                name, qualified_name, file_path, signature, identifier_tokens, doc_text,
-                tokenize='porter unicode61'
-            );
-            "#,
-        )?;
+        tx.execute_batch(FTS_CREATE_SQL)?;
     }
+    delete_fts_for_node_ids_tx(tx, node_ids)?;
     let mut indexed = 0_i64;
-    let mut sources = SourceCache::default();
     for chunk in node_ids.chunks(450) {
-        let placeholders = placeholder_list(chunk.len());
-        let sql = format!(
-            "SELECT rowid AS node_rowid, kind, name, qualified_name, file_path, line_start, \
-             line_end, signature, extra FROM nodes WHERE rowid IN ({placeholders}) \
-             ORDER BY file_path"
-        );
-        let mut stmt = tx.prepare(&sql)?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk), |row| {
-            Ok((
-                row.get::<_, i64>("node_rowid")?,
-                row.get::<_, String>("kind")?,
-                row.get::<_, String>("name")?,
-                row.get::<_, String>("qualified_name")?,
-                row.get::<_, String>("file_path")?,
-                row.get::<_, Option<i64>>("line_start")?,
-                row.get::<_, Option<i64>>("line_end")?,
-                row.get::<_, Option<String>>("signature")?,
-                row.get::<_, Option<String>>("extra")?,
-            ))
-        })?;
-        for row in rows {
-            let (
-                rowid,
-                kind,
-                name,
-                qualified_name,
-                file_path,
-                line_start,
-                line_end,
-                signature,
-                extra_raw,
-            ) = row?;
-            let extra = parse_json_column(extra_raw)?;
-            let (name, qualified_name, file_path, signature, identifier_tokens, doc_text) =
-                build_node_fts_values(
-                    &mut sources,
-                    repo_root,
-                    &kind,
-                    &name,
-                    &qualified_name,
-                    &file_path,
-                    line_start,
-                    line_end,
-                    signature.as_deref(),
-                    &extra,
-                );
-            tx.execute(FTS_DELETE_SQL, params![rowid])?;
-            tx.execute(
-                FTS_INSERT_SQL,
-                params![
-                    rowid,
-                    name,
-                    qualified_name,
-                    file_path,
-                    signature,
-                    identifier_tokens,
-                    doc_text
-                ],
-            )?;
-            indexed += 1;
-        }
+        let filter = format!("WHERE rowid IN ({})", placeholder_list(chunk.len()));
+        let nodes = fts_nodes_tx(tx, &filter, rusqlite::params_from_iter(chunk))?;
+        indexed += insert_fts_nodes_tx(tx, &nodes, repo_root)?;
     }
     set_fts_watermark_tx(tx, None)?;
     Ok(indexed)
@@ -366,77 +317,10 @@ pub(crate) fn structured_code_reference_text(
 
 pub(crate) fn rebuild_fts_index_tx(conn: &Connection, repo_root: Option<&Path>) -> Result<i64> {
     let tx = conn.unchecked_transaction()?;
-    tx.execute_batch(
-        r#"
-        DROP TABLE IF EXISTS nodes_fts;
-        CREATE VIRTUAL TABLE nodes_fts USING fts5(
-            name, qualified_name, file_path, signature, identifier_tokens, doc_text,
-            tokenize='porter unicode61'
-        );
-        "#,
-    )?;
-    let count = {
-        let mut stmt = tx.prepare(
-            "SELECT rowid AS node_rowid, kind, name, qualified_name, file_path, line_start, line_end, \
-             signature, extra FROM nodes ORDER BY file_path",
-        )?;
-        let mut count = 0_i64;
-        let mut sources = SourceCache::default();
-        let rows = stmt.query_map([], |row| {
-            Ok((
-                row.get::<_, i64>("node_rowid")?,
-                row.get::<_, String>("kind")?,
-                row.get::<_, String>("name")?,
-                row.get::<_, String>("qualified_name")?,
-                row.get::<_, String>("file_path")?,
-                row.get::<_, Option<i64>>("line_start")?,
-                row.get::<_, Option<i64>>("line_end")?,
-                row.get::<_, Option<String>>("signature")?,
-                row.get::<_, Option<String>>("extra")?,
-            ))
-        })?;
-        for row in rows {
-            let (
-                rowid,
-                kind,
-                name,
-                qualified_name,
-                file_path,
-                line_start,
-                line_end,
-                signature,
-                extra_raw,
-            ) = row?;
-            let extra = parse_json_column(extra_raw)?;
-            let (name, qualified_name, file_path, signature, identifier_tokens, doc_text) =
-                build_node_fts_values(
-                    &mut sources,
-                    repo_root,
-                    &kind,
-                    &name,
-                    &qualified_name,
-                    &file_path,
-                    line_start,
-                    line_end,
-                    signature.as_deref(),
-                    &extra,
-                );
-            tx.execute(
-                FTS_INSERT_SQL,
-                params![
-                    rowid,
-                    name,
-                    qualified_name,
-                    file_path,
-                    signature,
-                    identifier_tokens,
-                    doc_text
-                ],
-            )?;
-            count += 1;
-        }
-        count
-    };
+    tx.execute_batch("DROP TABLE IF EXISTS nodes_fts")?;
+    tx.execute_batch(FTS_CREATE_SQL)?;
+    let nodes = fts_nodes_tx(&tx, "", [])?;
+    let count = insert_fts_nodes_tx(&tx, &nodes, repo_root)?;
     set_fts_watermark_tx(&tx, Some(count))?;
     tx.commit()?;
     Ok(count)

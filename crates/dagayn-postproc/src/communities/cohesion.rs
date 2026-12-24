@@ -1,15 +1,15 @@
 use std::collections::{HashMap, HashSet};
 
-use dagayn_graph::GraphEdge;
+use dagayn_graph::EdgeLink;
 
 pub(crate) fn compute_cohesion_batch(
-    community_member_qns: &[HashSet<String>],
-    all_edges: &[GraphEdge],
+    community_member_qns: &[HashSet<&str>],
+    all_edges: &[EdgeLink],
 ) -> Vec<f64> {
     let mut qn_to_idx: HashMap<&str, usize> = HashMap::new();
     for (idx, members) in community_member_qns.iter().enumerate() {
         for qn in members {
-            qn_to_idx.insert(qn.as_str(), idx);
+            qn_to_idx.insert(qn, idx);
         }
     }
 

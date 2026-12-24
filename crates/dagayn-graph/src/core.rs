@@ -35,6 +35,7 @@ impl GraphStore {
         let store = Self {
             conn,
             bulk_load_indexes_suspended: false,
+            fts_rebuild_follows: false,
         };
         // An older dagayn must not touch a newer graph: the schema batch
         // would recreate tables a later migration dropped.
@@ -80,6 +81,7 @@ impl GraphStore {
         let store = Self {
             conn,
             bulk_load_indexes_suspended: false,
+            fts_rebuild_follows: false,
         };
         if store.schema_version()? != LATEST_VERSION {
             return Err(GraphError::Sqlite(rusqlite::Error::InvalidQuery));

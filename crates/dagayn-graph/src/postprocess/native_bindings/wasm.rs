@@ -167,7 +167,8 @@ pub(super) fn bind_wasm_imports(tx: &Transaction<'_>, bridges: &mut Vec<NewBridg
                     json_extract(extra, '$.ffi_import.abi'), \
                     json_extract(extra, '$.ffi_import.module'), \
                     json_extract(extra, '$.ffi_import.name') \
-             FROM nodes WHERE json_extract(extra, '$.ffi_import.abi') IN ('wasm', 'wasmimport')",
+             FROM nodes WHERE instr(extra, '\"ffi_import\"') \
+               AND json_extract(extra, '$.ffi_import.abi') IN ('wasm', 'wasmimport')",
         )?;
         let rows = stmt.query_map([], |row| {
             <(

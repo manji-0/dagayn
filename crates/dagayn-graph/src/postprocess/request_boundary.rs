@@ -85,7 +85,8 @@ impl GraphStore {
                 "extractor": REQUEST_BOUNDARY_EXTRACTOR,
                 "framework": call.framework,
             });
-            tx.execute(
+            execute_cached(
+                &tx,
                 "INSERT INTO edges
                     (kind, source_qualified, target_qualified, target_name, file_path, line,
                      extra, confidence, confidence_tier, updated_at)
@@ -114,6 +115,20 @@ impl GraphStore {
 /// Undo the previous run: its TESTED_BY edges, its calls, and its
 /// retargets.
 fn forget_previous_run(tx: &Transaction<'_>) -> Result<()> {
+    // Most graphs have no such edge, and the key search is much cheaper
+    // than reading every call's JSON three times.
+    let any: bool = tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM edges WHERE kind = 'CALLS' \
+             AND (instr(extra, ?1) OR instr(extra, ?2)))",
+        [
+            format!("\"{REQUEST_BOUNDARY_EXTRACTOR}\""),
+            format!("\"{ORIGINAL}\""),
+        ],
+        |row| row.get(0),
+    )?;
+    if !any {
+        return Ok(());
+    }
     tx.execute(
         "DELETE FROM edges WHERE kind = 'TESTED_BY' AND EXISTS ( \
              SELECT 1 FROM edges c WHERE c.kind = 'CALLS' \
@@ -164,7 +179,8 @@ fn forget_previous_run(tx: &Transaction<'_>) -> Result<()> {
             confidence = confidence.min(0.2);
             tier = "LOW";
         }
-        tx.execute(
+        execute_cached(
+            tx,
             "UPDATE edges SET target_qualified = ?, target_name = ?, confidence = ?, \
              confidence_tier = ?, extra = ? WHERE id = ?",
             params![
@@ -287,7 +303,8 @@ fn retarget_dispatches(tx: &Transaction<'_>, apps: &HashMap<String, String>) -> 
     }
     drop(stmt);
     for (id, file, extra) in &moves {
-        tx.execute(
+        execute_cached(
+            tx,
             "UPDATE edges SET target_qualified = ?, target_name = ?, extra = ?, \
              confidence = ?, confidence_tier = 'HIGH' WHERE id = ?",
             params![

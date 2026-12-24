@@ -238,7 +238,9 @@ impl GraphStore {
             return Ok(None);
         }
         let expanded = self.expand_neighbor_community_ids(&ids)?;
-        let id_vec: Vec<i64> = expanded.iter().copied().collect();
+        // Sorted: clustering depends on the order nodes and edges come in.
+        let mut id_vec: Vec<i64> = expanded.iter().copied().collect();
+        id_vec.sort_unstable();
         let region_count = self.count_nodes_in_community_ids(&id_vec)?;
         let total = self.count_non_file_nodes()?;
         if region_count == 0 || total == 0 || (region_count as f64) / (total as f64) > 0.5 {

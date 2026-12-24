@@ -244,7 +244,10 @@ pub fn run_post_processing_json(
         None
     } else {
         record_step(&mut result.warnings, "Load graph snapshot", || {
-            Ok((store.get_all_nodes_filtered(true)?, store.get_all_edges()?))
+            Ok((
+                store.get_all_nodes_filtered(true)?,
+                store.get_all_edge_links()?,
+            ))
         })
     };
 

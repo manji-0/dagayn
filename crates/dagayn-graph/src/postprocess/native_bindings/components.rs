@@ -16,7 +16,8 @@ pub(super) fn bind_components(tx: &Transaction<'_>, bridges: &mut Vec<NewBridge>
         let mut stmt = tx.prepare(
             "SELECT json_extract(extra, '$.ffi_export.interface'), \
                     json_extract(extra, '$.ffi_export.name'), qualified_name \
-             FROM nodes WHERE json_extract(extra, '$.ffi_export.abi') = ?",
+             FROM nodes WHERE instr(extra, '\"ffi_export\"') \
+               AND json_extract(extra, '$.ffi_export.abi') = ?",
         )?;
         let rows = stmt.query_map([abi], |row| {
             Ok((

@@ -5,7 +5,7 @@
 
 use crate::*;
 
-use super::{Graph, split_arguments, update_call};
+use super::{Graph, ResolveContext, split_arguments, update_call};
 
 /// The type of a Go function's first result, without its name:
 /// `io.ReadCloser` for `(rc io.ReadCloser, err error)`, which read whole
@@ -198,18 +198,25 @@ fn go_field_class<'g>(
 /// (`receiver_package`, `import/path.Name`) the package's of that import
 /// path in the repository.
 /// Returns how many changed.
-pub(super) fn resolve_go_declared_receivers(tx: &Transaction<'_>, graph: &Graph) -> Result<i64> {
+pub(super) fn resolve_go_declared_receivers(
+    tx: &Transaction<'_>,
+    context: &ResolveContext,
+) -> Result<i64> {
+    let graph = &context.graph;
     let calls = {
         let mut stmt = tx.prepare(
             "SELECT id, file_path, target_qualified, extra FROM edges \
-             WHERE kind = 'CALLS' AND file_path LIKE '%.go' \
+             WHERE id IN (SELECT value FROM json_each(?)) \
+               AND file_path LIKE '%.go' \
                AND (json_extract(extra, '$.receiver_field') IS NOT NULL \
                     OR json_extract(extra, '$.receiver_type') IS NOT NULL) \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0 \
                AND NOT EXISTS (SELECT 1 FROM nodes n \
                                WHERE n.qualified_name = edges.target_qualified)",
         )?;
-        let rows = stmt.query_map([], |row| <(i64, String, String, String)>::try_from(row))?;
+        let rows = stmt.query_map([&context.receivers.typed], |row| {
+            <(i64, String, String, String)>::try_from(row)
+        })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
     };
     let mut changed = 0_i64;

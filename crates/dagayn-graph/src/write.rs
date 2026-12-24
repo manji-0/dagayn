@@ -21,8 +21,9 @@ impl GraphStore {
 
     pub fn store_file_batch(&mut self, batch: &[FileBatchItem]) -> Result<()> {
         let bulk = self.bulk_load_indexes_suspended;
+        let fts = self.batch_fts();
         let tx = write_tx(&mut self.conn)?;
-        store_file_batch_tx(&tx, batch, !bulk, bulk)?;
+        store_file_batch_tx(&tx, batch, !bulk, fts)?;
         tx.commit()?;
         Ok(())
     }
@@ -30,8 +31,9 @@ impl GraphStore {
     pub fn store_file_batch_json(&mut self, batch_json: &str) -> Result<()> {
         let compact: Vec<RawCompactFileBatchItem> = serde_json::from_str(batch_json)?;
         let bulk = self.bulk_load_indexes_suspended;
+        let fts = self.batch_fts();
         let tx = write_tx(&mut self.conn)?;
-        store_raw_compact_file_batch_tx(&tx, &compact, !bulk, bulk)?;
+        store_raw_compact_file_batch_tx(&tx, &compact, !bulk, fts)?;
         tx.commit()?;
         Ok(())
     }
@@ -47,6 +49,25 @@ impl GraphStore {
         Ok(())
     }
 
+    /// [`Self::begin_bulk_load`] for a caller that runs
+    /// [`Self::rebuild_fts_index`] afterwards: the batches index no text, so
+    /// the search index is stale until then.
+    pub fn begin_bulk_load_before_fts_rebuild(&mut self) -> Result<()> {
+        self.begin_bulk_load()?;
+        self.fts_rebuild_follows = true;
+        Ok(())
+    }
+
+    fn batch_fts(&self) -> BatchFts {
+        if self.fts_rebuild_follows {
+            BatchFts::Skip
+        } else if self.bulk_load_indexes_suspended {
+            BatchFts::RowsOnly
+        } else {
+            BatchFts::RowsAndWatermark
+        }
+    }
+
     pub fn finish_bulk_load(&mut self) -> Result<()> {
         if !self.bulk_load_indexes_suspended {
             return Ok(());
@@ -56,6 +77,7 @@ impl GraphStore {
         crate::fts_sync::set_fts_watermark_tx(&tx, None)?;
         tx.commit()?;
         self.bulk_load_indexes_suspended = false;
+        self.fts_rebuild_follows = false;
         Ok(())
     }
 

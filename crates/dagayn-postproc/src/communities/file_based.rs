@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use dagayn_graph::{GraphEdge, GraphNode};
+use dagayn_graph::{EdgeLink, GraphNode};
 
 use super::DetectedCommunity;
 use super::cohesion::{compute_cohesion_batch, round_cohesion};
@@ -8,7 +8,7 @@ use super::naming::{dominant_language, generate_community_name};
 
 pub(crate) fn detect_file_based(
     nodes: &[GraphNode],
-    edges: &[GraphEdge],
+    edges: &[EdgeLink],
     min_size: usize,
 ) -> Vec<DetectedCommunity> {
     let mut all_dir_parts: Vec<Vec<String>> = Vec::new();
@@ -41,8 +41,8 @@ pub(crate) fn detect_file_based(
         }
     }
 
-    let group_at_depth = |depth: usize| -> HashMap<String, Vec<GraphNode>> {
-        let mut groups: HashMap<String, Vec<GraphNode>> = HashMap::new();
+    let group_at_depth = |depth: usize| -> HashMap<String, Vec<&GraphNode>> {
+        let mut groups: HashMap<String, Vec<&GraphNode>> = HashMap::new();
         for (node, dir_parts) in nodes.iter().zip(&all_dir_parts) {
             let remainder = if dir_parts.len() > prefix_len {
                 &dir_parts[prefix_len..]
@@ -64,7 +64,7 @@ pub(crate) fn detect_file_based(
                     .and_then(|name| name.rsplit_once('.').map(|(stem, _)| stem.to_string()))
                     .unwrap_or_else(|| "root".to_string())
             };
-            groups.entry(key).or_default().push(node.clone());
+            groups.entry(key).or_default().push(node);
         }
         groups
     };
@@ -87,14 +87,14 @@ pub(crate) fn detect_file_based(
         }
     }
 
-    let mut pending: Vec<(String, Vec<GraphNode>, HashSet<String>)> = Vec::new();
+    let mut pending: Vec<(String, Vec<&GraphNode>, HashSet<&str>)> = Vec::new();
     for (dir_path, members) in best_groups {
         if members.len() < min_size {
             continue;
         }
         let member_qns = members
             .iter()
-            .map(|node| node.qualified_name.clone())
+            .map(|node| node.qualified_name.as_str())
             .collect::<HashSet<_>>();
         pending.push((dir_path, members, member_qns));
     }
@@ -119,7 +119,7 @@ pub(crate) fn detect_file_based(
                 cohesion: round_cohesion(cohesion),
                 dominant_language,
                 description: format!("Directory-based community: {dir_path}"),
-                members: member_qns.into_iter().collect(),
+                members: member_qns.into_iter().map(str::to_string).collect(),
             }
         })
         .collect()
