@@ -4,6 +4,25 @@ All notable changes to `dagayn` are documented here.
 
 ## Unreleased
 
+### Changed
+
+- Grammar pins move to upstream's latest: tree-sitter-c-sharp 0.25.1
+  (5d0a9d9), tree-sitter-php 0.26.0 (5c10d02), tree-sitter-kotlin d6af96d,
+  tree-sitter-scala f1a92e8, tree-sitter-dart 0038280, tree-sitter-c
+  d15369a, tree-sitter-cpp 70095df, tree-sitter-elixir 8361af6,
+  tree-sitter-gdscript 872e2e9, and tree-sitter-perl 5298c16 (from its
+  `release` branch, 20ba118, which carries the generated sources). Their
+  extractor versions move, so the next update re-parses those languages.
+- C# no longer carries a local grammar patch: tree-sitter-c-sharp 0.25.1
+  parses `#if` around a binary operand and around initializer elements on
+  its own.
+
+### Fixed
+
+- C++: `using namespace std;` still marks bare calls (`sort(...)`) as
+  likely standard library calls under tree-sitter-cpp 70095df, which names
+  the namespace a `namespace_identifier`.
+
 ## 12.0.0 — 2026-12-25
 
 ### Changed

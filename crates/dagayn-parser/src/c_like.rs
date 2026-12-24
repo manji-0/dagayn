@@ -1405,7 +1405,9 @@ impl CStdlibScope {
             }
             "using_declaration" => {
                 if direct_child(node, &["namespace"]).is_some() {
-                    if direct_child_text(node, source, &["identifier"]).as_deref() == Some("std") {
+                    if direct_child_text(node, source, &["namespace_identifier"]).as_deref()
+                        == Some("std")
+                    {
                         self.using_namespace_std = true;
                     }
                 } else if let Some(path) = direct_child(node, &["qualified_identifier"])

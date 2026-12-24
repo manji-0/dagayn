@@ -236,7 +236,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="csharp",
         owner="tree-sitter",
         repo="tree-sitter-c-sharp",
-        commit="8c0abe0b84a3681d3e6852ce2e2a1eecb4f731c5",
+        commit="5d0a9d993d8b6d0c531979d3d27158c17a033679",
         required_paths=(
             "src/parser.c",
             "src/scanner.c",
@@ -251,7 +251,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="php",
         owner="tree-sitter",
         repo="tree-sitter-php",
-        commit="92b5271b60bec77fb65b5e5bc41561e8dac81299",
+        commit="5c10d02ee7baab9c3dc3b269707bf8376b332b12",
         required_paths=(
             "php/src/parser.c",
             "php/src/scanner.c",
@@ -268,7 +268,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="kotlin",
         owner="fwcd",
         repo="tree-sitter-kotlin",
-        commit="1852ea17b7f60fb3f9d84e0b1555d56b46b39fb1",
+        commit="d6af96d2e23ef0a8ff5ab512864378cf08fba311",
         required_paths=(
             "src/parser.c",
             "src/scanner.c",
@@ -283,7 +283,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="scala",
         owner="tree-sitter",
         repo="tree-sitter-scala",
-        commit="db390f312a54b04b13790e1767bfac32665c17ac",
+        commit="f1a92e8da826ef8125bc20bd89cecd284d467195",
         required_paths=(
             "src/parser.c",
             "src/scanner.c",
@@ -297,7 +297,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="dart",
         owner="UserNobody14",
         repo="tree-sitter-dart",
-        commit="be07cf7118d3dba06236a3f19541685a68209934",
+        commit="0038280b774b65c1b89ba7fec50624d8baed9fe1",
         required_paths=(
             "src/parser.c",
             "src/scanner.c",
@@ -325,7 +325,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="c",
         owner="tree-sitter",
         repo="tree-sitter-c",
-        commit="b780e47fc780ddc8da13afa35a3f4ed5c157823d",
+        commit="d15369af3cb6031badc69eb02c809f5894bd6234",
         required_paths=(
             "src/parser.c",
             "src/tree_sitter/alloc.h",
@@ -338,7 +338,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="cpp",
         owner="tree-sitter",
         repo="tree-sitter-cpp",
-        commit="c009222808634c1014f82438d4883753516a2c24",
+        commit="70095df84e82f9d022ed884aaf6d002dca0cc11d",
         required_paths=(
             "src/parser.c",
             "src/scanner.c",
@@ -365,7 +365,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="elixir",
         owner="elixir-lang",
         repo="tree-sitter-elixir",
-        commit="4b0c7118760af58a2e7081bbc8396e136f820b37",
+        commit="8361af680e6a25bd0cf2467f9134e452592fe841",
         required_paths=(
             "src/parser.c",
             "src/scanner.c",
@@ -379,7 +379,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="gdscript",
         owner="PrestonKnopp",
         repo="tree-sitter-gdscript",
-        commit="8ecb27ed77c09edd7cca123bbecebd44930b765c",
+        commit="872e2e96905892c954da4101c74b884d0155f4d8",
         required_paths=(
             "src/parser.c",
             "src/scanner.c",
@@ -421,7 +421,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
         language="perl",
         owner="tree-sitter-perl",
         repo="tree-sitter-perl",
-        commit="04477eeb0f165f29fbc8f398bb1c1689f870f67a",
+        commit="20ba11842e73d4187f606aa832372a3bc125fbab",
         required_paths=(
             "src/parser.c",
             "src/scanner.c",
@@ -433,6 +433,7 @@ GRAMMAR_SPECS: dict[str, GrammarSpec] = {
             "src/tsp_intuit_more.h",
             "src/tsp_intuit_readline.h",
             "src/tsp_keywords.h",
+            "src/tsp_quote_closer.h",
             "src/tsp_unicode.h",
         ),
     ),

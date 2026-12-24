@@ -367,8 +367,10 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // call it came from) and functions their declared `return_type`.
         // 7: tree-sitter-c b780e47 and tree-sitter-cpp c009222, on the tree-sitter
         // 0.27 runtime.
+        // 8: tree-sitter-c d15369a and tree-sitter-cpp 70095df; `using namespace std;`
+        // names a `namespace_identifier`.
         extractor: "c_like",
-        version: 7,
+        version: 8,
         languages: &["c", "cpp", "objc"],
     },
     ExtractorVersion {
@@ -395,8 +397,9 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // class of another file, `receiver_unknown`, and `receiver_from` for the
         // call it came from) and functions their declared `return_type`.
         // 5: tree-sitter-kotlin 1852ea1.
+        // 6: tree-sitter-kotlin d6af96d.
         extractor: "kotlin",
-        version: 5,
+        version: 6,
         languages: &["kotlin"],
     },
     ExtractorVersion {
@@ -417,8 +420,11 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // initializer elements.
         // 8: a `dagayn: tests` directive creates an edge
         // (docs/plans/TEST-REACH-TARGET.md).
+        // 9: tree-sitter-c-sharp 0.25.1 (5d0a9d9), which parses `#if` around a
+        // binary operand and around initializer elements without the local patch
+        // of version 7.
         extractor: "csharp",
-        version: 8,
+        version: 9,
         languages: &["csharp"],
     },
     ExtractorVersion {
@@ -462,8 +468,9 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // class of another file, `receiver_unknown`, and `receiver_from` for the
         // call it came from) and functions their declared `return_type`.
         // 5: tree-sitter-dart be07cf7.
+        // 6: tree-sitter-dart 0038280.
         extractor: "dart",
-        version: 5,
+        version: 6,
         languages: &["dart"],
     },
     ExtractorVersion {
@@ -489,8 +496,9 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // class of another file, `receiver_unknown`, and `receiver_from` for the
         // call it came from) and functions their declared `return_type`.
         // 4: tree-sitter-perl 2.x (04477ee).
+        // 5: tree-sitter-perl 5298c16 (release branch 20ba118).
         extractor: "perl",
-        version: 4,
+        version: 5,
         languages: &["perl"],
     },
     ExtractorVersion {
@@ -499,8 +507,9 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // 2: calls and imports into the standard library target the module
         // (`Enum`, `IO`, `:lists`, `Kernel`).
         // 3: tree-sitter-elixir 4b0c711.
+        // 4: tree-sitter-elixir 8361af6.
         extractor: "elixir",
-        version: 3,
+        version: 4,
         languages: &["elixir"],
     },
     ExtractorVersion {
@@ -511,8 +520,9 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // class of another file, `receiver_unknown`, and `receiver_from` for the
         // call it came from) and functions their declared `return_type`.
         // 4: tree-sitter-scala db390f3.
+        // 5: tree-sitter-scala f1a92e8.
         extractor: "scala",
-        version: 4,
+        version: 5,
         languages: &["scala"],
     },
     ExtractorVersion {
@@ -577,8 +587,9 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // class of another file, `receiver_unknown`, and `receiver_from` for the
         // call it came from) and functions their declared `return_type`.
         // 3: tree-sitter-gdscript 8ecb27e.
+        // 4: tree-sitter-gdscript 872e2e9.
         extractor: "gdscript",
-        version: 3,
+        version: 4,
         languages: &["gdscript"],
     },
     ExtractorVersion {
@@ -587,8 +598,9 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // class of another file, `receiver_unknown`, and `receiver_from` for the
         // call it came from) and functions their declared `return_type`.
         // 3: tree-sitter-php 92b5271.
+        // 4: tree-sitter-php 0.26.0 (5c10d02).
         extractor: "php",
-        version: 3,
+        version: 4,
         languages: &["php"],
     },
 ];
