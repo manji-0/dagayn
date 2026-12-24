@@ -4,7 +4,7 @@
   },
   "communities": [
     "src-default",
-    "src-label",
+    "src-shape",
     "src-constructor"
   ],
   "confidence": "high",

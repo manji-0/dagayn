@@ -114,7 +114,7 @@ fn extract_keywords(members: &[&GraphNode]) -> Vec<String> {
 }
 
 fn split_name(name: &str) -> Vec<String> {
-    let camel = CAMEL_CASE.replace_all(name, "$1_$2");
+    let camel = CAMEL_CASE.replace_all(name, "${1}_${2}");
     WORD_SEPARATORS
         .split(&camel)
         .filter(|part| !part.is_empty())
@@ -129,4 +129,18 @@ fn to_slug(value: &str) -> String {
         .chars()
         .take(30)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split_name;
+
+    #[test]
+    fn a_camel_case_name_splits_into_whole_words() {
+        assert_eq!(split_name("getUserName"), ["get", "User", "Name"]);
+        assert_eq!(
+            split_name("parse_file.nowTwice"),
+            ["parse", "file", "now", "Twice"]
+        );
+    }
 }

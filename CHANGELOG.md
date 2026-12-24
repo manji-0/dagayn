@@ -48,6 +48,9 @@ All notable changes to `dagayn` are documented here.
 
 ### Fixed
 
+- Community names keep every letter of a camelCase name. `getUser` was
+  split as `geUser`, so names were built from words like `geuser`. The next
+  full build renames the affected communities.
 - An update gives the same communities each time. The edges of the region
   it clusters again came in hash order, so the same edit could split them
   differently, and edges between communities were dropped when the region
