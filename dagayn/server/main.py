@@ -375,7 +375,8 @@ async def build_or_update_graph_tool(
     )
 
 
-@mcp.tool()
+# Its reply is text (``TextReplies``), which an output schema would forbid.
+@mcp.tool(output_schema=None)
 async def ensure_graph_tool(
     repo_root: Optional[str] = None,
     force: bool = False,
@@ -688,7 +689,8 @@ def architecture_analysis_tool(
     return summary_at_verbose_only(payload, detail_level)
 
 
-@mcp.tool()
+# Its reply is text (``TextReplies``), which an output schema would forbid.
+@mcp.tool(output_schema=None)
 async def review_tool(
     mode: Literal["changes", "affected_flows"] = "changes",
     base: Optional[str] = None,
@@ -718,6 +720,9 @@ async def review_tool(
             pass ``git merge-base main HEAD``.
         changed_files: Explicit file list instead of the git diff.
         include_source: (changes) Attach each changed function's source.
+        detail_level: "standard" (default) names every finding and place;
+            "minimal" is cut shorter. "verbose" is the raw analysis as JSON,
+            for debugging dagayn: it adds no finding.
     """
     payload = await asyncio.to_thread(
         _tool("review_dispatcher:review_func"),

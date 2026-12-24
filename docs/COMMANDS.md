@@ -638,7 +638,9 @@ the source line that backs it. `minimal` has `standard`'s rows and drops the
 source lines when the text passes 8K characters. The fields described here are
 those of the JSON, which `detail_level="verbose"` (or `"full"`), errors,
 `not_found`, and `dagayn tool` return
-([format](LLM-OPTIMIZED-REFERENCE.md)).
+([format](LLM-OPTIMIZED-REFERENCE.md)). `review_tool` and `ensure_graph_tool`
+answer in text the same way; `ensure_graph_tool` has no detail level, so its
+JSON comes only from `dagayn tool`.
 
 `query_graph_tool` has three detail levels. `standard` (default) returns one
 row per related node; for `callers_of`, `callees_of`, `inheritors_of`, and
