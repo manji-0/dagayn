@@ -114,10 +114,11 @@ Current patches:
   unit structs), and #281 (`pub type` in extern blocks). #256 (`safe fn` in
   extern blocks) is left out: it makes `safe` a keyword, which breaks
   `let safe = ...` and `safe!` macros.
-- C#: a binary operand inside `#if`, operator included, and initializer
-  elements inside `#if` (local; tree-sitter-c-sharp#430 stopped reading
-  `&&` as two unary `&`, which had parsed the first by accident). `case`
-  labels inside `#if` still parse as errors, as they did before.
+
+C# had a local patch for `#if` around a binary operand and around
+initializer elements; tree-sitter-c-sharp 0.25.1 (5d0a9d9) parses both,
+with each directive as its own `preproc_if` / `preproc_endif` node, so the
+patch was dropped.
 
 A source directory prepared by `dagayn.vendor_grammars` records the pin and
 patch digest in `.dagayn-source`. The grammar build script uses
