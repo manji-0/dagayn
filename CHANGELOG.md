@@ -23,6 +23,10 @@ All notable changes to `dagayn` are documented here.
   shorter in this form. `review_tool(detail_level="verbose")` and
   `dagayn tool` still return the JSON; `ensure_graph_tool` has no JSON over
   MCP any more, except for an error.
+- Local embedding sends eight texts per request instead of one, about 1.7
+  times as fast with a current llama.cpp. Pass
+  `--local-embedding-batch-size 1` for the old behavior
+  ([measurement](docs/LOCAL-EMBEDDINGS.md#build-and-update)).
 
 ### Fixed
 

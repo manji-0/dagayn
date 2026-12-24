@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from ...local_embeddings import DEFAULT_LOCAL_EMBEDDING_BIN
+from ...local_embeddings import DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE, DEFAULT_LOCAL_EMBEDDING_BIN
 
 type CommandRegistry = dict[str, argparse.ArgumentParser]
 
@@ -104,8 +104,8 @@ def _add_local_embedding_tuning(cmd: argparse.ArgumentParser, *, include_mode_al
     cmd.add_argument(
         "--local-embedding-batch-size",
         type=int,
-        default=1,
-        help="Texts per local embedding request (default: 1)",
+        default=DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE,
+        help=f"Texts per local embedding request (default: {DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE})",
     )
 
 

@@ -11,6 +11,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from dagayn.local_embeddings import DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE
+
 from ..contracts.state_types import BuildResult, build_result_payload
 from ..incremental_build import full_build
 from ..incremental_update_pipeline import incremental_update
@@ -512,7 +514,7 @@ def build_or_update_graph(
     keep_local_embedding_server: bool = False,
     local_embedding_timeout: int = 300,
     local_embedding_request_timeout: int = 60,
-    local_embedding_batch_size: int = 1,
+    local_embedding_batch_size: int = DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE,
     extra_files: list[str] | None = None,
     embed_pass_seconds: float | None = None,
     embed_files: list[str] | None = None,
@@ -773,7 +775,7 @@ def run_embedding_pass(
     keep_local_embedding_server: bool = False,
     local_embedding_timeout: int = 300,
     local_embedding_request_timeout: int = 60,
-    local_embedding_batch_size: int = 1,
+    local_embedding_batch_size: int = DEFAULT_LOCAL_EMBEDDING_BATCH_SIZE,
     embed_pass_seconds: float | None = None,
     embed_files: list[str] | None = None,
 ) -> BuildPayload:

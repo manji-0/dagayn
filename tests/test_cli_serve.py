@@ -76,7 +76,7 @@ def test_serve_local_embedding_sets_search_default_to_openai(monkeypatch):
     assert calls[0]["keep_local_embedding_server"] is False
     assert calls[0]["local_embedding_timeout"] == 300
     assert calls[0]["local_embedding_request_timeout"] == 60
-    assert calls[0]["local_embedding_batch_size"] == 1
+    assert calls[0]["local_embedding_batch_size"] == 8
     assert calls[0]["repo_root"] is None
     assert os.environ["CRG_OPENAI_MODEL"] == "qwen3-embedding-0.6b-gguf-q8_0"
     assert os.environ["DAGAYN_EMBEDDING_TEXT_MODE"] == "material"

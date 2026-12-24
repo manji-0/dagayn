@@ -138,7 +138,7 @@ Use `--local-embedding none` to keep the default graph-only behavior. The
 server startup timeout and each embedding request timeout are separate knobs:
 `--local-embedding-timeout` controls readiness, while
 `--local-embedding-request-timeout` controls a single `/v1/embeddings` call.
-Managed sidecar requests use `--local-embedding-batch-size 1` by default,
+Managed sidecar requests use `--local-embedding-batch-size 8` by default,
 regardless of any ambient `CRG_OPENAI_BATCH_SIZE`. `--local-embedding-bin auto`
 selects `llama-server`. Default sidecar ports are 18080 for BGE-M3 and 18081
 for Qwen (`low` / `--mode llama-qwen3`); a server whose `/v1/models` catalog

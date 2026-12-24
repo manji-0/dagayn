@@ -137,7 +137,7 @@
       "description": "Seconds to wait for each embedding\nHTTP request after the embedding server is ready."
      },
      "local_embedding_batch_size": {
-      "default": 1,
+      "default": 8,
       "type": "integer",
       "description": "Texts to send in each local embedding\nHTTP request."
      }
