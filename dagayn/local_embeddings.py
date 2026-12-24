@@ -24,6 +24,7 @@ from typing import IO, Literal
 from urllib.parse import urlparse
 
 from .contracts.state_types import LocalEmbeddingProbeStatus
+from .embeddings_providers import NON_NUMERIC_VECTOR, is_numeric_vector
 
 LocalEmbeddingLevel = Literal["bge-m3", "low"]
 LocalEmbeddingRuntime = Literal["llama"]
@@ -392,6 +393,8 @@ def _probe_embedding_server(
                     f"embedding dimension {len(embedding)} did not match expected "
                     f"dimension {expected_dimension}",
                 )
+            if not is_numeric_vector(embedding):
+                return _ProbeResult("incompatible", NON_NUMERIC_VECTOR)
             return _ProbeResult("ready")
     return _ProbeResult("incompatible", "response did not contain an embedding vector")
 

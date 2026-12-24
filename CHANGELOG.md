@@ -16,6 +16,17 @@ All notable changes to `dagayn` are documented here.
   `structuredContent`, and the two tools no longer advertise an output
   schema. `detail_level="verbose"` and `dagayn tool` still return the JSON.
 
+### Fixed
+
+- Moving a file to another path of the same module (`util.rs` to
+  `util/mod.rs`, `lib.py` to `lib/__init__.py`, `util.ts` to
+  `util/index.ts`) no longer leaves its importers pointing at the old path
+  after `dagayn update`. `review_tool` reported those imports as dangling.
+- An embedding server that answers with `null` or `NaN` in place of numbers,
+  as a long-running llama-server can, is reported as such, with what to do.
+  Search said only `must be real number, not NoneType`, and `dagayn` took the
+  server for a working one.
+
 ## 11.3.0 — 2026-12-24
 
 ### Added

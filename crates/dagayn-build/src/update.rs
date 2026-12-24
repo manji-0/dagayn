@@ -205,9 +205,14 @@ fn run_pipeline(
     };
 
     // Plan: what to parse, and how.
-    if !extractor_files.is_empty() {
-        all_files.extend(extractor_files.iter().cloned());
-        let full: Vec<String> = extractor_files
+    let relinked = importers_of_moved_modules(store, &plan.removed, &content_changed)?;
+    let reparse: BTreeSet<String> = extractor_files
+        .into_iter()
+        .chain(relinked.into_iter().filter(|path| indexable.contains(path)))
+        .collect();
+    if !reparse.is_empty() {
+        all_files.extend(reparse.iter().cloned());
+        let full: Vec<String> = reparse
             .into_iter()
             .filter(|path| !content_changed.contains(path))
             .collect();
@@ -433,6 +438,40 @@ fn extractor_reparse_scope(
         .map(|entry| entry.extractor.to_string())
         .collect();
     Ok((names, files))
+}
+
+/// Files that depend on a removed file whose module another changed file now
+/// provides (`util.rs` moved to `util/mod.rs`). Their text did not change,
+/// yet the same import now names the new file.
+fn importers_of_moved_modules(
+    store: &GraphStore,
+    removed: &[String],
+    changed: &BTreeSet<String>,
+) -> Result<Vec<String>, GraphError> {
+    if removed.is_empty() {
+        return Ok(Vec::new());
+    }
+    let provided: HashSet<(&str, &str)> =
+        changed.iter().filter_map(|path| module_of(path)).collect();
+    let moved: Vec<String> = removed
+        .iter()
+        .filter(|path| module_of(path).is_some_and(|module| provided.contains(&module)))
+        .cloned()
+        .collect();
+    store.get_direct_dependents(&moved)
+}
+
+/// The module `path` provides, as the path an import spells, and the family
+/// of languages that import it; `None` where imports name the file itself.
+fn module_of(path: &str) -> Option<(&str, &str)> {
+    let (stem, extension) = path.rsplit_once('.')?;
+    let (family, index) = match extension {
+        "rs" => ("rust", "/mod"),
+        "py" => ("python", "/__init__"),
+        "ts" | "tsx" | "js" | "jsx" | "mts" | "cts" | "mjs" | "cjs" => ("js", "/index"),
+        _ => return None,
+    };
+    Some((stem.strip_suffix(index).unwrap_or(stem), family))
 }
 
 /// Files that import from or otherwise depend on `roots`, nearest first,
