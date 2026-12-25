@@ -84,8 +84,7 @@ fn rename(reply: &Value, mut sources: Option<&mut Sources>, out: &mut Vec<String
         return;
     }
     out.push(format!(
-        "{} other line(s) have the name and are not in the edits (a name inside a multi-line \
-         import, a namesake, a string, a comment, docs); check each:",
+        "{} other line(s) have the name and are not in the edits (a namesake, a string, a comment, docs); check each:",
         elsewhere.len() as u64 + omitted
     ));
     by_file(elsewhere, name, sources, out);

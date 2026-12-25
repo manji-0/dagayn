@@ -15,8 +15,7 @@ All notable changes to `dagayn` are documented here.
   `architecture_analysis_tool`; `flow_tool` and `refactor_tool` have theirs
   only in `dagayn tool` ([measurement](eval/reply_levels/RESULTS.md)).
 - A rename preview lists the other lines that have the old name
-  (`name_elsewhere`), such as a name inside a multi-line `import (...)`,
-  which the edits leave out.
+  (`name_elsewhere`), which the edits leave out.
 - `refactor_tool(mode="dead_code")` accounts for every function and class in
   scope: it also lists the ones it leaves out though nothing names them
   (`unnamed`), such as properties, validators, and event handlers.
@@ -45,6 +44,15 @@ All notable changes to `dagayn` are documented here.
 
 ### Fixed
 
+- `refactor_tool(mode="rename")` edits a name on its own line of a bracketed
+  import (`from x import (` ..., `import {` ... `} from`), and an
+  import from a file that only passes the name on. It left both as they were,
+  so applying the rename broke the import.
+- Applying a rename keeps the name of a module called like the symbol:
+  `from shared import shared` and `shared.shared()` became
+  `from renamed import renamed` and `renamed.renamed()`.
+- A rename no longer lists a call through an alias, whose line does not have
+  the name.
 - C++: `using namespace std;` still marks bare calls (`sort(...)`) as
   likely standard library calls under tree-sitter-cpp 70095df, which names
   the namespace a `namespace_identifier`.
