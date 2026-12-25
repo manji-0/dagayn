@@ -164,12 +164,16 @@ fn budget(name: &str, arguments: &Value) -> Option<usize> {
 }
 
 /// The arguments to answer a rendered call with. A `minimal` query is
-/// answered at `standard`, and a rename with every edit: as text they fit
-/// where the JSON cut them.
+/// answered at `standard`, as are the scopes of `stability`, and a rename
+/// with every edit: as text they fit where the JSON cut them.
 pub fn mcp_arguments(name: &str, arguments: &Value) -> Value {
     let mut arguments = arguments.clone();
-    if name == "query_graph_tool"
-        && budget(name, &arguments) == Some(MINIMAL_CHARS)
+    // The tool's own default level is `minimal`, so no level counts as one.
+    let stability = name == "architecture_analysis_tool"
+        && arguments["mode"] == json!("stability")
+        && budget(name, &arguments).is_some();
+    let query = name == "query_graph_tool" && budget(name, &arguments) == Some(MINIMAL_CHARS);
+    if (stability || query)
         && let Some(map) = arguments.as_object_mut()
     {
         map.insert("detail_level".into(), json!("standard"));

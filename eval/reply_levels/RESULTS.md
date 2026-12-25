@@ -163,3 +163,46 @@ The first run with every tool is void: parallel runs overwrote each other's
 each run to make its own directory. The unused-functions question of the
 earlier comparisons with every tool had the same collision; leaving it out
 changes none of their conclusions.
+
+## Structure and tests (2026-12-25)
+
+Seven more questions (`tasks_structure_and_tests.json`), answer keys from
+Python's `ast`: tests that reach a function, functions no test reaches, file
+import cycles, dependencies against the Stable Dependencies Principle (SDP),
+and distances from the main sequence (SAP), on dagayn 4.15.0; SDP on Scrapy
+2.12.0, tests on Click 8.1.8, and unused functions on Rich 14.0.0, which no
+reply was designed on. Every answer was exact.
+
+With the replies as they were, 3 runs each:
+
+| Question | dagayn and `Read` | Every tool |
+|---|---|---|
+| tests that reach a function (dagayn) | $0.256 | $0.245 |
+| tests that reach a function (Click) | $0.171 | $0.156 |
+| functions of a file no test reaches | $0.314 | $0.222 |
+| file import cycles | $0.220 | $0.197 |
+| SDP violations between directories | $1.018 | $0.196 |
+
+Only SDP stood out. The agents were not checking an answer, they were
+building one from 56 to 78 calls: no reply gave instability per directory.
+The questions on tests were answered with `callers_of`, not `tests_for`, so
+they say nothing about that pattern's reply.
+
+`mode="stability"` lists the numbers and every dependency. Rule written
+beforehand: adopt if, with dagayn and `Read`, exact answers hold and the cost
+drops on all three questions, and with every tool the cost does not rise.
+
+| Question | dagayn and `Read`, 3 runs per arm | Every tool, 4 runs per arm |
+|---|---|---|
+| SDP violations (dagayn) | $1.269 to $0.219 | $0.211 to $0.153 |
+| SAP distances (dagayn) | $1.875 to $0.364 | $0.213 to $0.182 |
+| SDP violations (Scrapy) | $1.376 to $0.440 | $0.249 to $0.164 |
+
+p is 0.094 for each question at 3 runs and 0.030 at 4, about the least these
+counts can give. All 21 runs used the mode. A first run of the new arm did not
+advertise the mode, so none of its 21 runs used it; it was thrown away and
+repeated right after, so the arms ran one after the other, not mixed.
+
+The full accounting of `dead_code` held on Rich: $0.762 to $0.151 with dagayn
+and `Read` (5 runs per arm), and no difference with every tool ($0.194 and
+$0.192, 3 runs per arm).

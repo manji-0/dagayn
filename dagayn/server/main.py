@@ -648,7 +648,7 @@ def get_docs_section_tool(
 
 @mcp.tool(output_schema=None)
 def architecture_analysis_tool(
-    mode: Literal["overview", "import_cycles"] = "overview",
+    mode: Literal["overview", "import_cycles", "stability"] = "overview",
     detail_level: Literal["minimal", "standard", "verbose"] = "minimal",
     scope_kind: Literal["file", "package", "directory"] = "package",
     unit_filter: Optional[list[str]] = None,
@@ -671,12 +671,17 @@ def architecture_analysis_tool(
     (``standard`` adds one import per hop); ``results_complete`` says
     whether the list is whole.
 
+    stability: Ca, Ce, and instability of every ``scope_kind`` scope, its
+    abstractness and distance from the main sequence (SAP), and every
+    dependency between scopes, those against the Stable Dependencies
+    Principle (SDP) marked.
+
     Args:
-        scope_kind: (import_cycles) "package" (declared units; default),
-            "directory", or "file".
-        unit_filter: (import_cycles) Scope-key prefixes to keep.
+        scope_kind: (import_cycles, stability) "package" (declared units;
+            default), "directory", or "file".
+        unit_filter: (import_cycles, stability) Scope-key prefixes to keep.
         artifact_scope: "code" (default), "docs" (Markdown), or "all".
-        import_kind: (import_cycles) Count only these import edges, as
+        import_kind: (import_cycles, stability) Count only these import edges, as
             query_graph's: "statement" leaves out lazy exports and Markdown.
     """
     payload = _tool("architecture_analysis:architecture_analysis_func")(

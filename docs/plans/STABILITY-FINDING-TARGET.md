@@ -64,6 +64,24 @@ manifests enforce.
   `architecture_analysis_tool(mode="overview")` (every one).
 - SAP stays evidence on that finding.
 
+## Decisions (2026-12-26)
+
+<!-- derived-from ../../eval/reply_levels/RESULTS.md#structure-and-tests-2026-12-25 -->
+
+- `architecture_analysis_tool(mode="stability")` lists instability,
+  abstractness, and distance of every scope, and every dependency. The four
+  metric modes were removed because the finding names what to act on. That
+  still holds, but it left questions about the numbers without an answer:
+  the finding covers declared units and gaps above 0.1, and agents asked about
+  directories built the table from dozens of calls. With the mode the same
+  answers cost 0.17x to 0.32x with only dagayn and `Read`, and 0.66x to 0.85x
+  with every tool.
+- One mode, not four, and no finding: it says which dependencies rise and
+  leaves what that means to the reader. `overview` and `review_tool` are
+  unchanged.
+- It counts the imports `import_cycles` counts, so the two agree; the
+  finding's `strict_static` edges also have inheritance and `DEPENDS_ON`.
+
 ## Evaluation
 
 Cases in the existing harnesses, gated by the same floors (0.8):

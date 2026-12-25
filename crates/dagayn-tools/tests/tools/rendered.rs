@@ -3,7 +3,7 @@
 use dagayn_tools::{Context, Reply, call, mcp_reply};
 use serde_json::{Value, json};
 
-use crate::common::Repo;
+use crate::common::{Repo, answer};
 
 fn read(repo: &Repo, name: &str, arguments: Value) -> String {
     let context = Context {
@@ -494,6 +494,100 @@ fn an_import_cycle_is_a_path_with_the_import_of_each_hop() {
         standard.contains("  left.py:1 imports right.py: import right"),
         "{standard}"
     );
+}
+
+/// core <- api, cli; api <-> util; so api -> util rises and is marked, and a
+/// test's import counts for nothing.
+#[test]
+fn stability_lists_every_scope_and_marks_what_rises() {
+    // dagayn: tests crates/dagayn-tools/src/stability_map.rs::stability
+    // dagayn: tests crates/dagayn-tools/src/render/architecture.rs::stability
+    // dagayn: tests crates/dagayn-tools/src/cycles.rs::import_hops
+    let repo = Repo::new("rendered-stability", false);
+    repo.write(
+        "core/base.py",
+        "from abc import ABC\n\n\nclass Port(ABC):\n    pass\n\n\nclass Impl:\n    pass\n",
+    );
+    repo.write(
+        "core/late.py",
+        "def load():\n    from util.text import trim\n\n    return trim\n",
+    );
+    repo.write(
+        "util/text.py",
+        "from api.web import serve\n\n\ndef trim():\n    return serve\n",
+    );
+    repo.write(
+        "api/web.py",
+        "from core.base import Port\n\n\ndef serve():\n    return Port\n",
+    );
+    repo.write(
+        "cli/main.py",
+        "from core.base import Impl\n\n\ndef main():\n    return Impl\n",
+    );
+    repo.write(
+        "tests/test_web.py",
+        "from api.web import serve\n\n\ndef test_it():\n    serve()\n",
+    );
+    repo.build();
+    let ask = |level: &str| json!({"mode": "stability", "scope_kind": "directory", "detail_level": level});
+    let text = read(&repo, "architecture_analysis_tool", ask("minimal"));
+    for line in [
+        "  api: 1 1 0.50",
+        "  cli: 0 1 1.00",
+        "  core: 2 1 0.33 | 0.50 0.17 (1/2)",
+        "  util: 1 1 0.50",
+        "  core (0.33) -> util (0.50): 1 import(s), core/late.py:2: from util.text import trim",
+        "  api -> core",
+        "  cli -> core",
+        "  util -> api",
+    ] {
+        assert!(text.contains(&format!("\n{line}")), "{line}: {text}");
+    }
+    assert!(!text.contains("tests:"), "{text}");
+    let raw = answer(
+        &Context {
+            runtime: Some(json!({})),
+            ..repo.context()
+        },
+        "architecture_analysis_tool",
+        ask("verbose"),
+    );
+    assert_eq!(raw["violation_count"], 1, "{raw}");
+    // `core/` keeps `core` itself; with nothing else in scope it has no
+    // dependency left.
+    let mut only = ask("minimal");
+    if let Some(map) = only.as_object_mut() {
+        map.remove("detail_level");
+    }
+    only["unit_filter"] = json!(["core/", "util/"]);
+    let text = read(&repo, "architecture_analysis_tool", only);
+    assert!(text.contains("\n  core: 0 1 1.00"), "{text}");
+    assert!(!text.contains("\n  api:"), "{text}");
+    assert_eq!(raw["results_complete"], true, "{raw}");
+}
+
+/// The JSON of a hundred dependencies passes `minimal`'s budget; the text has
+/// each, and every scope they name.
+#[test]
+fn stability_keeps_what_the_minimal_json_cuts() {
+    // dagayn: tests crates/dagayn-tools/src/render/mod.rs::mcp_arguments
+    let repo = Repo::new("rendered-stability-many", false);
+    repo.write("base/core.py", "def core():\n    return 1\n");
+    for i in 0..100 {
+        repo.write(
+            &format!("part{i:03}/use.py"),
+            "from base.core import core\n\n\ndef use():\n    return core()\n",
+        );
+    }
+    repo.build();
+    let text = read(
+        &repo,
+        "architecture_analysis_tool",
+        json!({"mode": "stability", "scope_kind": "directory"}),
+    );
+    assert!(text.contains("\n  base: 100 0 0.00"), "{text}");
+    assert_eq!(text.matches(": 0 1 1.00").count(), 100, "{text}");
+    assert!(text.contains("This is every dependency"), "{text}");
 }
 
 #[test]

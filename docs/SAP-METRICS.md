@@ -8,7 +8,10 @@
 > abstractness and distance of the unit depended on, where SAP applies. See
 > `crates/dagayn-tools/src/architecture.rs` (`sap_metrics`) and
 > `crates/dagayn-tools/src/stability.rs`. The `sap_metrics` and
-> `sap_violations` modes that listed every scope were removed.
+> `sap_violations` modes that listed every scope were removed;
+> `architecture_analysis_tool(mode="stability")`
+> (`crates/dagayn-tools/src/stability_map.rs`) lists A and D per scope again,
+> with I from the resolved imports alone.
 
 ## Purpose
 
