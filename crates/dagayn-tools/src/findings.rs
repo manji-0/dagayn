@@ -577,7 +577,9 @@ pub(crate) fn nearest_test(
         let mut targets = frontier.clone();
         targets.extend(classes.iter().cloned());
         let (_, incoming) = store.get_edges_by_endpoints(&targets).ok()?;
-        let mut next = Vec::new();
+        // Applied after the hop, whose edges come in no fixed order.
+        let mut next: HashSet<String> = HashSet::new();
+        let mut run_by_use: Vec<String> = Vec::new();
         for (target, edges) in &incoming {
             let of_class = classes.contains(target);
             let module = imported.contains(target);
@@ -587,7 +589,17 @@ pub(crate) fn nearest_test(
                     || (module && edge.kind == "IMPORTS_FROM")
                     || (edge.kind == "REFERENCES"
                         && (of_class || edge.extra.get("relationship_role").is_none()));
-                if !calls || !seen.insert(edge.source_qualified.clone()) {
+                if !calls {
+                    continue;
+                }
+                // A class built at a module's top level (`SPEC =
+                // GrammarSpec(..)`), or a module imported for one. A node met
+                // before without that is walked again: more runs it now.
+                let source = &edge.source_qualified;
+                let by_use = (carries || runs_on_import(edge))
+                    && !imported.contains(source)
+                    && !implicit.contains(source);
+                if !seen.insert(source.clone()) && !by_use {
                     continue;
                 }
                 if let Some(caller) = store.get_node(&edge.source_qualified).ok()? {
@@ -598,23 +610,24 @@ pub(crate) fn nearest_test(
                         meet(&mut nearest, depth + 1, &caller);
                         continue;
                     }
-                    // A class built at a module's top level (`SPEC =
-                    // GrammarSpec(..)`), or a module imported for one.
-                    if carries || runs_on_import(edge) {
-                        if is_python_module(&caller.qualified_name) {
-                            imported.insert(caller.qualified_name.clone());
-                        } else {
-                            implicit.insert(caller.qualified_name.clone());
-                        }
+                    if by_use {
+                        run_by_use.push(caller.qualified_name.clone());
                     }
-                    next.push(caller.qualified_name);
+                    next.insert(caller.qualified_name);
                 }
             }
         }
         if nearest.is_some() || next.is_empty() {
             break;
         }
-        frontier = next;
+        for node in run_by_use {
+            if is_python_module(&node) {
+                imported.insert(node);
+            } else {
+                implicit.insert(node);
+            }
+        }
+        frontier = next.into_iter().collect();
     }
     Some(nearest.map(|(hops, _, test)| (hops, test)))
 }

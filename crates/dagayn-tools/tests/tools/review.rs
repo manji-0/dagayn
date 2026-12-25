@@ -671,6 +671,43 @@ fn importing_a_module_reaches_its_top_level_calls_only() {
     );
 }
 
+/// A module both keeps a function in a table, which runs nothing, and runs
+/// one when it is imported: the test that imports it reaches what they call,
+/// whichever reference the walk meets first, at one hop or at two.
+#[test]
+fn an_import_time_call_counts_beside_a_plain_reference() {
+    // dagayn: tests crates/dagayn-tools/src/findings.rs::nearest_test
+    let repo = Repo::new("import-time-and-plain", false);
+    repo.write(
+        "tables.py",
+        "def register(function):\n    return function\n\n\n\
+         def leaf():\n    return 1\n\n\n\
+         def one():\n    return leaf()\n\n\n\
+         def two():\n    return leaf()\n\n\n\
+         def shared():\n    return 2\n\n\n\
+         def build():\n    return shared()\n\n\n\
+         def unused():\n    return 3\n\n\n\
+         ONE = register(one)\n\
+         TABLE = build()\n\
+         HANDLERS = {\"two\": two, \"shared\": shared, \"unused\": unused}\n",
+    );
+    repo.write(
+        "test_tables.py",
+        "import tables\n\n\ndef test_table():\n    assert tables.TABLE\n",
+    );
+    repo.build();
+    // The order the walk meets edges in differs from call to call.
+    for _ in 0..32 {
+        for (target, hops) in [("leaf", json!(3)), ("shared", json!(3))] {
+            let reach = nearest_test(&repo, &format!("tables.py::{target}"));
+            assert_eq!(reach["hops"], hops, "{target}: {reach}");
+            assert_eq!(reach["nearest_test"], "test_tables.py", "{target}: {reach}");
+        }
+        let reach = nearest_test(&repo, "tables.py::unused");
+        assert_eq!(reach["nearest_test"], Value::Null, "{reach}");
+    }
+}
+
 /// The `tests_to_run` findings of `review`, as (targets, command) pairs.
 fn tests_to_run_of(review: &Value) -> Vec<(Vec<String>, String)> {
     review["findings"]
