@@ -69,12 +69,14 @@
 mod tests;
 
 use std::collections::{HashMap, HashSet};
+use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
+use dagayn_build::parse_batch::par_map_with_parser;
 use dagayn_build::{Vcs, detect_vcs, is_safe_git_ref, jj, renames_since, svn};
 use dagayn_graph::{ConfidenceTier, GraphEdge, GraphStore};
-use dagayn_parser::{NodeKind, ParsedNode, RustOwnedParser, python_same_code};
+use dagayn_parser::{NodeKind, ParsedNode, python_same_code};
 
 use crate::findings::normalize_code;
 use serde_json::{Value, json};
@@ -142,6 +144,102 @@ pub(crate) fn base_source(root: &Path, base: &str, path: &str) -> Option<Vec<u8>
             stdout_bytes(command)
         }
     }
+}
+
+/// [`base_source`] for each of `paths`, in order, with one git process for
+/// all of them: a process per file is most of a large review's time.
+pub(crate) fn base_sources(root: &Path, base: &str, paths: &[String]) -> Vec<Option<Vec<u8>>> {
+    let one_by_one = || {
+        paths
+            .iter()
+            .map(|path| base_source(root, base, path))
+            .collect()
+    };
+    let (commit, mut command) = match detect_vcs(root) {
+        Vcs::Svn => return one_by_one(),
+        _ if !is_safe_base(base) => return vec![None; paths.len()],
+        Vcs::Jj => {
+            let Some(found) = jj::resolve_commit(root, base, None).zip(jj::git_command(root))
+            else {
+                return vec![None; paths.len()];
+            };
+            found
+        }
+        Vcs::Git | Vcs::None => {
+            let mut command = Command::new("git");
+            command.current_dir(root);
+            (base.to_string(), command)
+        }
+    };
+    // The batch protocol takes one object name per line.
+    if commit.contains('\n') || paths.iter().any(|path| path.contains('\n')) {
+        return one_by_one();
+    }
+    let mut out = vec![None; paths.len()];
+    let asked: Vec<usize> = (0..paths.len())
+        .filter(|&index| is_safe_repo_path(&paths[index]))
+        .collect();
+    if asked.is_empty() {
+        return out;
+    }
+    let names: String = asked
+        .iter()
+        .map(|&index| format!("{commit}:{}\n", paths[index]))
+        .collect();
+    command
+        .args(["cat-file", "--batch"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let Ok(mut child) = command.spawn() else {
+        return out;
+    };
+    let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
+        return out;
+    };
+    std::thread::scope(|scope| {
+        // On its own thread: git stops reading names while its output pipe
+        // is full. A write error means git is gone, which the reader sees.
+        scope.spawn(move || {
+            let _ = stdin.write_all(names.as_bytes());
+        });
+        let mut reader = BufReader::new(stdout);
+        for &index in &asked {
+            let Some(answer) = read_batch_object(&mut reader) else {
+                break;
+            };
+            out[index] = answer;
+        }
+    });
+    let _ = child.wait();
+    out
+}
+
+/// One `git cat-file --batch` answer: the blob, or `Some(None)` for a name
+/// that is missing or no blob. `None` when the output ended.
+fn read_batch_object(reader: &mut impl BufRead) -> Option<Option<Vec<u8>>> {
+    let mut header = Vec::new();
+    reader.read_until(b'\n', &mut header).ok()?;
+    if header.pop() != Some(b'\n') {
+        return None;
+    }
+    // `<oid> <type> <size>`, or `<name> missing` and the like without a body.
+    let header = String::from_utf8_lossy(&header);
+    let fields: Vec<&str> = header.split(' ').collect();
+    let &[oid, kind, size] = &fields[..] else {
+        return Some(None);
+    };
+    let (true, Ok(size)) = (
+        oid.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        size.parse::<usize>(),
+    ) else {
+        return Some(None);
+    };
+    // The body is followed by a newline of the protocol's own.
+    let mut body = vec![0; size + 1];
+    reader.read_exact(&mut body).ok()?;
+    body.pop();
+    Some((kind == "blob").then_some(body))
 }
 
 fn is_safe_base(base: &str) -> bool {
@@ -379,6 +477,30 @@ impl SymbolDelta {
             .collect()
     }
 
+    /// Adds the files of `other` after this one's.
+    fn append(&mut self, other: SymbolDelta) {
+        let SymbolDelta {
+            removed,
+            removed_tests,
+            removed_files,
+            moved_files,
+            unconfirmed_removed,
+            renamed_candidates,
+            signature_changed,
+            files_compared,
+            unchanged_bodies,
+        } = other;
+        self.removed.extend(removed);
+        self.removed_tests.extend(removed_tests);
+        self.removed_files.extend(removed_files);
+        self.moved_files.extend(moved_files);
+        self.unconfirmed_removed.extend(unconfirmed_removed);
+        self.renamed_candidates.extend(renamed_candidates);
+        self.signature_changed.extend(signature_changed);
+        self.files_compared.extend(files_compared);
+        self.unchanged_bodies.extend(unchanged_bodies);
+    }
+
     /// No symbol removed or reshaped (a pure move counts as empty).
     #[cfg(test)]
     pub(crate) fn is_empty(&self) -> bool {
@@ -473,12 +595,15 @@ fn file_pairs(
 /// under its new path on both sides, so a pure move is no change.
 pub(crate) fn symbol_delta(root: &Path, base: &str, changed_files: &[String]) -> SymbolDelta {
     let renames = renames_since(root, base);
-    let mut parser = RustOwnedParser::new();
-    let mut delta = SymbolDelta::default();
-    for (base_path, current_path) in file_pairs(changed_files, &renames) {
-        let Some(base_bytes) = base_source(root, base, &base_path) else {
-            continue;
-        };
+    let pairs = file_pairs(changed_files, &renames);
+    let base_paths: Vec<String> = pairs.iter().map(|(path, _)| path.clone()).collect();
+    let files: Vec<((String, String), Vec<u8>)> = pairs
+        .into_iter()
+        .zip(base_sources(root, base, &base_paths))
+        .filter_map(|(pair, source)| Some((pair, source?)))
+        .collect();
+    let per_file = par_map_with_parser(files, |parser, ((base_path, current_path), base_bytes)| {
+        let mut delta = SymbolDelta::default();
         let current_bytes = std::fs::metadata(root.join(&current_path))
             .ok()
             .filter(std::fs::Metadata::is_file)
@@ -531,6 +656,11 @@ pub(crate) fn symbol_delta(root: &Path, base: &str, changed_files: &[String]) ->
                 );
             }
         }
+        delta
+    });
+    let mut delta = SymbolDelta::default();
+    for file in per_file {
+        delta.append(file);
     }
     delta
 }

@@ -655,6 +655,54 @@ fn base_source_is_none_for_a_path_absent_at_base() {
     assert!(base_source(&repo.0, "HEAD", "app.py").is_some());
 }
 
+#[test]
+fn base_sources_answers_each_path_as_base_source_does() {
+    let repo = python_repo("py-batch");
+    repo.write("dir/with space.py", "x = 1\n");
+    repo.write("dir/empty.py", "");
+    repo.write("dir/no_newline.py", "y = 2");
+    // Larger than a pipe buffer, on both sides of a short file.
+    repo.write("dir/big.py", &"# filler\n".repeat(40_000));
+    repo.commit("more files");
+    repo.write("app.py", "edited = True\n");
+    let mut paths: Vec<String> = [
+        "dir/big.py",
+        "app.py",
+        "nope.py",
+        "nope with space.py",
+        "dir",
+        "../outside.py",
+        "dir/with space.py",
+        "dir/empty.py",
+        "dir/no_newline.py",
+        "dir/big.py",
+    ]
+    .map(str::to_string)
+    .to_vec();
+    let one_by_one = |base: &str, paths: &[String]| -> Vec<Option<Vec<u8>>> {
+        paths
+            .iter()
+            .map(|path| base_source(&repo.0, base, path))
+            .collect()
+    };
+    let batch = base_sources(&repo.0, "HEAD", &paths);
+    assert_eq!(batch, one_by_one("HEAD", &paths));
+    assert_eq!(batch.iter().flatten().count(), 6);
+    for base in ["HEAD~1", "no-such-ref", "--output=x"] {
+        assert_eq!(
+            base_sources(&repo.0, base, &paths),
+            one_by_one(base, &paths)
+        );
+    }
+    // A newline cannot be sent to the batch; the other paths still answer.
+    paths.push("new\nline.py".to_string());
+    assert_eq!(
+        base_sources(&repo.0, "HEAD", &paths),
+        one_by_one("HEAD", &paths)
+    );
+    assert!(base_sources(&repo.0, "HEAD", &[]).is_empty());
+}
+
 /// Times `symbol_delta` and `references_to` on an existing checkout:
 /// `DAGAYN_BASE_SYMBOLS_REPO=<root> DAGAYN_BASE_SYMBOLS_BASE=<ref>
 /// cargo test -p dagayn-tools time_on_a_real_repository -- --ignored --nocapture`.

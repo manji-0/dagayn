@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dagayn_build::{
     BuildOptions, PostprocessLevel, UpdateOptions, db_path_for_build, full_build,
@@ -10,6 +11,8 @@ use dagayn_build::{
 use dagayn_graph::GraphStore;
 use dagayn_tools::{Context, call};
 use serde_json::{Value, json};
+
+static CREATED: AtomicUsize = AtomicUsize::new(0);
 
 pub(crate) struct Repo(pub(crate) PathBuf);
 
@@ -20,8 +23,10 @@ impl Repo {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let root = std::env::temp_dir().join(format!(
-            "dagayn-tools-{label}-{}-{nanos}",
-            std::process::id()
+            "dagayn-tools-{label}-{}-{nanos}-{}",
+            std::process::id(),
+            // Two tests with one label can start within one clock tick.
+            CREATED.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(&root).expect("create repo");
         let root = root.canonicalize().expect("canonical repo");
