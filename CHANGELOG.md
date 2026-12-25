@@ -59,6 +59,10 @@ All notable changes to `dagayn` are documented here.
 
 ### Fixed
 
+- `untested_change` gives a function the same verdict every time. When a
+  module or a caller was reached both by a plain reference and by a call that
+  importing or using it runs, the walk kept whichever it met first and could
+  miss the tests behind the other.
 - Python: an absolute import resolves to a package in a src layout
   (`import pkg` in `tests/` to `src/pkg/`). It was left unresolved, so the
   graph had no import, call, or test edge from the tests of such a project
