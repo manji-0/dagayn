@@ -175,8 +175,10 @@ pub const EXTRACTOR_VERSIONS: &[ExtractorVersion] = &[
         // pydantic model's field annotation is a REFERENCES (role
         // `field_type`) to each class it names; `Box[int](..)` and
         // `User.model_validate(..)` call the class.
+        // 18: an absolute import also resolves to a module under the `src/`
+        // of a directory above the file (the src layout).
         extractor: "python",
-        version: 17,
+        version: 18,
         languages: &["python", "notebook"],
     },
     ExtractorVersion {

@@ -1441,22 +1441,23 @@ fn python_stdlib_aliases(
         .collect()
 }
 
+/// The directories an absolute import of the file is looked up in, nearest
+/// first: its own and each one above it, up to the repository root, every
+/// one followed by its `src/` (the src layout, whose tests lie beside it).
+fn python_import_roots(file_path: &FilePath) -> impl Iterator<Item = PathBuf> {
+    Path::new(file_path.as_str())
+        .ancestors()
+        .skip(1)
+        .flat_map(|dir| [dir.to_path_buf(), dir.join("src")])
+}
+
 /// Whether the repository has a module or package named `top`: a
-/// `top.py` or `top/` beside the file or in a directory above it, or under
-/// `src/` (the src layout).
+/// `top.py` or `top/` in one of the file's [`python_import_roots`].
 fn python_top_module_in_repo(top: &str, file_path: &FilePath, repo_root: &Path) -> bool {
-    let exists = |dir: &Path| {
+    python_import_roots(file_path).any(|dir| {
         let base = repo_root.join(dir);
         base.join(format!("{top}.py")).is_file() || base.join(top).is_dir()
-    };
-    let mut dir = Path::new(file_path.as_str()).parent();
-    while let Some(current) = dir {
-        if exists(current) {
-            return true;
-        }
-        dir = current.parent();
-    }
-    exists(Path::new("")) || exists(Path::new("src"))
+    })
 }
 
 /// The third-party package an absolute module belongs to (its top-level
@@ -2109,22 +2110,10 @@ fn python_resolve_module_to_file(
     }
 
     let rel = module.replace('.', "/");
-    let mut current = caller_dir.to_path_buf();
-    loop {
-        for candidate in candidates_for(current.clone(), &rel) {
-            if python_module_candidate_is_file(&candidate, repo_root) {
-                return python_module_candidate_path(candidate, repo_root);
-            }
-        }
-        let Some(parent) = current.parent() else {
-            break;
-        };
-        if parent == current {
-            break;
-        }
-        current = parent.to_path_buf();
-    }
-    None
+    python_import_roots(file_path)
+        .flat_map(|dir| candidates_for(dir, &rel))
+        .find(|candidate| python_module_candidate_is_file(candidate, repo_root))
+        .and_then(|candidate| python_module_candidate_path(candidate, repo_root))
 }
 
 fn python_module_candidate_is_file(candidate: &Path, repo_root: Option<&Path>) -> bool {
