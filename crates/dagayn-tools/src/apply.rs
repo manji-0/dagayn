@@ -156,6 +156,49 @@ fn identifier_spans(line: &[char], name: &[char]) -> Vec<usize> {
     spans
 }
 
+/// Where a rename of `name` changes `line`: every use but `name` in
+/// `name.name` or `name::name`, which is the module the symbol lives in.
+fn symbol_spans(line: &[char], name: &[char]) -> Vec<usize> {
+    let spans = identifier_spans(line, name);
+    let holds = |start: usize| spans.contains(&start);
+    spans
+        .iter()
+        .copied()
+        .filter(|start| {
+            let after = start + name.len();
+            !(line.get(after) == Some(&'.') && holds(after + 1)
+                || line[after..].starts_with(&[':', ':']) && holds(after + 2))
+        })
+        .collect()
+}
+
+/// The columns, in characters, at which the import `code` names `name`: not
+/// the module it imports from. `item` is false for a symbol that has members
+/// of its own, so that `use Shape::Round` names `Shape`.
+pub(crate) fn import_columns(code: &str, name: &str, item: bool, python: bool) -> Vec<usize> {
+    let line: Vec<char> = code.chars().collect();
+    let name: Vec<char> = name.chars().collect();
+    let mut from = 0;
+    if python {
+        let text = code.trim_start();
+        if text.starts_with("import ") {
+            return Vec::new();
+        }
+        if text.starts_with("from ")
+            && let Some(at) = code.find(" import")
+        {
+            from = code[..at].chars().count();
+        }
+    }
+    symbol_spans(&line, &name)
+        .into_iter()
+        .filter(|start| {
+            let rest = &line[start + name.len()..];
+            *start >= from && !(item && (rest.starts_with(&[':', ':']) || rest.starts_with(&['.'])))
+        })
+        .collect()
+}
+
 /// `_apply_edit`: the new content, or the reason the edit was skipped.
 fn apply_edit(content: &str, edit: &Edit) -> Result<String, &'static str> {
     let Some(target) = edit.line else {
@@ -174,7 +217,10 @@ fn apply_edit(content: &str, edit: &Edit) -> Result<String, &'static str> {
     }
     let mut line: Vec<char> = lines[index].chars().collect();
     let name: Vec<char> = edit.old.chars().collect();
-    let spans = identifier_spans(&line, &name);
+    let mut spans = symbol_spans(&line, &name);
+    if let Some(Value::Array(columns)) = edit.raw.get("columns") {
+        spans.retain(|start| columns.contains(&json!(start)));
+    }
     if spans.is_empty() {
         return Err("line_no_longer_matches");
     }

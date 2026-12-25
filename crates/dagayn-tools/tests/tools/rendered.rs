@@ -380,7 +380,7 @@ fn a_ready_graph_is_one_line_and_a_partial_one_says_what_is_left() {
 }
 
 /// A rename lists every edit with its line, and the lines the graph does not
-/// place: here a name inside a multi-line import, and a comment.
+/// place: here a comment.
 #[test]
 fn a_rename_shows_its_edits_and_the_other_lines_with_the_name() {
     // dagayn: tests crates/dagayn-tools/src/render/refactor.rs::rename
@@ -410,10 +410,8 @@ fn a_rename_shows_its_edits_and_the_other_lines_with_the_name() {
     assert!(text.contains("lib.py\n  1: def shared_name():"), "{text}");
     assert_eq!(text.matches(": return shared_name()").count(), 25, "{text}");
     let (_, elsewhere) = text.split_once("other line(s) have the name").expect(&text);
-    assert!(
-        elsewhere.contains("many.py\n  2: shared_name,"),
-        "{elsewhere}"
-    );
+    assert!(text.contains("\n  2: shared_name,"), "{text}");
+    assert!(!elsewhere.contains("many.py"), "{elsewhere}");
     assert!(
         elsewhere.contains("notes.py\n  1: # shared_name is documented here"),
         "{elsewhere}"

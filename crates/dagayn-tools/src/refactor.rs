@@ -377,36 +377,73 @@ fn is_valid_identifier(name: &str) -> bool {
     chars.next().is_some_and(|c| is_word(c) && !is_digit(c)) && chars.all(is_word)
 }
 
-/// `_import_statement_mentions_symbol`.
-fn import_mentions(
-    store: &dagayn_graph::GraphStore,
+/// A line of an import that names the symbol, and where.
+struct ImportLine {
+    line: i64,
+    columns: Vec<usize>,
+    /// Only as `symbol as other`: the file does not pass the name on.
+    renamed: bool,
+}
+
+/// The lines of the import at `edge` that name `node`. The edge has the
+/// statement's first line; a list in brackets names the symbol further down.
+fn import_lines(
+    root: &Path,
     edge: &dagayn_graph::GraphEdge,
-    symbol: &str,
-) -> bool {
-    if edge.target_qualified == symbol || edge.target_qualified.ends_with(&format!("::{symbol}")) {
-        return true;
-    }
-    let file = std::path::Path::new(&edge.file_path);
-    let mut paths = Vec::new();
-    if file.is_absolute() {
-        paths.push(file.to_path_buf());
-    }
-    if let Ok(Some(root)) = store.get_metadata("repo_root") {
-        paths.push(std::path::Path::new(&root).join(file));
-    }
-    for path in paths {
-        let Ok(bytes) = std::fs::read(&path) else {
-            continue;
-        };
-        let text = String::from_utf8_lossy(&bytes);
-        let lines = crate::coverage::splitlines(&text);
-        let idx = edge.line - 1;
-        if idx >= 0 && (idx as usize) < lines.len() {
-            // `\b` with Python's `\w`, which the `regex` crate's differs from.
-            return crate::pyunicode::contains_bounded(lines[idx as usize], symbol);
+    node: &dagayn_graph::GraphNode,
+) -> Vec<ImportLine> {
+    let name = node.name.as_str();
+    let Ok(bytes) = std::fs::read(root.join(&edge.file_path)) else {
+        return Vec::new();
+    };
+    let text = String::from_utf8_lossy(&bytes);
+    let lines = crate::coverage::splitlines(&text);
+    let Some(rest) = usize::try_from(edge.line - 1)
+        .ok()
+        .and_then(|start| lines.get(start..))
+    else {
+        return Vec::new();
+    };
+    let python = edge.file_path.ends_with(".py") || edge.file_path.ends_with(".pyi");
+    let item = node.kind == "Function";
+    statement(rest)
+        .filter_map(|(offset, code)| {
+            let columns = crate::apply::import_columns(code, name, item, python);
+            let renamed = columns.iter().all(|start| {
+                let after: String = code.chars().skip(start + name.chars().count()).collect();
+                after.trim_start().starts_with("as ")
+            });
+            (!columns.is_empty()).then(|| ImportLine {
+                line: edge.line + offset as i64,
+                columns,
+                renamed,
+            })
+        })
+        .collect()
+}
+
+/// The first of `lines` and those its open brackets run on to, numbered from
+/// 0, without a trailing comment.
+fn statement<'a>(lines: &'a [&'a str]) -> impl Iterator<Item = (usize, &'a str)> {
+    let mut depth = 0i32;
+    let mut done = false;
+    lines.iter().enumerate().map_while(move |(offset, line)| {
+        if done {
+            return None;
         }
-    }
-    false
+        let end = ["#", "//"].iter().filter_map(|mark| line.find(mark)).min();
+        // `import x from "https://..."` has no comment; its list is before it.
+        let code = &line[..end.unwrap_or(line.len())];
+        for c in code.chars() {
+            match c {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                _ => {}
+            }
+        }
+        done = depth <= 0;
+        Some((offset, code))
+    })
 }
 
 /// Eight hex digits, as `uuid.uuid4().hex[:8]` gives.
@@ -504,7 +541,12 @@ fn rename(
     };
     let mut edits: Vec<Value> = Vec::new();
     let mut seen: std::collections::HashSet<(String, i64)> = std::collections::HashSet::new();
-    let mut add = |file: &str, line: i64, confidence: &str, source: &str, kind: Option<&str>| {
+    let mut push = |file: &str,
+                    line: i64,
+                    confidence: &str,
+                    source: &str,
+                    kind: Option<&str>,
+                    columns: Option<&[usize]>| {
         if !seen.insert((file.to_string(), line)) {
             return;
         }
@@ -512,7 +554,13 @@ fn rename(
         if let Some(kind) = kind {
             edit["edge_kind"] = json!(kind);
         }
+        if let Some(columns) = columns {
+            edit["columns"] = json!(columns);
+        }
         edits.push(edit);
+    };
+    let mut add = |file: &str, line: i64, confidence: &str, source: &str, kind: Option<&str>| {
+        push(file, line, confidence, source, kind, None)
     };
     add(&node.file_path, node.line_start, "high", "definition", None);
     for edge in store.get_edges_by_target(&node.qualified_name).ok()? {
@@ -540,38 +588,80 @@ fn rename(
             Some(&edge.kind),
         );
     }
-    for edge in store.search_import_edges_for_symbol(&node.file_path).ok()? {
-        if import_mentions(store, &edge, name) {
-            add(
-                &edge.file_path,
-                edge.line,
-                "high",
-                "import",
-                Some(&edge.kind),
-            );
+    // The files the symbol can be imported from: its own, and each that
+    // imports it under its name and so passes it on.
+    let mut providers = vec![node.file_path.clone()];
+    let mut next = 0;
+    while let Some(provider) = providers.get(next).cloned() {
+        next += 1;
+        for edge in store.search_import_edges_for_symbol(&provider).ok()? {
+            let lines = import_lines(root, &edge, node);
+            for found in &lines {
+                push(
+                    &edge.file_path,
+                    found.line,
+                    "high",
+                    "import",
+                    Some(&edge.kind),
+                    Some(&found.columns),
+                );
+            }
+            if lines.iter().any(|found| !found.renamed)
+                && !providers.contains(&edge.file_path)
+                && store
+                    .get_node(&format!("{}::{name}", edge.file_path))
+                    .ok()?
+                    .is_none()
+            {
+                providers.push(edge.file_path.clone());
+            }
         }
     }
     for edge in store
         .search_edges_by_target_name(name, "IMPORTS_FROM")
         .ok()?
     {
-        if !bound_elsewhere(&edge)? && import_mentions(store, &edge, name) {
-            add(
+        if bound_elsewhere(&edge)? {
+            continue;
+        }
+        for found in import_lines(root, &edge, node) {
+            push(
                 &edge.file_path,
-                edge.line,
+                found.line,
                 "medium",
                 "import",
                 Some(&edge.kind),
+                Some(&found.columns),
             );
         }
     }
+    // A call through an alias (`import f as g`, `g()`) has nothing to edit.
+    let mut files: HashMap<String, Vec<String>> = HashMap::new();
+    edits.retain(|edit| {
+        let file = edit["file"].as_str().unwrap_or("");
+        let lines = files.entry(file.to_string()).or_insert_with(|| {
+            std::fs::read(root.join(file)).map_or_else(
+                |_| Vec::new(),
+                |bytes| {
+                    crate::coverage::splitlines(&String::from_utf8_lossy(&bytes))
+                        .into_iter()
+                        .map(str::to_string)
+                        .collect()
+                },
+            )
+        });
+        edit["line"]
+            .as_u64()
+            .and_then(|line| lines.get((line as usize).checked_sub(1)?))
+            .is_none_or(|line| crate::pyunicode::contains_bounded(line, name))
+    });
     let count = |level: &str| edits.iter().filter(|e| e["confidence"] == level).count();
     let stats = json!({"high": count("high"), "medium": count("medium"), "low": count("low")});
     let id = refactor_id();
     let graph_limited = json!({
         "reason_code": "rename_edits_graph_limited",
         "severity": "medium",
-        "claim_effect": "edit list covers graph-known call, reference, and import sites only; string-based access, getattr, re-exports, generated code, and non-code files are not included",
+        "claim_effect": "edit list covers graph-known call, reference, and import sites only; string-based access, getattr, generated code, and non-code files are not included",
     });
     let preview = Ordered::default()
         .put("refactor_id", id.as_str())

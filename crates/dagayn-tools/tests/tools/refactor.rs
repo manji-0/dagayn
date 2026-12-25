@@ -329,6 +329,157 @@ fn a_rename_edits_the_imports_of_the_symbol_it_names() {
     }
 }
 
+/// A name on its own line of a bracketed import list is edited, in each
+/// language, and a comment or a namesake's import is not.
+#[test]
+fn a_rename_edits_a_name_inside_a_multi_line_import() {
+    // dagayn: tests crates/dagayn-tools/src/refactor.rs::import_lines
+    // dagayn: tests crates/dagayn-tools/src/refactor.rs::statement
+    let repo = Repo::new("rename-multiline", false);
+    repo.write(
+        "lib.py",
+        "def other():\n    return 0\n\n\ndef shared():\n    return 1\n",
+    );
+    repo.write("same.py", "def shared():\n    return 2\n");
+    repo.write(
+        "user.py",
+        "from lib import (  # shared (\n    other,\n    shared,\n)\n\n\ndef use():\n    return shared() + other()\n",
+    );
+    repo.write(
+        "namesake.py",
+        "from same import (\n    shared,\n)\n\n\ndef use2():\n    return shared()\n",
+    );
+    // `facade` passes `shared` on; `own` imports it as `kept` and passes on
+    // its own `shared`.
+    repo.write("facade.py", "from lib import shared\n\nLOADED = 1\n");
+    repo.write(
+        "far.py",
+        "from facade import (\n    LOADED,\n    shared,\n)\n\nREADY = LOADED\n",
+    );
+    repo.write(
+        "own.py",
+        "from lib import shared as kept\n\n\ndef shared():\n    return kept()\n",
+    );
+    repo.write("near.py", "from own import shared\n\nMINE = 1\n");
+    repo.write(
+        "web/lib.ts",
+        "export function fetchIt() {\n  return 1;\n}\n",
+    );
+    repo.write(
+        "web/user.ts",
+        "import {\n  fetchIt,\n} from \"./lib\";\n\nexport function go() {\n  return fetchIt();\n}\n",
+    );
+    repo.build();
+    let context = repo.context();
+    for (old, expected) in [
+        (
+            "lib.py::shared",
+            &[
+                "facade.py:1",
+                "far.py:3",
+                "lib.py:5",
+                "own.py:1",
+                "user.py:3",
+                "user.py:8",
+            ][..],
+        ),
+        (
+            "web/lib.ts::fetchIt",
+            &["web/lib.ts:1", "web/user.ts:2", "web/user.ts:6"][..],
+        ),
+    ] {
+        let preview = answer(
+            &context,
+            "refactor_tool",
+            json!({"mode": "rename", "old_name": old, "new_name": "renamed"}),
+        );
+        let mut sites: Vec<String> = preview["edits"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{preview}"))
+            .iter()
+            .map(|e| format!("{}:{}", e["file"].as_str().expect("file"), e["line"]))
+            .collect();
+        sites.sort();
+        assert_eq!(sites, expected, "{old}");
+    }
+}
+
+/// A module named after its symbol keeps its name where a rename is applied.
+#[test]
+fn a_rename_leaves_the_module_of_the_same_name() {
+    // dagayn: tests crates/dagayn-tools/src/apply.rs::symbol_spans
+    // dagayn: tests crates/dagayn-tools/src/apply.rs::import_columns
+    let repo = Repo::new("rename-module", false);
+    repo.write(
+        "shared.py",
+        "def shared():\n    return 1\n\n\ndef other():\n    return 2\n",
+    );
+    repo.write(
+        "one.py",
+        "from shared import other, shared as s, shared\n\n\ndef a():\n    return shared()\n",
+    );
+    repo.write(
+        "many.py",
+        "from shared import (\n    shared,\n)\n\n\ndef b():\n    return shared()\n",
+    );
+    repo.write(
+        "module.py",
+        "import shared\n\n\ndef c():\n    return shared.shared()\n",
+    );
+    repo.write(
+        "unrelated.py",
+        "from shared import other\n\n\ndef d():\n    return other()\n",
+    );
+    repo.write(
+        "web/fetchIt.ts",
+        "export function fetchIt() {\n  return 1;\n}\n",
+    );
+    repo.write(
+        "web/user.ts",
+        "import {\n  fetchIt,\n} from \"./fetchIt\";\n\nexport function go() {\n  return fetchIt();\n}\n",
+    );
+    repo.build();
+    let context = repo.context();
+    for old in ["shared.py::shared", "web/fetchIt.ts::fetchIt"] {
+        let preview = answer(
+            &context,
+            "refactor_tool",
+            json!({"mode": "rename", "old_name": old, "new_name": "renamed"}),
+        );
+        let applied = answer(
+            &context,
+            "apply_refactor_tool",
+            json!({"refactor_id": preview["refactor_id"]}),
+        );
+        assert_eq!(applied["status"], "ok", "{applied}");
+    }
+    for (file, expected) in [
+        (
+            "one.py",
+            "from shared import other, renamed as s, renamed\n\n\ndef a():\n    return renamed()\n",
+        ),
+        (
+            "many.py",
+            "from shared import (\n    renamed,\n)\n\n\ndef b():\n    return renamed()\n",
+        ),
+        (
+            "module.py",
+            "import shared\n\n\ndef c():\n    return shared.renamed()\n",
+        ),
+        (
+            "unrelated.py",
+            "from shared import other\n\n\ndef d():\n    return other()\n",
+        ),
+        (
+            "web/user.ts",
+            "import {\n  renamed,\n} from \"./fetchIt\";\n\nexport function go() {\n  return renamed();\n}\n",
+        ),
+    ] {
+        let source = std::fs::read_to_string(repo.0.join(file)).expect(file);
+        assert_eq!(source, expected, "{file}");
+    }
+}
+
 #[test]
 fn a_rename_preview_is_applied_or_shown_as_a_diff() {
     // dagayn: tests crates/dagayn-tools/src/refactor.rs::refactor
