@@ -44,7 +44,11 @@ structural facts worth acting on. Answer from those two first.
    and `results_complete` says whether the list is whole. `import_kind=
    "statement"` leaves out lazy exports. Imports of modules the graph does
    not index (standard library, compiled extensions) are not edges.
-5. **Doc ↔ code boundaries**: `docs_for` from code or Terraform nodes,
+5. **Instability, abstractness, distance** (SDP, SAP), when the question is
+   about them: `mode="stability"` with a `scope_kind` lists the numbers of
+   every scope and every dependency, those against SDP marked. They are
+   measurements, not findings: a gap counts however small.
+6. **Doc ↔ code boundaries**: `docs_for` from code or Terraform nodes,
    `implementations_of` from a Markdown section. These are traceability links,
    not architectural coupling.
 
@@ -68,5 +72,6 @@ Rank results with the Highest / Medium / Low trust tiers of
 dagayn tool architecture_analysis_tool --arg mode='"overview"' --arg detail_level='"minimal"'
 dagayn tool architecture_analysis_tool --arg mode='"overview"' --arg detail_level='"standard"'
 dagayn tool architecture_analysis_tool --arg mode='"import_cycles"' --arg scope_kind='"directory"'
+dagayn tool architecture_analysis_tool --arg mode='"stability"' --arg scope_kind='"directory"'
 dagayn tool query_graph_tool --arg pattern='"importers_of"' --arg target='"pkg/a.py"'
 ```

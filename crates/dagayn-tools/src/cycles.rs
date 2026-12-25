@@ -27,19 +27,30 @@ pub(crate) struct CycleRequest<'a> {
 
 /// One import behind a hop between two scopes.
 #[derive(Clone)]
-struct Example<'a> {
-    from: &'a str,
-    to: &'a str,
-    line: i64,
+pub(crate) struct Example<'a> {
+    pub from: &'a str,
+    pub to: &'a str,
+    pub line: i64,
     kind: Option<&'a str>,
 }
 
-pub(crate) fn import_cycles(request: &CycleRequest<'_>, snapshot: &Snapshot) -> Ordered {
-    let view = View {
-        file_scopes: request.scope_kind == "file",
-        artifact: request.artifact,
-        units: (request.scope_kind == "package").then(|| snapshot.unit_scopes(request.root)),
-    };
+impl CycleRequest<'_> {
+    pub(crate) fn view(&self, snapshot: &Snapshot) -> View {
+        View {
+            file_scopes: self.scope_kind == "file",
+            artifact: self.artifact,
+            units: (self.scope_kind == "package").then(|| snapshot.unit_scopes(self.root)),
+        }
+    }
+}
+
+/// `(from scope, to scope)` -> the imports behind it, in file and line order:
+/// what both `import_cycles` and `stability` read, so that they agree.
+pub(crate) fn import_hops<'a>(
+    request: &CycleRequest<'_>,
+    snapshot: &'a Snapshot,
+    view: &View,
+) -> BTreeMap<(String, String), Vec<Example<'a>>> {
     let files: HashMap<&str, &GraphNode> = snapshot
         .all_nodes
         .iter()
@@ -55,7 +66,10 @@ pub(crate) fn import_cycles(request: &CycleRequest<'_>, snapshot: &Snapshot) -> 
         request.unit_filter.is_none_or(|prefixes| {
             prefixes
                 .iter()
-                .any(|prefix| scope.starts_with(prefix.as_str()))
+                // `src/` is that directory and what is below it.
+                .any(|prefix| {
+                    scope.starts_with(prefix.as_str()) || prefix.strip_suffix('/') == Some(scope)
+                })
         })
     };
     let in_artifact = |file: &str| {
@@ -63,8 +77,7 @@ pub(crate) fn import_cycles(request: &CycleRequest<'_>, snapshot: &Snapshot) -> 
             .get(file)
             .is_some_and(|node| request.artifact.includes(node))
     };
-    // (from scope, to scope) -> the imports behind it, in file and line order.
-    let mut hops: BTreeMap<(String, String), Vec<Example<'_>>> = BTreeMap::new();
+    let mut hops: BTreeMap<(String, String), Vec<Example<'a>>> = BTreeMap::new();
     for edge in &snapshot.edges {
         if edge.kind != "IMPORTS_FROM"
             || !crate::query::import_kind_matches(edge, request.import_kind)
@@ -103,6 +116,11 @@ pub(crate) fn import_cycles(request: &CycleRequest<'_>, snapshot: &Snapshot) -> 
     for examples in hops.values_mut() {
         examples.sort_by(|a, b| (a.from, a.line, a.to).cmp(&(b.from, b.line, b.to)));
     }
+    hops
+}
+
+pub(crate) fn import_cycles(request: &CycleRequest<'_>, snapshot: &Snapshot) -> Ordered {
+    let hops = import_hops(request, snapshot, &request.view(snapshot));
     let mut adjacency: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for (source, sink) in hops.keys() {
         adjacency.entry(source).or_default().insert(sink);

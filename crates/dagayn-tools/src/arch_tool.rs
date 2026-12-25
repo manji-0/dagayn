@@ -16,8 +16,8 @@ const DECLARED: &[&str] = &[
     "artifact_scope",
     "import_kind",
 ];
-const MODES: &[&str] = &["overview", "import_cycles"];
-/// `import_kind` values `import_cycles` accepts, as `query_graph_tool`'s.
+const MODES: &[&str] = &["overview", "import_cycles", "stability"];
+/// `import_kind` values `import_cycles` and `stability` accept, as `query_graph_tool`'s.
 const IMPORT_KINDS: &[&str] = &["directive", "link", "lazy_export", "path", "statement"];
 
 /// The arguments once fastmcp has validated them against the Python
@@ -104,22 +104,25 @@ pub(crate) fn architecture(context: &Context, arguments: &Map<String, Value>) ->
             )?,
             false,
         ),
-        _ => (
-            "find_import_cycles_func",
-            crate::cycles::import_cycles(
-                &crate::cycles::CycleRequest {
-                    scope_kind: request.scope_kind,
-                    unit_filter: request.unit_filter.as_deref(),
-                    import_kind: request.import_kind,
-                    artifact,
-                    artifact_scope: request.artifact_scope,
-                    detail_level: request.detail_level,
-                    root: &request.root,
-                },
-                &Snapshot::read(&graph.store)?,
-            ),
-            true,
-        ),
+        mode => {
+            let cycles = crate::cycles::CycleRequest {
+                scope_kind: request.scope_kind,
+                unit_filter: request.unit_filter.as_deref(),
+                import_kind: request.import_kind,
+                artifact,
+                artifact_scope: request.artifact_scope,
+                detail_level: request.detail_level,
+                root: &request.root,
+            };
+            let snapshot = Snapshot::read(&graph.store)?;
+            if mode == "stability" {
+                let out = crate::stability_map::stability(&cycles, &snapshot);
+                ("get_stability_func", out, true)
+            } else {
+                let out = crate::cycles::import_cycles(&cycles, &snapshot);
+                ("find_import_cycles_func", out, true)
+            }
+        }
     };
     // `attach_answerability` for a subtool that reports none.
     let trailing = if trailing {

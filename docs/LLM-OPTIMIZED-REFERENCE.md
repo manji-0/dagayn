@@ -64,7 +64,8 @@ The reply contract of `query_graph_tool`, `semantic_search_nodes_tool`,
 - `flow_tool`, `architecture_analysis_tool`, and `refactor_tool` answer an MCP
   client in text too: a path as one line per call with the calling line, a
   cycle as `a -> b -> a` with the import of each hop, units and dependencies
-  a line each, a rename as every edited line by file. `other line(s) have the
+  a line each, `stability` as one line of numbers per scope and the
+  dependencies against SDP with an import each, a rename as every edited line by file. `other line(s) have the
   name` lists what the rename leaves out: check each. `left out though their
   name appears nowhere else` lists what a decorator, a base class, or the
   language may use; every other symbol in scope is named elsewhere. `refactor_tool` is text

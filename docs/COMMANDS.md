@@ -669,6 +669,7 @@ dagayn serve --tools query_graph_tool,semantic_search_nodes_tool
 dagayn serve --tools all
 dagayn tool architecture_analysis_tool --arg mode='"overview"'
 dagayn tool architecture_analysis_tool --arg mode='"import_cycles"' --arg artifact_scope='"docs"'
+dagayn tool architecture_analysis_tool --arg mode='"stability"' --arg scope_kind='"directory"'
 dagayn serve --local-embedding
 dagayn serve --local-embedding --mode llama-qwen3
 dagayn serve --remote-embedding openai
@@ -832,6 +833,19 @@ answer says `results_complete: false` when it stopped at 200 cycles or cut
 cycles to fit the reply; narrow with `unit_filter` then. Unlike the overview's
 `import_cycle` finding, which counts only imports that run at load time in
 production code, this mode counts every import edge the filter keeps.
+
+`mode="stability"` lists `scopes`, each with the scopes that import it (`ca`),
+those it imports (`ce`), `instability` = Ce / (Ca + Ce), and, where it has
+top-level types, `abstractness` and `distance` = |A + I - 1|
+([SAP metrics](./SAP-METRICS.md)); and `dependencies`, every pair with one
+import behind it, those on a scope with a higher instability first with
+`violates_sdp: true`. `scope_kind`, `unit_filter`, `import_kind`, and
+`artifact_scope` work as for `import_cycles`, and the two count the same
+imports; with `unit_filter`, only scopes it keeps count on either side. In
+both modes `src/` keeps `src` itself and what is below it. The numbers answer
+a question about them and are not findings: a gap is marked however small,
+while the overview's `unstable_dependency` needs one above 0.1 between
+declared units and also counts inheritance.
 
 The search-ranking eval lives in `eval/search_queries.yaml`,
 `eval/search_judgments.yaml`, and `eval/run_search_eval.py`. Each query names

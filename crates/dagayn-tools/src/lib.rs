@@ -44,6 +44,7 @@ mod review_summary;
 mod search;
 mod source;
 mod stability;
+mod stability_map;
 mod stats;
 mod suggestions;
 mod target;

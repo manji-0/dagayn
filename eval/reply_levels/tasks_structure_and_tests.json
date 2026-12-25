@@ -1,0 +1,180 @@
+{
+ "source_commit": "918ed60f4c1c420b145cfb9bf7ba953108920267",
+ "preamble": "このリポジトリ (カレントディレクトリ。dagayn 4.15.0 のチェックアウト) について、次の質問に答えてください。\n- リポジトリのファイルは変更しないこと。一時ファイルが必要なら、最初に `mktemp -d` で自分専用のディレクトリを作り、その中だけに作ること。\n- 回答の最後に、次の形式の JSON コードブロックを 1 つだけ置くこと: ```json\n{\"answer\": [...]}\n```\n\n質問: ",
+ "condition_line": {
+  "graph": "- dagayn の MCP ツール (サーバ名 dagayn) が使える。まずそれで調べ、必要なら他の道具で確かめること。\n",
+  "none": "- dagayn の MCP ツールは使えない。標準の道具 (検索・ファイルの読み込み・シェル) で調べること。\n"
+ },
+ "tasks": {
+  "TESTS": {
+   "kind": "symbols",
+   "truth": [
+    "tests/test_eval.py::test_generate_full_report",
+    "tests/test_eval.py::test_generate_full_report_includes_registered_benchmarks",
+    "tests/test_eval.py::test_write_csv",
+    "tests/test_eval.py::test_write_csv_empty",
+    "tests/test_eval.py::test_write_csv_heterogeneous_rows_preserves_all_columns",
+    "tests/test_eval_semantics.py::test_decorated_rows_preserve_original_values_and_mark_single_metric",
+    "tests/test_eval_semantics.py::test_guidance_and_build_rows_get_expected_semantics",
+    "tests/test_eval_semantics.py::test_proxy_and_synthetic_metrics_not_headline_valid",
+    "tests/test_eval_semantics.py::test_reporter_includes_semantic_sections_and_writes_json",
+    "tests/test_eval_semantics.py::test_search_quality_multi_metric_row_gets_semantic_notes"
+   ],
+   "prompt": "`tests/` のテスト関数のうち、関数 `decorate_metric_row` (dagayn/eval/semantics.py) を、直接、または `dagayn/` の関数や tests の補助関数を何段か経由して呼び出すものをすべて挙げてください。呼び出しは、ソースに書かれた呼び出し式だけを数え、辞書のハンドラ表や文字列を経由するものは数えない。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。",
+   "repository": "this repository"
+  },
+  "UNTESTED": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/cli/commands/build_handlers.py::handle_status_command",
+    "dagayn/cli/commands/build_handlers.py::handle_watch_command",
+    "dagayn/cli/commands/build_handlers.py::handle_visualize_command",
+    "dagayn/cli/commands/build_handlers.py::handle_detect_adp_command",
+    "dagayn/cli/commands/build_handlers.py::handle_sdp_metrics_command",
+    "dagayn/cli/commands/build_handlers.py::handle_detect_sdp_command",
+    "dagayn/cli/commands/build_handlers.py::handle_sap_metrics_command",
+    "dagayn/cli/commands/build_handlers.py::handle_detect_sap_command"
+   ],
+   "prompt": "`dagayn/cli/commands/build_handlers.py` の関数のうち、`tests/` のどのテストからも、直接にも、何段かの呼び出しを経由しても届かないものをすべて挙げてください。呼び出しは、ソースに書かれた呼び出し式だけを数え、辞書のハンドラ表や文字列を経由するものは数えない。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。",
+   "repository": "this repository"
+  },
+  "SDP": {
+   "kind": "strings",
+   "truth": [
+    "dagayn/parser/_base -> dagayn",
+    "dagayn/graph -> dagayn/parser/_base",
+    "dagayn -> dagayn/parser",
+    "dagayn -> dagayn/tools",
+    "dagayn/graph -> dagayn",
+    "dagayn/tools -> dagayn/refactor"
+   ],
+   "prompt": "`dagayn/` 配下を、.py ファイルのあるディレクトリ単位で見て、安定依存の原則 (SDP) に反する依存をすべて挙げてください。ディレクトリ A のファイルが別のディレクトリ B のファイルを import していれば依存 A -> B とします (関数の中・`if TYPE_CHECKING:` の中・相対 import も含む。`from パッケージ import サブモジュール` はサブモジュールのファイルへの import、それ以外の名前は `__init__.py` への import)。不安定度は I = Ce / (Ca + Ce) で、Ce は依存先のディレクトリ数、Ca は依存元のディレクトリ数 (どちらも `dagayn/` 配下だけ)。A の I が B の I より小さい依存 A -> B が違反です。形式は \"dagayn/a -> dagayn/b\"。",
+   "repository": "this repository"
+  },
+  "FCYCLE": {
+   "kind": "cycles",
+   "truth": [
+    [
+     "dagayn/cli/commands/build.py",
+     "dagayn/cli/commands/build_handlers.py"
+    ],
+    [
+     "dagayn/embeddings.py",
+     "dagayn/embeddings_store.py"
+    ],
+    [
+     "dagayn/incremental.py",
+     "dagayn/incremental_build.py"
+    ],
+    [
+     "dagayn/incremental.py",
+     "dagayn/incremental_build.py",
+     "dagayn/incremental_files.py"
+    ],
+    [
+     "dagayn/incremental.py",
+     "dagayn/incremental_build.py",
+     "dagayn/incremental_update_pipeline.py",
+     "dagayn/incremental_files.py"
+    ],
+    [
+     "dagayn/incremental.py",
+     "dagayn/incremental_files.py"
+    ],
+    [
+     "dagayn/incremental_build.py",
+     "dagayn/incremental_update_pipeline.py"
+    ],
+    [
+     "dagayn/task_queue.py",
+     "dagayn/tools/session_prepare.py"
+    ],
+    [
+     "dagayn/tools/_common.py",
+     "dagayn/tools/sync_status.py",
+     "dagayn/tools/build.py"
+    ],
+    [
+     "dagayn/tools/_common.py",
+     "dagayn/tools/sync_status.py",
+     "dagayn/tools/build.py",
+     "dagayn/tools/docs.py"
+    ]
+   ],
+   "prompt": "`dagayn/` 配下で、.py ファイル単位の import の単純閉路をすべて挙げてください。関数の中・`if TYPE_CHECKING:` の中・相対 import も含む。`from パッケージ import サブモジュール` はサブモジュールのファイルへの import、それ以外の名前は `__init__.py` への import とします。answer は閉路のリストで、各閉路は import する順に並べたファイルパスのリスト。",
+   "repository": "this repository"
+  },
+  "SAP": {
+   "kind": "strings",
+   "truth": [
+    "dagayn: 0.70",
+    "dagayn/eval: 0.40",
+    "dagayn/eval/benchmarks: 0.00",
+    "dagayn/graph: 0.62",
+    "dagayn/parser: 0.17",
+    "dagayn/parser/_base: 0.75",
+    "dagayn/refactor: 0.33",
+    "dagayn/tools: 0.57"
+   ],
+   "prompt": "`dagayn/` 配下を、.py ファイルのあるディレクトリ単位で見て、安定抽象の原則 (SAP) の主系列からの距離 D = |A + I - 1| を、最上位の class 文が 1 つ以上あるディレクトリすべてについて求めてください (そのディレクトリ直下のファイルだけを数え、下位のディレクトリは別に数える)。A = 抽象クラスの数 / 最上位のクラスの数で、抽象クラスは、基底に ABC か Protocol があるか、`@abstractmethod` のメソッドを持つクラスです。I = Ce / (Ca + Ce) で、Ce は import 先のディレクトリ数、Ca は import 元のディレクトリ数 (どちらも `dagayn/` 配下だけ。関数の中・`if TYPE_CHECKING:` の中・相対 import も含む。`from パッケージ import サブモジュール` はサブモジュールのファイルへの import、それ以外の名前は `__init__.py` への import)。D は小数第 2 位まで四捨五入し、形式は \"dagayn/a: 0.50\"。",
+   "repository": "this repository"
+  },
+  "HTESTS": {
+   "kind": "symbols",
+   "truth": [
+    "tests/test_termui.py::test_progress_bar_update_min_steps",
+    "tests/test_termui.py::test_progressbar_eta",
+    "tests/test_termui.py::test_progressbar_format_bar",
+    "tests/test_termui.py::test_progressbar_format_eta",
+    "tests/test_termui.py::test_progressbar_format_pos",
+    "tests/test_termui.py::test_progressbar_format_progress_line",
+    "tests/test_termui.py::test_progressbar_format_progress_line_with_show_func",
+    "tests/test_termui.py::test_progressbar_hidden",
+    "tests/test_termui.py::test_progressbar_init_exceptions",
+    "tests/test_termui.py::test_progressbar_is_iterator",
+    "tests/test_termui.py::test_progressbar_item_show_func",
+    "tests/test_termui.py::test_progressbar_iter_outside_with_exceptions",
+    "tests/test_termui.py::test_progressbar_length_hint",
+    "tests/test_termui.py::test_progressbar_strip_regression",
+    "tests/test_termui.py::test_progressbar_time_per_iteration",
+    "tests/test_termui.py::test_progressbar_update",
+    "tests/test_termui.py::test_progressbar_update_with_item_show_func",
+    "tests/test_termui.py::test_progressbar_yields_all_items"
+   ],
+   "prompt": "`tests/` のテスト関数のうち、関数 `progressbar` (src/click/termui.py) を、直接、または補助関数を何段か経由して呼び出すものをすべて挙げてください (入れ子の関数は、外側のテスト関数で挙げる)。呼び出しは、ソースに書かれた呼び出し式だけを数え、辞書のハンドラ表や文字列を経由するものは数えない。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。",
+   "repository": "https://github.com/pallets/click 934813e4d421071a1b3db3973c02fe2721359a6e"
+  },
+  "HDEAD": {
+   "kind": "symbols",
+   "truth": [
+    "rich/console.py::_svg_hash"
+   ],
+   "prompt": "`rich/` 配下の Python の関数・メソッドのうち、その名前が定義箇所以外にリポジトリのどこにも (コード・テスト・文書・文字列のいずれにも) 現れず、使われていないものをすべて挙げてください。フレームワークや言語が名前で呼び出すもの (`__new__` のような特殊メソッド、logging.Handler の emit) は除きます。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。",
+   "repository": "https://github.com/Textualize/rich 72e3bb33d44fd96881f7742b77137983907a942f"
+  },
+  "HSDP": {
+   "kind": "strings",
+   "truth": [
+    "scrapy -> scrapy/commands",
+    "scrapy -> scrapy/core",
+    "scrapy -> scrapy/core/downloader",
+    "scrapy -> scrapy/spiders",
+    "scrapy/core -> scrapy/pipelines",
+    "scrapy/core/downloader -> scrapy/core/downloader/handlers",
+    "scrapy/http -> scrapy",
+    "scrapy/http -> scrapy/http/request",
+    "scrapy/http -> scrapy/http/response",
+    "scrapy/http -> scrapy/utils",
+    "scrapy/http/request -> scrapy",
+    "scrapy/http/request -> scrapy/http/response",
+    "scrapy/spiders -> scrapy/linkextractors",
+    "scrapy/utils -> scrapy",
+    "scrapy/utils -> scrapy/core",
+    "scrapy/utils -> scrapy/selector",
+    "scrapy/utils -> scrapy/spiders"
+   ],
+   "prompt": "`scrapy/` 配下を、.py ファイルのあるディレクトリ単位で見て、安定依存の原則 (SDP) に反する依存をすべて挙げてください。ディレクトリ A のファイルが別のディレクトリ B のファイルを import していれば依存 A -> B とします (関数の中・`if TYPE_CHECKING:` の中・相対 import も含む。`from パッケージ import サブモジュール` はサブモジュールのファイルへの import、それ以外の名前は `__init__.py` への import)。不安定度は I = Ce / (Ca + Ce) で、Ce は依存先のディレクトリ数、Ca は依存元のディレクトリ数 (どちらも `scrapy/` 配下だけ)。A の I が B の I より小さい依存 A -> B が違反です。形式は \"scrapy/a -> scrapy/b\"。",
+   "repository": "https://github.com/scrapy/scrapy b1f9e56693cd2000ddcea922306f726f3e9339af"
+  }
+ }
+}

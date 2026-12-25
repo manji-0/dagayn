@@ -584,14 +584,15 @@
      "tags": []
     }
    },
-   "description": "Map the repository's units and report structural findings.\n\n``overview`` returns ``units`` (the crates, packages, and modules the\nmanifests declare), ``unit_edges`` (the dependencies between two units;\n``declared`` when a manifest lists one), and\n``findings``: ``import_cycle`` (with the imports to cut),\n``unstable_dependency``, ``untested_core``, ``broken_doc_link``. An empty\n``findings`` list means nothing structural to act on.\n``detail_level=\"standard\"`` adds each unit's ``surface``.\n\nimport_cycles: every simple cycle the resolved imports form between\n``scope_kind`` scopes, each starting at its smallest scope\n(``standard`` adds one import per hop); ``results_complete`` says\nwhether the list is whole.",
+   "description": "Map the repository's units and report structural findings.\n\n``overview`` returns ``units`` (the crates, packages, and modules the\nmanifests declare), ``unit_edges`` (the dependencies between two units;\n``declared`` when a manifest lists one), and\n``findings``: ``import_cycle`` (with the imports to cut),\n``unstable_dependency``, ``untested_core``, ``broken_doc_link``. An empty\n``findings`` list means nothing structural to act on.\n``detail_level=\"standard\"`` adds each unit's ``surface``.\n\nimport_cycles: every simple cycle the resolved imports form between\n``scope_kind`` scopes, each starting at its smallest scope\n(``standard`` adds one import per hop); ``results_complete`` says\nwhether the list is whole.\n\nstability: Ca, Ce, and instability of every ``scope_kind`` scope, its\nabstractness and distance from the main sequence (SAP), and every\ndependency between scopes, those against the Stable Dependencies\nPrinciple (SDP) marked.",
    "inputSchema": {
     "properties": {
      "mode": {
       "default": "overview",
       "enum": [
        "overview",
-       "import_cycles"
+       "import_cycles",
+       "stability"
       ],
       "type": "string"
      },
@@ -612,7 +613,7 @@
        "directory"
       ],
       "type": "string",
-      "description": "(import_cycles) \"package\" (declared units; default),\n\"directory\", or \"file\"."
+      "description": "(import_cycles, stability) \"package\" (declared units;\ndefault), \"directory\", or \"file\"."
      },
      "unit_filter": {
       "anyOf": [
@@ -627,7 +628,7 @@
        }
       ],
       "default": null,
-      "description": "(import_cycles) Scope-key prefixes to keep."
+      "description": "(import_cycles, stability) Scope-key prefixes to keep."
      },
      "repo_root": {
       "anyOf": [
@@ -667,7 +668,7 @@
        }
       ],
       "default": null,
-      "description": "(import_cycles) Count only these import edges, as\nquery_graph's: \"statement\" leaves out lazy exports and Markdown."
+      "description": "(import_cycles, stability) Count only these import edges, as\nquery_graph's: \"statement\" leaves out lazy exports and Markdown."
      }
     },
     "type": "object",

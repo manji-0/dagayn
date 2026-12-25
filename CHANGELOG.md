@@ -4,6 +4,14 @@ All notable changes to `dagayn` are documented here.
 
 ## Unreleased
 
+### Added
+
+- `architecture_analysis_tool(mode="stability")` lists Ca, Ce, and
+  instability of every declared unit, directory, or file (`scope_kind`), its
+  abstractness and distance from the main sequence, and every dependency
+  between them, those against the Stable Dependencies Principle marked. Its
+  imports are the ones `import_cycles` counts.
+
 ### Changed
 
 - **Breaking:** over MCP, `flow_tool`, `architecture_analysis_tool`, and
