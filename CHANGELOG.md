@@ -52,6 +52,10 @@ All notable changes to `dagayn` are documented here.
 
 ### Fixed
 
+- Python: an absolute import resolves to a package in a src layout
+  (`import pkg` in `tests/` to `src/pkg/`). It was left unresolved, so the
+  graph had no import, call, or test edge from the tests of such a project
+  to its code. The next update re-parses Python files.
 - `refactor_tool(mode="rename")` edits a name on its own line of a bracketed
   import (`from x import (` ..., `import {` ... `} from`), and an
   import from a file that only passes the name on. It left both as they were,

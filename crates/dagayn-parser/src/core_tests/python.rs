@@ -510,6 +510,56 @@ fn python_third_party_calls_target_their_package() {
 }
 
 #[test]
+fn python_imports_reach_a_src_layout_package() {
+    let mut root = std::env::temp_dir();
+    root.push(format!("dagayn-python-src-layout-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    // `libs/two` is a workspace member with a src layout of its own;
+    // `tests/local.py` is nearer than `src/local.py`.
+    for (file, text) in [
+        ("src/pkg/__init__.py", ""),
+        ("src/pkg/core.py", "def run():\n    pass\n"),
+        ("src/local.py", "def near():\n    pass\n"),
+        ("tests/local.py", "def near():\n    pass\n"),
+        ("libs/two/src/two/api.py", "def call():\n    pass\n"),
+    ] {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let targets = |file: &str, source: &str, kind: &str| {
+        let (_, edges) =
+            RustOwnedParser::new().parse_file_in_repo(Some(&root), file, source.as_bytes());
+        edges
+            .into_iter()
+            .filter(|edge| edge.kind == kind)
+            .map(|edge| edge.target.to_string())
+            .collect::<Vec<_>>()
+    };
+    let source = "import pkg\nfrom pkg.core import run\nfrom local import near\n\ndef test_run():\n    run()\n    near()\n";
+    assert_eq!(
+        targets("tests/test_run.py", source, "IMPORTS_FROM"),
+        ["src/pkg/__init__.py", "src/pkg/core.py", "tests/local.py"]
+    );
+    assert_eq!(
+        targets("tests/test_run.py", source, "CALLS"),
+        ["src/pkg/core.py::run", "tests/local.py::near"]
+    );
+    let member = "from two.api import call\n\ndef test_call():\n    call()\n";
+    assert_eq!(
+        targets("libs/two/tests/test_api.py", member, "CALLS"),
+        ["libs/two/src/two/api.py::call"]
+    );
+    // Only a member's own files see its src directory: elsewhere `two` is an
+    // external package.
+    assert_eq!(
+        targets("tests/test_two.py", member, "IMPORTS_FROM"),
+        ["two"]
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn python_lazy_exports_are_imports() {
     let mut root = std::env::temp_dir();
     root.push(format!("dagayn-python-lazy-{}", std::process::id()));
