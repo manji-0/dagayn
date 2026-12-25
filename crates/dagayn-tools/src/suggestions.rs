@@ -836,6 +836,12 @@ fn sort_key(s: &Value) -> (i64, i64, i64, i64, i64, f64, String) {
 
 /// `suggest_refactorings(store)`.
 pub(crate) fn suggest_refactorings(store: &GraphStore) -> Option<Vec<Value>> {
+    let dead = find_dead_code(store, None, None)?;
+    suggestions_with(store, dead)
+}
+
+/// [`suggest_refactorings`] given what [`find_dead_code`] found.
+fn suggestions_with(store: &GraphStore, dead: Vec<Value>) -> Option<Vec<Value>> {
     let mut suggestions = Vec::new();
     let rows = store.get_communities_list().ok()?;
     let mut node_community: HashMap<String, i64> = HashMap::new();
@@ -850,7 +856,6 @@ pub(crate) fn suggest_refactorings(store: &GraphStore) -> Option<Vec<Value>> {
         // a function (docs/plans/REFACTOR-TOOL-TARGET.md#decisions-2026-10-07).
     }
 
-    let dead = find_dead_code(store, None, None)?;
     let dead_qns: HashSet<String> = dead
         .iter()
         .filter_map(|d| d["qualified_name"].as_str().map(str::to_string))
@@ -940,9 +945,10 @@ pub(crate) fn suggest_refactorings(store: &GraphStore) -> Option<Vec<Value>> {
 
 /// `_apply_stability_policy_to_suggestions`.
 /// The suggestions `refactor_tool(mode="suggest")` lists: every one, with
-/// the stable-component policy applied.
-pub(crate) fn ranked_suggestions(store: &GraphStore) -> Option<Vec<Value>> {
-    let mut suggestions = suggest_refactorings(store)?;
+/// the stable-component policy applied. `dead` is what [`find_dead_code`]
+/// found.
+pub(crate) fn ranked_suggestions(store: &GraphStore, dead: Vec<Value>) -> Option<Vec<Value>> {
+    let mut suggestions = suggestions_with(store, dead)?;
     let snapshot = crate::architecture::Snapshot::read(store)?;
     let view = crate::architecture::View::review();
     let scopes = crate::architecture::ScopeGraph::new(&snapshot.dependencies(&view));

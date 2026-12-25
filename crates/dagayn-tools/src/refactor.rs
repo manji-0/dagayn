@@ -176,10 +176,9 @@ const FINDINGS_PER_KIND: usize = 10;
 /// fixtures (docs/plans/REFACTOR-TOOL-TARGET.md#finding-kinds), each file's
 /// first before any file's second, so one survey or generated file cannot
 /// fill every slot (docs/plans/OPEN-MEASUREMENTS.md#refactor-suggestions).
-fn unused_symbol_findings(store: &dagayn_graph::GraphStore) -> Option<(Vec<Value>, usize)> {
-    let report = crate::dead_code::dead_code_report(store, None, None)?;
+fn unused_symbol_findings(report: &crate::dead_code_verify::Verified) -> (Vec<Value>, usize) {
     if report.verification.status == "unavailable" {
-        return Some((Vec::new(), 0));
+        return (Vec::new(), 0);
     }
     let verification = report.verification.value();
     let mut per_file: HashMap<String, usize> = HashMap::new();
@@ -217,14 +216,14 @@ fn unused_symbol_findings(store: &dagayn_graph::GraphStore) -> Option<(Vec<Value
     // Stable: within a rank, the report's order stands.
     found.sort_by_key(|(rank, _)| *rank);
     let omitted = found.len().saturating_sub(FINDINGS_PER_KIND);
-    Some((
+    (
         found
             .into_iter()
             .take(FINDINGS_PER_KIND)
             .map(|(_, finding)| finding)
             .collect(),
         omitted,
-    ))
+    )
 }
 
 fn suggest(
@@ -233,13 +232,14 @@ fn suggest(
     answerability: &Answerability,
     detail_level: &str,
 ) -> Option<Ordered> {
-    let suggestions = crate::suggestions::ranked_suggestions(store)?;
+    let report = crate::dead_code::dead_code_report(store, None, None)?;
+    let (unused, unused_omitted) = unused_symbol_findings(&report);
+    let suggestions = crate::suggestions::ranked_suggestions(store, report.dead)?;
     let splits: Vec<&Value> = suggestions
         .iter()
         .filter(|s| s["type"] == "split")
         .collect();
     let hotspots = crate::refactor_findings::complex_hotspots(store, root, &splits);
-    let (unused, unused_omitted) = unused_symbol_findings(store)?;
 
     let mut findings: Vec<Value> = unused;
     let mut omitted = Map::new();

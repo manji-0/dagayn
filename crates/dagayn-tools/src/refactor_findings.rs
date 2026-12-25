@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::process::Command;
 
-use dagayn_graph::GraphStore;
+use dagayn_graph::{GraphNode, GraphStore};
+use rayon::prelude::*;
 use serde_json::{Value, json};
 
 /// The window `complex_hotspot` counts commits in.
@@ -54,7 +55,7 @@ pub(crate) fn complex_hotspots(
     for file in git_lines(root, &["log", WINDOW, "--format=", "--name-only"])? {
         *file_commits.entry(file).or_default() += 1;
     }
-    let mut found: Vec<(usize, Value)> = Vec::new();
+    let mut candidates: Vec<(&Value, GraphNode, String)> = Vec::new();
     for split in splits {
         let Some(qn) = split["symbols"].get(0).and_then(Value::as_str) else {
             continue;
@@ -69,8 +70,20 @@ pub(crate) fn complex_hotspots(
         if file_commits.get(&rel).copied().unwrap_or(0) < HOTSPOT_MIN_COMMITS {
             continue;
         }
-        let range = format!("-L{},{}:{rel}", node.line_start, node.line_end);
-        let Some(commits) = git_lines(root, &["log", WINDOW, "--format=%H", "-s", &range]) else {
+        candidates.push((split, node, rel));
+    }
+    // Following a function's lines through history takes git tens of
+    // milliseconds each.
+    let histories: Vec<Option<Vec<String>>> = candidates
+        .par_iter()
+        .map(|(_, node, rel)| {
+            let range = format!("-L{},{}:{rel}", node.line_start, node.line_end);
+            git_lines(root, &["log", WINDOW, "--format=%H", "-s", &range])
+        })
+        .collect();
+    let mut found: Vec<(usize, Value)> = Vec::new();
+    for ((split, node, _), commits) in candidates.into_iter().zip(histories) {
+        let Some(commits) = commits else {
             continue;
         };
         if commits.len() < HOTSPOT_MIN_COMMITS {

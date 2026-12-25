@@ -1,3 +1,5 @@
+use dagayn_build::db_path_for_build;
+use dagayn_graph::GraphStore;
 use serde_json::{Value, json};
 
 use crate::common::{Repo, answer, declines};
@@ -39,6 +41,31 @@ fn refactor_suggest_does_not_let_one_file_fill_every_unused_slot() {
     let mut sorted = corpus.clone();
     sorted.sort_unstable();
     assert_eq!(corpus, sorted);
+}
+
+#[test]
+fn a_class_called_through_its_name_is_no_dead_code_candidate() {
+    // dagayn: tests crates/dagayn-tools/src/dead_code.rs::graph_candidate_records
+    let repo = Repo::new("refactor-receivers", true);
+    // Only the call to its method ties `Service` to a use.
+    repo.write(
+        "a.py",
+        "class Service:\n    def create():\n        pass\n\n\ndef run():\n    Service.create()\n",
+    );
+    repo.write("b.py", "class Serv:\n    pass\n");
+    repo.build();
+    let db = db_path_for_build(&repo.0).expect("db path");
+    let store = GraphStore::open(&db).expect("store");
+    let candidates = dagayn_tools::graph_dead_code_candidates_json(&store, Some("Class"), None)
+        .expect("candidates");
+    let candidates: Value = serde_json::from_str(&candidates).expect("JSON");
+    let names: Vec<&str> = candidates
+        .as_array()
+        .expect("list")
+        .iter()
+        .filter_map(|item| item["name"].as_str())
+        .collect();
+    assert_eq!(names, ["Serv"]);
 }
 
 #[test]
