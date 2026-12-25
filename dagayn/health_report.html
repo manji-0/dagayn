@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>__TITLE__</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f5;--s:#fff;--t:#191919;--m:#666;--g:#e4e4e2;--c1:#257de0;--c2:#f47230}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111;--s:#191919;--t:#efefef;--m:#9c9c9c;--g:#333;--c1:#338ced;--c2:#e76624}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px/1.6 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:28px 20px 60px}
+h1{font-size:22px;margin:0}
+h2{font-size:16px;margin:0 0 2px}p{margin:4px 0;color:var(--m)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:20px 0}
+.card{background:var(--s);border-radius:10px;padding:16px 18px}
+.tiles b{display:block;font-size:26px;font-weight:600;line-height:1.3}
+.tiles span{color:var(--m);font-size:12.5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:12px}section.card{margin-top:12px}svg{width:100%;height:auto;display:block}svg text{fill:var(--m);font-size:11.5px}svg text.l{fill:var(--t);font-size:12px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--m);margin:6px 0}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--g);font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child,.x td,.x th{text-align:left}
+th{color:var(--m);font-weight:500}
+.bar{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--g);vertical-align:middle;margin-left:8px}
+.bar i{display:block;height:6px;border-radius:3px;background:var(--c1)}
+#tip{position:fixed;pointer-events:none;background:var(--s);border:1px solid var(--g);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 16px #0003;display:none;max-width:320px;z-index:2}#tip b{display:block}details{margin-top:6px}summary{cursor:pointer}
+@media(max-width:520px){.two{grid-template-columns:1fr}}
+button{margin-top:10px;font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--g);border-radius:6px;padding:4px 10px;cursor:pointer}
+</style>
+<main>
+<h1 id="title"></h1>
+<p id="subtitle"></p>
+<div class="tiles" id="tiles"></div>
+<div class="two">
+<div class="card"><h2>Stability and test density</h2><p>A change to a stable scope reaches many others. Below the dashed line, tests fall short of that.</p><div class="key" id="density-key"></div><div id="density"></div></div>
+<div class="card"><h2>Abstractness and instability (SAP)</h2><p>The further below the dashed line (the main sequence) on the left, the more others rest on concrete code.</p><div class="key" id="sap-key"></div><div id="sap"></div></div>
+</div>
+<section class="card"><h2 id="order-title"></h2><p>Widest shortfall × users first.</p><div class="wrap"><table id="order"></table></div></section>
+<section class="card"><h2>Dependencies against stability (SDP)</h2><p id="sdp-note"></p><div class="wrap"><table id="sdp" class="x"></table></div></section>
+<section class="card"><h2>Import cycles (ADP)</h2><div id="cycles"></div></section>
+</main>
+<div id="tip"></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const percent = value => Math.round(value * 100) + "%";
+const fixed = value => value == null ? "—" : value.toFixed(2);
+const fill = (node, attributes, text) => {
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  if (text != null) node.textContent = text;
+  return node;
+};
+const el = (tag, attributes = {}, text) => fill(document.createElement(tag), attributes, text);
+const svg = (tag, attributes = {}, text) =>
+  fill(document.createElementNS("http://www.w3.org/2000/svg", tag), attributes, text);
+
+const KINDS = {directory: ["directory", "directories"], file: ["file", "files"], package: ["package", "packages"]};
+const [one, many] = KINDS[data.scope_kind];
+const highlighted = new Set(data.highlights);
+const dense = data.scopes.filter(row => row.density != null);
+const typed = data.scopes.filter(row => row.abstractness != null);
+
+$("title").textContent = data.repo + ": structure and tests";
+$("subtitle").textContent = `${data.scopes.length} ${many}${data.prefixes.length ? " under " + data.prefixes.join(", ") : ""}. ` +
+  (data.measured
+    ? "Test density is the share of functions the test run entered (LCOV line coverage)."
+    : "Test density is the share of functions a test reaches in the call graph. It is an estimate: calls decided at run time are missing, so read a shortfall as a candidate. Pass --coverage to measure it.");
+
+const inCycles = data.groups.reduce((sum, group) => sum + group.length, 0);
+const packages = data.packages;
+const cycles = data.groups.length ? `Groups: ${data.groups.length}, the largest of ${data.groups[0].length}` : "No cycles";
+for (const [label, value, note] of [
+  [`ADP: ${many} in an import cycle`, `${inCycles} / ${data.scopes.length}`,
+    cycles + (packages ? `. Packages: ${packages.in_cycles} / ${packages.count}` : "")],
+  ["SDP: dependencies against stability", `${data.against_sdp.length} / ${data.dependency_count}`,
+    "On a less stable scope" + (packages ? `. Between packages: ${packages.against_sdp} / ${packages.dependencies}` : "")],
+  ["SAP: stable but concrete", data.rigid,
+    `Stability ≥ 0.7, abstractness ≤ 0.3, 3 or more users. ${data.with_abstract_types} of ${data.typed} ${many} have an abstract type`],
+  [data.measured ? "Short of tests" : "Maybe short of tests (estimate)", data.short,
+    "Density 10 points or more below stability, 2 or more users"],
+]) {
+  const tile = el("div", {class: "card"});
+  tile.append(el("span", {}, label), el("b", {}, value), el("span", {}, note));
+  $("tiles").append(tile);
+}
+
+const tip = $("tip");
+function showTip(row, target) {
+  tip.replaceChildren(el("b", {}, row.scope), ...[
+    row.density == null ? "Test density not known" : `Test density ${percent(row.density)} (stability ${fixed(row.stability)})`,
+    `Used by ${row.users}, uses ${row.uses}, ${row.functions} functions`,
+    row.abstractness == null ? "No types, so no SAP measure" : `Abstractness ${fixed(row.abstractness)}, distance ${fixed(row.distance)}`,
+  ].map(text => el("div", {}, text)));
+  tip.style.display = "block";
+  const box = target.getBoundingClientRect();
+  tip.style.left = Math.max(4, Math.min(box.right + 8, innerWidth - 330)) + "px";
+  tip.style.top = Math.min(box.top, innerHeight - 110) + "px";
+}
+
+function plot(id, rows, x, y, xLabel, yLabel, reference, yTick) {
+  const W = 520, H = 400, left = 48, right = 16, top = 16, bottom = 44;
+  const X = value => left + value * (W - left - right), Y = value => H - bottom - value * (H - bottom - top);
+  const radius = row => Math.min(26, 4 + Math.sqrt(row.users) * 2.6);
+  const chart = svg("svg", {viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": `${yLabel} by ${xLabel}`});
+  for (const tick of [0, .25, .5, .75, 1]) chart.append(
+    svg("line", {x1: left, x2: W - right, y1: Y(tick), y2: Y(tick), stroke: "var(--g)"}),
+    svg("text", {x: left - 8, y: Y(tick) + 4, "text-anchor": "end"}, yTick(tick)),
+    svg("text", {x: X(tick), y: H - bottom + 17, "text-anchor": "middle"}, tick));
+  chart.append(
+    svg("text", {x: (left + W - right) / 2, y: H - 6, "text-anchor": "middle"}, xLabel),
+    svg("line", {x1: X(0), y1: Y(reference[0]), x2: X(1), y2: Y(reference[1]), stroke: "var(--m)", "stroke-width": 1.5, "stroke-dasharray": "6 4"}));
+  const drawn = [...rows].sort((a, b) => highlighted.has(a.scope) - highlighted.has(b.scope) || b.users - a.users);
+  for (const row of drawn) {
+    const marked = highlighted.has(row.scope);
+    chart.append(svg("circle", {cx: X(x(row)), cy: Y(y(row)), r: radius(row), fill: marked ? "var(--c2)" : "var(--c1)", "fill-opacity": marked ? .95 : .6, stroke: "var(--s)", "stroke-width": 2}));
+  }
+  const labels = [];
+  for (const row of drawn.filter(row => highlighted.has(row.scope))) {
+    const name = row.scope.length > 30 ? "…" + row.scope.slice(-29) : row.scope, width = name.length * 6.8;
+    const cx = X(x(row)), cy = Y(y(row)), r = radius(row), after = cx + r + 6 + width < W - 4;
+    const start = after ? cx + r + 6 : cx - r - 6 - width;
+    let at = cy > H - bottom - 10 ? cy - r - 8 : cy + 4;
+    const step = cy > H / 2 ? -14 : 14;
+    while (labels.some(([left, y, wide]) => Math.abs(y - at) < 14 && start < left + wide && left < start + width)) at += step;
+    labels.push([start, at, width]);
+    if (Math.abs(at - cy - 4) > 3) chart.append(svg("line", {x1: cx, y1: cy, x2: after ? start - 2 : start + width + 2, y2: at - 4, stroke: "var(--m)"}));
+    chart.append(svg("text", {class: "l", x: after ? start : start + width, y: at, "text-anchor": after ? "start" : "end", stroke: "var(--s)", "stroke-width": 3, "paint-order": "stroke"}, name));
+  }
+  for (const row of drawn) {
+    const target = svg("circle", {cx: X(x(row)), cy: Y(y(row)), r: Math.max(12, radius(row)), fill: "transparent", tabindex: 0, role: "img", "aria-label": row.scope});
+    for (const event of ["pointerenter", "focus"]) target.addEventListener(event, () => showTip(row, target));
+    for (const event of ["pointerleave", "blur"]) target.addEventListener(event, () => { tip.style.display = "none"; });
+    chart.append(target);
+  }
+  $(id).append(chart);
+}
+
+function key(id, reference) {
+  const swatch = (color, text) => {
+    const item = el("span"), dot = el("i");
+    dot.style.background = `var(${color})`;
+    item.append(dot, text);
+    return item;
+  };
+  if (highlighted.size) $(id).append(swatch("--c2", "Look here first"), swatch("--c1", "Other " + many));
+  $(id).append(el("span", {}, "Size = users"), el("span", {}, "┄ " + reference));
+}
+key("density-key", "density = stability");
+key("sap-key", "A + I = 1");
+plot("density", dense, row => row.stability, row => row.density, "Stability (1 − I)", "Test density", [0, 1], percent);
+plot("sap", typed, row => row.instability, row => row.abstractness, "Instability I", "Abstractness A", [1, 0], tick => tick);
+
+const cells = (tag, values) => {
+  const row = el("tr");
+  row.append(...values.map(value => value instanceof Node ? value : el(tag, {}, value)));
+  return row;
+};
+$("order-title").textContent = data.measured ? "Where to add tests" : "Where to check for missing tests (estimate)";
+const order = $("order"), SHOWN = 15;
+order.append(cells("th", [one[0].toUpperCase() + one.slice(1), "Short by", "Stability", "Test density", "Users", "Uses", "Functions", "Abstractness", "Distance"]));
+const hidden = [];
+dense.forEach((row, index) => {
+  const density = el("td", {}, percent(row.density)), bar = el("span", {class: "bar"}), level = el("i");
+  level.style.width = percent(row.density);
+  bar.append(level);
+  density.append(bar);
+  const line = cells("td", [row.scope, row.gap ? percent(row.gap) : "—", fixed(row.stability), density, row.users, row.uses, row.functions, fixed(row.abstractness), fixed(row.distance)]);
+  if (index >= SHOWN) { line.hidden = true; hidden.push(line); }
+  order.append(line);
+});
+if (hidden.length) {
+  const button = el("button", {}, `Show ${hidden.length} more`);
+  button.onclick = () => { hidden.forEach(line => { line.hidden = false; }); button.remove(); };
+  order.parentElement.after(button);
+}
+
+const against = data.against_sdp, LISTED = 30;
+$("sdp-note").textContent = against.length
+  ? `${against.length} in all, widest gap first${against.length > LISTED ? `; the first ${LISTED} are listed` : ""}. Every import counts, also one inside a function or for type checking only.`
+  : "None.";
+if (against.length) $("sdp").append(cells("th", ["From", "To", "Rise in I", "First import"]));
+for (const each of against.slice(0, LISTED)) $("sdp").append(cells("td", [each.from, each.to, "+" + fixed(each.rise), `${each.file}:${each.line}`]));
+
+if (!data.groups.length) $("cycles").append(el("p", {}, "None."));
+for (const group of data.groups) {
+  const details = el("details");
+  details.append(el("summary", {}, `${group.length}: ${group.slice(0, 3).join(", ")}${group.length > 3 ? ", …" : ""}`), el("p", {}, group.join(", ")));
+  $("cycles").append(details);
+}
+</script>
+</html>

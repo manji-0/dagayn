@@ -60,6 +60,7 @@ def _print_banner() -> None:
     {g}watch{r}       Auto-update on file changes
     {g}status{r}      Show graph statistics
     {g}detect-changes{r} Analyze change impact {d}(review findings){r}
+    {g}report{r}      Write an HTML page of structural health and test density
     {g}register{r}    Register a repository in the multi-repo registry
     {g}unregister{r}  Remove a repository from the registry
     {g}repos{r}       List registered repositories
