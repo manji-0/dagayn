@@ -16,6 +16,9 @@ All notable changes to `dagayn` are documented here.
 - C# no longer carries a local grammar patch: tree-sitter-c-sharp 0.25.1
   parses `#if` around a binary operand and around initializer elements on
   its own.
+- `review_tool(mode="changes")` answers faster on a change of many files: it
+  reads the files' base versions through one git process instead of one or two
+  per file, parses them in parallel, and lists the graph's files once.
 
 ### Fixed
 

@@ -8,28 +8,23 @@
 //! commit `@` through the backing git directory; an SVN working copy reads
 //! `svn diff`. `None` wherever this cannot reproduce Python.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
-use dagayn_build::parse_batch::sha256_hex;
+use dagayn_build::parse_batch::{par_map_with_parser, sha256_hex};
 use dagayn_build::{is_safe_git_ref, jj, svn};
 use dagayn_graph::{GraphEdge, GraphNode, GraphStore};
+use dagayn_parser::NodeKind;
 use serde_json::{Map, Value, json};
 
+use crate::base_symbols::base_sources;
 use crate::coverage::splitlines;
 use crate::query::{edge_dict, node_dict};
 
 /// Changed line ranges per repo-relative path, in path order.
 pub(crate) type Ranges = BTreeMap<String, Vec<(i64, i64)>>;
-
-fn git(root: &Path, args: &[&str]) -> Option<std::process::Output> {
-    Command::new("git")
-        .args(args)
-        .current_dir(root)
-        .output()
-        .ok()
-}
 
 /// `parse_diff_result`'s answer: the ranges (`ok`), or `base_unresolved`.
 pub(crate) enum DiffParse {
@@ -276,10 +271,23 @@ fn join(root: &Path, rel: &str) -> String {
         .into_owned()
 }
 
+/// SQLite's `text LIKE '%' || pattern` for a `pattern` without `%`: ASCII
+/// case is ignored and `_` stands for any character.
+fn like_suffix(text: &str, pattern: &str) -> bool {
+    let mut text = text.chars().rev();
+    pattern.chars().rev().all(|wanted| {
+        text.next()
+            .is_some_and(|found| wanted == '_' || wanted.eq_ignore_ascii_case(&found))
+    })
+}
+
 struct Context<'a> {
     store: &'a GraphStore,
     root: &'a Path,
     renames: HashMap<String, String>,
+    /// Every path the graph has a node for, read on the first
+    /// [`Context::files_matching`].
+    files: OnceCell<Vec<String>>,
 }
 
 impl Context<'_> {
@@ -288,6 +296,26 @@ impl Context<'_> {
             .get(rel)
             .filter(|old| !old.is_empty())
             .or_else(|| self.renames.get(file_path).filter(|old| !old.is_empty()))
+    }
+
+    /// `GraphStore::get_files_matching` over one listing of the graph's
+    /// files: the query scans every node, and a review asks once per file
+    /// the graph does not have.
+    fn files_matching(&self, pattern: &str) -> Option<Vec<String>> {
+        if pattern.contains('%') {
+            return self.store.get_files_matching(pattern).ok();
+        }
+        if self.files.get().is_none() {
+            let _ = self.files.set(self.store.get_files_matching("").ok()?);
+        }
+        let files = self.files.get()?;
+        Some(
+            files
+                .iter()
+                .filter(|file| like_suffix(file, pattern))
+                .cloned()
+                .collect(),
+        )
     }
 
     /// `_nodes_for_changed_file`.
@@ -306,7 +334,7 @@ impl Context<'_> {
             }
         }
         if nodes.is_empty() {
-            for matched in self.store.get_files_matching(&rel).ok()? {
+            for matched in self.files_matching(&rel)? {
                 nodes.extend(self.store.get_nodes_by_file(&matched).ok()?);
             }
         }
@@ -384,7 +412,7 @@ fn map_changes(
             add(join(ctx.root, old));
         }
         let graph_paths = if candidates.is_empty() {
-            let matched = ctx.store.get_files_matching(&rel).ok()?;
+            let matched = ctx.files_matching(&rel)?;
             let mut found = Vec::new();
             for path in matched {
                 if !path.is_empty() && !found.contains(&path) {
@@ -497,87 +525,55 @@ fn base_entity_sets(
     base: &str,
     changed: &[GraphNode],
 ) -> (HashSet<String>, HashSet<EdgeSignature>) {
+    let mut seen = HashSet::new();
+    let (rels, displays): (Vec<String>, Vec<String>) = changed
+        .iter()
+        .map(|node| (repo_relative(&node.file_path, root), node.file_path.clone()))
+        .filter(|(rel, _)| seen.insert(rel.clone()))
+        .filter(|(_, display)| dagayn_parser::detect_language(Path::new(display)).is_some())
+        .unzip();
+    let files: Vec<(String, Vec<u8>)> = displays
+        .into_iter()
+        .zip(base_sources(root, base, &rels))
+        .filter_map(|(display, source)| Some((display, source?)))
+        .collect();
+    let per_file = par_map_with_parser(files, |parser, (display, source)| {
+        let parsed_as = parser_path(Path::new(&display));
+        let text = |value: &str| normalize_path_string(value, &parsed_as, &display);
+        let (nodes, edges) = parser.parse_file_in_repo(None, &parsed_as, &source);
+        let node_qns: Vec<String> = nodes
+            .iter()
+            .map(|node| {
+                // `_node_qn`.
+                let file_path = text(&node.file_path);
+                let name = text(&node.name);
+                match (node.kind, node.parent_name.as_deref()) {
+                    (NodeKind::File, _) => file_path,
+                    (_, Some(parent)) if !parent.is_empty() => {
+                        format!("{file_path}::{parent}.{name}")
+                    }
+                    _ => format!("{file_path}::{name}"),
+                }
+            })
+            .collect();
+        let edge_signatures: Vec<EdgeSignature> = edges
+            .iter()
+            .map(|edge| {
+                (
+                    edge.kind.as_str().to_string(),
+                    text(&edge.source),
+                    text(&edge.target),
+                    text(&edge.file_path),
+                )
+            })
+            .collect();
+        (node_qns, edge_signatures)
+    });
     let mut node_qns = HashSet::new();
     let mut edge_signatures = HashSet::new();
-    let mut display_by_rel: Vec<(String, String)> = Vec::new();
-    for node in changed {
-        let rel = repo_relative(&node.file_path, root);
-        if !display_by_rel.iter().any(|(known, _)| *known == rel) {
-            display_by_rel.push((rel, node.file_path.clone()));
-        }
-    }
-    // `_git_show_file`: in a jj workspace, `base` is resolved (each time in
-    // Python, to the same commit) and shown from the backing git directory.
-    let jj_base = (is_safe_git_ref(base) && jj::is_jj_workspace(root))
-        .then(|| jj::resolve_commit(root, base, None));
-    for (rel, display) in display_by_rel {
-        if !is_safe_git_ref(base) {
-            continue;
-        }
-        let output = match &jj_base {
-            None => git(root, &["show", &format!("{base}:{rel}")]),
-            Some(None) => None,
-            Some(Some(resolved)) => jj::git_command(root).and_then(|mut command| {
-                command
-                    .args(["show", &format!("{resolved}:{rel}")])
-                    .output()
-                    .ok()
-            }),
-        };
-        let Some(output) = output else {
-            continue;
-        };
-        if !output.status.success() {
-            continue;
-        }
-        let display_path = Path::new(&display);
-        if dagayn_parser::detect_language(display_path).is_none() {
-            continue;
-        }
-        let parser = parser_path(display_path);
-        let parsed = dagayn_parser::parse_rust_owned_file_compact_json(&parser, &output.stdout);
-        let Ok(Value::Array(parts)) = serde_json::from_str::<Value>(&parsed) else {
-            continue;
-        };
-        let text = |value: &Value| {
-            value
-                .as_str()
-                .map(|s| normalize_path_string(s, &parser, &display))
-        };
-        for node in parts
-            .first()
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            let Some(item) = node.as_array() else {
-                continue;
-            };
-            let kind = item.first().and_then(Value::as_str).unwrap_or("");
-            let name = item.get(1).and_then(text).unwrap_or_default();
-            let file_path = item.get(2).and_then(text).unwrap_or_default();
-            let parent = item.get(6).and_then(Value::as_str);
-            // `_node_qn`.
-            node_qns.insert(match (kind, parent) {
-                ("File", _) => file_path,
-                (_, Some(parent)) if !parent.is_empty() => format!("{file_path}::{parent}.{name}"),
-                _ => format!("{file_path}::{name}"),
-            });
-        }
-        for edge in parts.get(1).and_then(Value::as_array).into_iter().flatten() {
-            let Some(item) = edge.as_array() else {
-                continue;
-            };
-            edge_signatures.insert((
-                item.first()
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string(),
-                item.get(1).and_then(text).unwrap_or_default(),
-                item.get(2).and_then(text).unwrap_or_default(),
-                item.get(3).and_then(text).unwrap_or_default(),
-            ));
-        }
+    for (nodes, edges) in per_file {
+        node_qns.extend(nodes);
+        edge_signatures.extend(edges);
     }
     (node_qns, edge_signatures)
 }
@@ -635,6 +631,7 @@ pub(crate) fn analyze_changes_with(
         store,
         root,
         renames: resolve_git_renames(root, base),
+        files: OnceCell::new(),
     };
     let abs_ranges: Vec<(String, Vec<(i64, i64)>)> = ranges
         .iter()
@@ -810,5 +807,28 @@ mod tests {
             "/r/src/b.py"
         );
         assert_eq!(normalize_path_string("//x", "a", "a"), "/x");
+    }
+
+    #[test]
+    fn like_suffix_answers_as_sqlite_does() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        for text in [
+            "src/a_b.py",
+            "src/aXb.PY",
+            "b.py",
+            "py",
+            "",
+            "src/é_ü.rs",
+            "É.rs",
+        ] {
+            for pattern in ["a_b.py", "A_B.py", "b.py", "", "_.rs", "é.rs", "src/a_b.py"] {
+                let sqlite: bool = conn
+                    .query_row("SELECT ?1 LIKE '%' || ?2", [text, pattern], |row| {
+                        row.get(0)
+                    })
+                    .unwrap();
+                assert_eq!(like_suffix(text, pattern), sqlite, "{text} {pattern}");
+            }
+        }
     }
 }

@@ -49,7 +49,7 @@ fn parse_rust_owned_file_inputs(
 /// Each chunk gets one parser, so its tree-sitter parsers and JavaScript module
 /// caches stay warm across the chunk; a few chunks per thread keep the threads
 /// busy when file sizes vary.
-fn par_map_with_parser<I, T, F>(items: Vec<I>, f: F) -> Vec<T>
+pub fn par_map_with_parser<I, T, F>(items: Vec<I>, f: F) -> Vec<T>
 where
     I: Send,
     T: Send,
