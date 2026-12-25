@@ -68,7 +68,6 @@ fn each_candidate_is_answered_as_its_direct_query() {
         json!({"pattern": "callers_of", "target": "helper"}),
         json!({"pattern": "callers_of", "target": "helper", "depth": 2}),
         json!({"pattern": "callees_of", "target": "helper"}),
-        json!({"pattern": "tests_for", "target": "helper"}),
         json!({"pattern": "children_of", "target": "helper", "detail_level": "full"}),
     ] {
         let reply = answer(&context, "query_graph_tool", call.clone());

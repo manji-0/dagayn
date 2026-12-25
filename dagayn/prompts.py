@@ -64,9 +64,8 @@ def review_changes_prompt(base: str | None = None) -> list[PromptMessage]:
                 f'with `query_graph_tool(pattern="source_of", target=<site>)`.\n'
                 f"   b. contract_doc_not_updated or bridge_touched: read the doc section "
                 f"or the other side of the bridge with `source_of`.\n"
-                f"   c. untested_change: confirm with "
-                f'`query_graph_tool(pattern="tests_for", target=<function>, '
-                f'detail_level="minimal")`.\n'
+                f"   c. untested_change: the graph has no path from a test; search the "
+                f"tests for the function's name and its callers' names.\n"
                 f"   d. tests_to_run: run its `command`.\n"
                 f'4. Call `review_tool(mode="affected_flows"{base_arg}, '
                 f'detail_level="minimal")` '
@@ -174,10 +173,8 @@ def pre_merge_check_prompt(base: str | None = None) -> list[PromptMessage]:
                 "3. For each dangling_reference or unchanged_caller finding: open its "
                 'sites with `query_graph_tool(pattern="source_of", target=<site>)`; '
                 "a site still using the old name or signature is a NO-GO.\n"
-                "4. For each untested_change finding: call "
-                '`query_graph_tool(pattern="tests_for", '
-                'target=<each untested function>, detail_level="minimal")` '
-                "for up to 3 functions.\n"
+                "4. For each untested_change finding: search the tests for the "
+                "function's name and its callers' names, for up to 3 functions.\n"
                 "5. Run the `command` of each tests_to_run finding; check each "
                 "contract_doc_not_updated and bridge_touched finding.\n"
                 '6. Call `refactor_tool(mode="dead_code")` to check for newly dead code.\n'

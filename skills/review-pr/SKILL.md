@@ -59,8 +59,8 @@ retrieval setup.
      were resolved by dagayn alone (or re-parsed by `dagayn update` since the
      last `dagayn build --scip`). When call accuracy matters and SCIP
      indexers are installed, `dagayn build --scip` settles the rest.
-   - Coverage: run or list each `tests_to_run` `command`; confirm an
-     `untested_change` with `query_graph_tool(pattern="tests_for")`.
+   - Coverage: run or list each `tests_to_run` `command`; for an
+     `untested_change`, search the tests for its name and its callers' names.
    - Renamed, moved, or reshaped symbols: open every site of a
      `dangling_reference` or `unchanged_caller` finding with `source_of`.
    - Docs: `docs_for` on changed code, `implementations_of` on changed

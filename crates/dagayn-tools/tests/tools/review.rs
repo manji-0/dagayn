@@ -3,7 +3,7 @@ use std::process::Command;
 use dagayn_tools::{Context, call};
 use serde_json::{Value, json};
 
-use crate::common::{Repo, answer, commit_all, declines};
+use crate::common::{Repo, answer, commit_all, declines, nearest_test};
 
 #[test]
 fn review_answers_affected_flows_from_the_worktree_and_explicit_files() {
@@ -613,22 +613,14 @@ fn a_test_beyond_four_hops_counts_in_rust_and_typescript_and_not_in_python() {
     assert_eq!(untested.len(), 1, "{changes}");
     assert_eq!(untested[0]["targets"], json!(["chain.py::f6"]), "{changes}");
     assert_eq!(untested[0]["evidence"][1]["caller_depth"], 4, "{changes}");
-    let reach = answer(
-        &context,
-        "query_graph_tool",
-        json!({"pattern": "tests_for", "target": "src/lib.rs::f6"}),
-    );
-    assert_eq!(reach["test_reach"]["hops"], 6, "{reach}");
-    assert_eq!(reach["test_reach"]["counts_as_tested"], true, "{reach}");
-    assert_eq!(reach["test_reach"]["hop_limit"], Value::Null, "{reach}");
-    let reach = answer(
-        &context,
-        "query_graph_tool",
-        json!({"pattern": "tests_for", "target": "web/chain.ts::f6"}),
-    );
-    assert_eq!(reach["test_reach"]["hops"], 6, "{reach}");
-    assert_eq!(reach["test_reach"]["counts_as_tested"], true, "{reach}");
-    assert_eq!(reach["test_reach"]["hop_limit"], 8, "{reach}");
+    let reach = nearest_test(&repo, "src/lib.rs::f6");
+    assert_eq!(reach["hops"], 6, "{reach}");
+    assert_eq!(reach["counts_as_tested"], true, "{reach}");
+    assert_eq!(reach["hop_limit"], Value::Null, "{reach}");
+    let reach = nearest_test(&repo, "web/chain.ts::f6");
+    assert_eq!(reach["hops"], 6, "{reach}");
+    assert_eq!(reach["counts_as_tested"], true, "{reach}");
+    assert_eq!(reach["hop_limit"], 8, "{reach}");
 }
 
 #[test]

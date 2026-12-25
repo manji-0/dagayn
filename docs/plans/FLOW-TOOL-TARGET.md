@@ -233,7 +233,7 @@ dispatch site where the chain breaks.
 | `value_use` | code the first symbol reaches, or the top level of a file it goes through, that passes or stores a function | that function |
 
 A possible link is a lead, never an edge: it is not in `paths`, and
-`callers_of`, `tests_for`, and `untested_change` do not see it. SpannerCG
+`callers_of` and `untested_change` do not see it. SpannerCG
 writes such guesses into its graph as `calls` edges; here that would make
 "who calls this" unreliable. Links sort by distance from the two symbols,
 with `unresolved_call` on a name more than 3 functions share last;

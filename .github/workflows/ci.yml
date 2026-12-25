@@ -91,7 +91,7 @@ jobs:
       - name: Run tests with coverage
         run: uv run pytest --tb=short -q -n auto --dist loadfile --cov --cov-report=term-missing --cov-report=json:coverage.json --cov-fail-under=80
       - name: Gate untested_change against the test run's coverage
-        # Builds this repository's graph and asks tests_for's test_reach of
+        # Builds this repository's graph and asks for the nearest test of
         # every Python production function (docs/plans/TEST-REACH-TARGET.md);
         # fails when untested_change's precision or recall drops below its floor.
         run: |
@@ -156,7 +156,7 @@ jobs:
           --ignore-filename-regex 'dagayn-py/' --fail-under-lines 82
       - name: Gate untested_change on Rust against the coverage
         # Writes the same run's coverage per function, builds this
-        # repository's graph, and asks tests_for's test_reach of every Rust
+        # repository's graph, and asks for the nearest test of every Rust
         # production function (docs/plans/TEST-REACH-TARGET.md#rust).
         run: |
           cargo llvm-cov report --json --output-path rust-coverage.json --ignore-filename-regex 'dagayn-py/'
@@ -170,7 +170,7 @@ jobs:
           cache: false
       - name: Gate untested_change on Go against testify's coverage
         # Runs testify v1.12.1's tests with coverage, builds its graph, and
-        # asks tests_for's test_reach of every Go function the listing names
+        # asks for the nearest test of every Go function the listing names
         # (docs/plans/GO-SUPPORT-MEASUREMENTS.md#m2-test-reach-against-go-coverage).
         run: |
           eval/go_test_reach_corpus.sh "$RUNNER_TEMP"
@@ -185,7 +185,7 @@ jobs:
           node-version: "24"
       - name: Gate untested_change on TypeScript against web-ui's coverage
         # Runs cfwdon web-ui's vitest tests with v8 coverage, builds its
-        # graph, and asks tests_for's test_reach of every function the report
+        # graph, and asks for the nearest test of every function the report
         # names (docs/plans/TYPESCRIPT-SUPPORT-MEASUREMENTS.md#the-ci-floor).
         run: |
           eval/ts_test_reach_corpus.sh "$RUNNER_TEMP"

@@ -1,0 +1,91 @@
+tools,id,setup,task,ok,f1,exact,total_tokens,cost_usd,duration_s,turns,tool_calls,dagayn_calls,dagayn_reply_max,dagayn_replies_over_budget,dagayn_tools,mcp_status
+dagayn and Read,000-C1-candidate,tests_for rewrite,C1,True,1.0,1,106596,0.2659,20.31,10,7,4,1084,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,001-C1-candidate,tests_for rewrite,C1,True,1.0,1,109750,0.2826,21.25,12,9,6,1084,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,002-C3-baseline,none,C3,True,1.0,1,71289,0.1659,13.65,5,2,1,2832,0,query_graph_tool,dagayn:connected
+dagayn and Read,003-C1-baseline,none,C1,True,1.0,1,149292,0.2583,21.28,13,9,8,1845,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool refactor_tool refactor_tool refactor_tool,dagayn:connected
+dagayn and Read,004-C2-baseline,none,C2,True,0.9714,0,366721,1.112,59.75,41,37,14,5238,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool,dagayn:connected
+dagayn and Read,005-C3-baseline,none,C3,True,1.0,1,96952,0.2128,16.56,7,4,3,4232,0,query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,006-C2-candidate,tests_for rewrite,C2,True,0.9714,0,204072,0.7705,48.26,27,24,10,6283,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,007-C3-candidate,tests_for rewrite,C3,True,1.0,1,82078,0.2161,15.18,6,3,2,2832,0,query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,008-C2-baseline,none,C2,True,0.9714,0,226593,0.8347,52.49,29,26,10,6283,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,009-C3-candidate,tests_for rewrite,C3,True,1.0,1,110654,0.2323,20.3,9,6,3,4232,0,query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,010-C2-candidate,tests_for rewrite,C2,True,0.9714,0,299470,0.8603,59.26,29,26,9,5238,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,011-C1-baseline,none,C1,True,1.0,1,137890,0.2506,23.59,14,10,9,3929,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool refactor_tool refactor_tool refactor_tool,dagayn:connected
+dagayn and Read,012-C1-baseline,none,C1,True,1.0,1,174839,0.3574,26.27,15,11,9,3929,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool refactor_tool refactor_tool refactor_tool,dagayn:connected
+dagayn and Read,013-C3-candidate,tests_for rewrite,C3,True,1.0,1,98873,0.1957,19.57,9,6,3,4232,0,query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,014-C3-baseline,none,C3,True,1.0,1,69360,0.166,14.26,6,3,2,4232,0,query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,015-C1-candidate,tests_for rewrite,C1,True,1.0,1,137695,0.2507,24.72,13,9,7,1825,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool refactor_tool refactor_tool refactor_tool,dagayn:connected
+dagayn and Read,016-C2-candidate,tests_for rewrite,C2,True,1.0,1,228200,0.9216,59.52,31,28,12,6283,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,017-C2-baseline,none,C2,True,0.9714,0,258537,1.0447,54.05,34,31,11,2603,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool query_graph_tool semantic_search_nodes_tool,dagayn:connected
+dagayn and Read,000-J1-candidate,tests_for rewrite,J1,True,1.0,1,402333,1.417,47.05,36,33,8,3635,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool get_minimal_context_tool query_graph_tool,dagayn:connected
+dagayn and Read,001-J1-candidate,tests_for rewrite,J1,True,1.0,1,348763,1.3463,41.53,30,27,3,3635,0,query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,002-J3-baseline,none,J3,True,1.0,1,374043,1.3827,44.44,37,34,6,2101,0,query_graph_tool query_graph_tool semantic_search_nodes_tool semantic_search_nodes_tool semantic_search_nodes_tool query_graph_tool,dagayn:connected
+dagayn and Read,003-J1-baseline,none,J1,True,1.0,1,406161,1.3825,45.27,32,29,5,2469,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,004-J2-baseline,none,J2,True,1.0,1,104591,0.2036,15.27,8,5,3,3284,0,query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,005-J3-baseline,none,J3,True,1.0,1,432754,1.3612,44.04,37,34,5,2469,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,006-J2-candidate,tests_for rewrite,J2,True,1.0,1,108450,0.2185,17.38,9,6,2,2442,0,query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,007-J3-candidate,tests_for rewrite,J3,True,1.0,1,380579,1.3142,43.51,36,33,4,1766,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,008-J2-baseline,none,J2,True,1.0,1,104669,0.2047,15.0,8,5,3,3284,0,query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,009-J3-candidate,tests_for rewrite,J3,True,1.0,1,394385,1.3561,44.3,37,34,5,2101,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,010-J2-candidate,tests_for rewrite,J2,True,1.0,1,101052,0.1915,16.26,8,5,3,3284,0,query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,011-J1-baseline,none,J1,True,1.0,1,454193,1.4004,46.02,33,30,8,2233,0,query_graph_tool query_graph_tool query_graph_tool get_minimal_context_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,012-J1-baseline,none,J1,True,1.0,1,425752,1.4297,44.61,32,29,4,2469,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,013-J3-candidate,tests_for rewrite,J3,True,1.0,1,374550,1.3627,38.36,32,29,4,2469,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,014-J3-baseline,none,J3,True,1.0,1,415263,1.3916,46.69,37,34,5,1766,0,query_graph_tool query_graph_tool get_minimal_context_tool semantic_search_nodes_tool semantic_search_nodes_tool,dagayn:connected
+dagayn and Read,015-J1-candidate,tests_for rewrite,J1,True,1.0,1,398610,1.3777,43.62,31,28,7,3635,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,016-J2-candidate,tests_for rewrite,J2,True,1.0,1,105063,0.1991,17.15,8,5,3,3284,0,query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,017-J2-baseline,none,J2,True,1.0,1,121389,0.2419,14.58,7,4,2,3284,0,query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,000-W1-candidate,tests_for rewrite,W1,True,1.0,1,728390,1.5704,60.2,40,38,14,8876,1,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,001-W1-candidate,tests_for rewrite,W1,True,1.0,1,497514,1.5155,54.38,40,38,14,4285,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool,dagayn:connected
+dagayn and Read,002-W3-baseline,none,W3,True,1.0,1,97124,0.1836,15.76,10,7,6,2379,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,003-W1-baseline,none,W1,True,1.0,1,612133,1.625,56.05,42,39,9,4285,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,004-W2-baseline,none,W2,True,1.0,1,847912,1.6964,59.86,37,34,9,29616,4,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,005-W3-baseline,none,W3,True,1.0,1,96946,0.2217,18.02,11,8,6,11251,1,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,006-W2-candidate,tests_for rewrite,W2,True,1.0,1,830162,1.7617,68.75,43,40,16,29603,4,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,007-W3-candidate,tests_for rewrite,W3,True,1.0,1,105241,0.24,15.64,10,7,5,11253,1,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,008-W2-baseline,none,W2,True,0.9565,0,740358,1.6243,51.62,35,32,18,13808,3,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,009-W3-candidate,tests_for rewrite,W3,True,1.0,1,100664,0.2032,16.17,10,7,5,2379,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,010-W2-candidate,tests_for rewrite,W2,True,1.0,1,722047,1.5832,57.11,38,35,14,9900,2,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,011-W1-baseline,none,W1,True,1.0,1,560905,1.57,49.41,41,38,10,4285,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,012-W1-baseline,none,W1,True,1.0,1,555951,1.591,51.87,40,37,8,4285,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,013-W3-candidate,tests_for rewrite,W3,True,1.0,1,100938,0.2039,15.23,10,6,4,2379,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,014-W3-baseline,none,W3,True,1.0,1,103654,0.2413,16.14,11,7,5,11251,1,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,015-W1-candidate,tests_for rewrite,W1,True,1.0,1,527007,1.414,51.38,40,37,13,4285,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,016-W2-candidate,tests_for rewrite,W2,True,1.0,1,655625,1.7273,54.09,35,31,9,13808,2,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+dagayn and Read,017-W2-baseline,none,W2,True,0.9565,0,656215,1.6322,52.49,31,28,9,22244,4,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+every tool,000-C1-candidate,tests_for rewrite,C1,True,1.0,1,76545,0.1262,14.97,6,4,1,803,0,query_graph_tool,dagayn:connected
+every tool,001-C3-candidate,tests_for rewrite,C3,True,1.0,1,78869,0.1474,14.77,6,4,1,611,0,query_graph_tool,dagayn:connected
+every tool,002-C2-baseline,none,C2,True,1.0,1,103542,0.1544,22.19,7,5,1,349,0,query_graph_tool,dagayn:connected
+every tool,003-C3-candidate,tests_for rewrite,C3,True,1.0,1,82936,0.1671,18.63,6,4,1,611,0,query_graph_tool,dagayn:connected
+every tool,004-C2-baseline,none,C2,True,1.0,1,74316,0.1198,19.6,6,4,1,349,0,query_graph_tool,dagayn:connected
+every tool,005-C1-baseline,none,C1,True,1.0,1,76239,0.1265,16.19,5,3,1,728,0,query_graph_tool,dagayn:connected
+every tool,006-C3-baseline,none,C3,True,1.0,1,112624,0.1821,20.99,7,5,1,2832,0,query_graph_tool,dagayn:connected
+every tool,007-C3-baseline,none,C3,True,1.0,1,83424,0.1769,18.12,7,5,1,2832,0,query_graph_tool,dagayn:connected
+every tool,008-C2-candidate,tests_for rewrite,C2,True,1.0,1,100591,0.1298,20.17,6,4,1,335,0,query_graph_tool,dagayn:connected
+every tool,009-C1-candidate,tests_for rewrite,C1,True,1.0,1,77729,0.1339,15.92,6,4,1,803,0,query_graph_tool,dagayn:connected
+every tool,010-C1-baseline,none,C1,True,1.0,1,75290,0.1184,15.12,6,4,1,728,0,query_graph_tool,dagayn:connected
+every tool,011-C2-candidate,tests_for rewrite,C2,True,1.0,1,74380,0.122,18.14,5,3,1,335,0,query_graph_tool,dagayn:connected
+every tool,000-J1-candidate,tests_for rewrite,J1,True,1.0,1,79489,0.1531,45.11,6,4,1,3635,0,query_graph_tool,dagayn:connected
+every tool,001-J3-candidate,tests_for rewrite,J3,True,1.0,1,75293,0.1167,16.39,5,3,1,333,0,query_graph_tool,dagayn:connected
+every tool,002-J2-baseline,none,J2,True,1.0,1,86161,0.1757,15.95,7,5,1,2929,0,query_graph_tool,dagayn:connected
+every tool,003-J3-candidate,tests_for rewrite,J3,True,1.0,1,76049,0.1215,17.99,6,4,1,333,0,query_graph_tool,dagayn:connected
+every tool,004-J2-baseline,none,J2,True,1.0,1,86576,0.167,17.7,6,4,1,2929,0,query_graph_tool,dagayn:connected
+every tool,005-J1-baseline,none,J1,True,1.0,1,79108,0.1473,28.66,6,4,1,546,0,query_graph_tool,dagayn:connected
+every tool,006-J3-baseline,none,J3,True,1.0,1,77257,0.1327,17.9,6,4,1,348,0,query_graph_tool,dagayn:connected
+every tool,007-J3-baseline,none,J3,True,1.0,1,75383,0.1193,17.25,5,3,1,348,0,query_graph_tool,dagayn:connected
+every tool,008-J2-candidate,tests_for rewrite,J2,True,1.0,1,80209,0.1572,15.49,7,5,1,869,0,query_graph_tool,dagayn:connected
+every tool,009-J1-candidate,tests_for rewrite,J1,True,1.0,1,79241,0.1511,22.31,6,4,1,3635,0,query_graph_tool,dagayn:connected
+every tool,010-J1-baseline,none,J1,True,1.0,1,78497,0.1443,63.99,6,4,1,546,0,query_graph_tool,dagayn:connected
+every tool,011-J2-candidate,tests_for rewrite,J2,True,1.0,1,81950,0.1702,14.4,7,5,1,946,0,query_graph_tool,dagayn:connected
+every tool,000-W1-candidate,tests_for rewrite,W1,True,1.0,1,141649,0.2184,29.56,7,5,1,1252,0,query_graph_tool,dagayn:connected
+every tool,001-W3-candidate,tests_for rewrite,W3,True,1.0,1,116283,0.1856,21.98,8,6,1,704,0,query_graph_tool,dagayn:connected
+every tool,002-W2-baseline,none,W2,True,1.0,1,77431,0.1352,20.27,6,4,1,1098,0,query_graph_tool,dagayn:connected
+every tool,003-W3-candidate,tests_for rewrite,W3,True,1.0,1,78161,0.1383,18.08,8,6,2,1025,0,query_graph_tool query_graph_tool,dagayn:connected
+every tool,004-W2-baseline,none,W2,True,1.0,1,77659,0.1402,21.72,6,4,1,1224,0,query_graph_tool,dagayn:connected
+every tool,005-W1-baseline,none,W1,True,1.0,1,112583,0.1992,28.01,6,4,1,1270,0,query_graph_tool,dagayn:connected
+every tool,006-W3-baseline,none,W3,True,1.0,1,76400,0.1228,16.92,7,5,1,1025,0,query_graph_tool,dagayn:connected
+every tool,007-W3-baseline,none,W3,True,1.0,1,77027,0.1253,17.08,6,4,1,1025,0,query_graph_tool,dagayn:connected
+every tool,008-W2-candidate,tests_for rewrite,W2,True,1.0,1,142416,0.1909,31.31,8,6,1,389,0,query_graph_tool,dagayn:connected
+every tool,009-W1-candidate,tests_for rewrite,W1,True,1.0,1,76145,0.125,21.12,5,3,1,1252,0,query_graph_tool,dagayn:connected
+every tool,010-W1-baseline,none,W1,True,1.0,1,133768,0.185,30.78,8,6,1,1270,0,query_graph_tool,dagayn:connected
+every tool,011-W2-candidate,tests_for rewrite,W2,True,1.0,1,76589,0.1322,22.75,6,4,1,389,0,query_graph_tool,dagayn:connected

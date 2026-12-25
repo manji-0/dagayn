@@ -1,0 +1,197 @@
+{
+ "click": {
+  "source_commit": "934813e4d421071a1b3db3973c02fe2721359a6e",
+  "preamble": "このリポジトリ (カレントディレクトリ。Click 8.1.8 のチェックアウト) について、次の質問に答えてください。\n- リポジトリのファイルは変更しないこと。一時ファイルが必要なら、最初に `mktemp -d` で自分専用のディレクトリを作り、その中だけに作ること。\n- 回答の最後に、次の形式の JSON コードブロックを 1 つだけ置くこと: ```json\n{\"answer\": [...]}\n```\n\n質問: ",
+  "condition_line": {
+   "graph": "- dagayn の MCP ツール (サーバ名 dagayn) が使える。まずそれで調べ、必要なら他の道具で確かめること。\n",
+   "none": "- dagayn の MCP ツールは使えない。標準の道具 (検索・ファイルの読み込み・シェル) で調べること。\n"
+  },
+  "tasks": {
+   "C1": {
+    "kind": "symbols",
+    "truth": [
+     "tests/test_context.py::test_ensure_context_objects",
+     "tests/test_context.py::test_get_context_objects",
+     "tests/test_context.py::test_get_context_objects_missing",
+     "tests/test_context.py::test_get_context_objects_no_ensuring",
+     "tests/test_context.py::test_make_pass_decorator_args"
+    ],
+    "prompt": "関数 `Context.find_object` (src/click/core.py) をこれから変更します。変更前に実行しておくべきテストを知りたいです。`tests/` のテスト関数のうち、テスト一式を実行したときに、この関数の本体を実際に実行するもの (他の関数や fixture を何段か経由するものも含む) をすべて挙げてください。 形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+   },
+   "C2": {
+    "kind": "symbols",
+    "truth": [
+     "tests/test_arguments.py::test_empty_nargs",
+     "tests/test_arguments.py::test_missing_arg",
+     "tests/test_arguments.py::test_nargs_err",
+     "tests/test_arguments.py::test_nested_subcommand_help",
+     "tests/test_arguments.py::test_subcommand_help",
+     "tests/test_basic.py::test_choice_argument",
+     "tests/test_commands.py::test_group_with_args",
+     "tests/test_formatting.py::test_formatting_custom_type_metavar",
+     "tests/test_formatting.py::test_formatting_usage_custom_help",
+     "tests/test_formatting.py::test_formatting_usage_error",
+     "tests/test_formatting.py::test_formatting_usage_error_metavar_bad_arg",
+     "tests/test_formatting.py::test_formatting_usage_error_metavar_missing_arg",
+     "tests/test_formatting.py::test_formatting_usage_error_nested",
+     "tests/test_formatting.py::test_formatting_usage_error_no_help",
+     "tests/test_formatting.py::test_formatting_with_options_metavar_empty",
+     "tests/test_formatting.py::test_wrapping_long_command_name",
+     "tests/test_formatting.py::test_wrapping_long_options_strings"
+    ],
+    "prompt": "関数 `Argument.make_metavar` (src/click/core.py) をこれから変更します。変更前に実行しておくべきテストを知りたいです。`tests/` のテスト関数のうち、テスト一式を実行したときに、この関数の本体を実際に実行するもの (他の関数や fixture を何段か経由するものも含む) をすべて挙げてください。 形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+   },
+   "C3": {
+    "kind": "symbols",
+    "truth": [
+     "tests/test_termui.py::test_progress_bar_update_min_steps",
+     "tests/test_termui.py::test_progressbar_eta",
+     "tests/test_termui.py::test_progressbar_format_bar",
+     "tests/test_termui.py::test_progressbar_format_eta",
+     "tests/test_termui.py::test_progressbar_format_pos",
+     "tests/test_termui.py::test_progressbar_format_progress_line",
+     "tests/test_termui.py::test_progressbar_format_progress_line_with_show_func",
+     "tests/test_termui.py::test_progressbar_hidden",
+     "tests/test_termui.py::test_progressbar_init_exceptions",
+     "tests/test_termui.py::test_progressbar_is_iterator",
+     "tests/test_termui.py::test_progressbar_item_show_func",
+     "tests/test_termui.py::test_progressbar_iter_outside_with_exceptions",
+     "tests/test_termui.py::test_progressbar_length_hint",
+     "tests/test_termui.py::test_progressbar_strip_regression",
+     "tests/test_termui.py::test_progressbar_time_per_iteration",
+     "tests/test_termui.py::test_progressbar_update",
+     "tests/test_termui.py::test_progressbar_update_with_item_show_func",
+     "tests/test_termui.py::test_progressbar_yields_all_items"
+    ],
+    "prompt": "関数 `progressbar` (src/click/termui.py) をこれから変更します。変更前に実行しておくべきテストを知りたいです。`tests/` のテスト関数のうち、テスト一式を実行したときに、この関数の本体を実際に実行するもの (他の関数や fixture を何段か経由するものも含む) をすべて挙げてください。 形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+   }
+  }
+ },
+ "jinja": {
+  "source_commit": "877f6e51be8e1765b06d911cfaa9033775f051d1",
+  "preamble": "このリポジトリ (カレントディレクトリ。Jinja 3.1.5 のチェックアウト) について、次の質問に答えてください。\n- リポジトリのファイルは変更しないこと。一時ファイルが必要なら、最初に `mktemp -d` で自分専用のディレクトリを作り、その中だけに作ること。\n- 回答の最後に、次の形式の JSON コードブロックを 1 つだけ置くこと: ```json\n{\"answer\": [...]}\n```\n\n質問: ",
+  "condition_line": {
+   "graph": "- dagayn の MCP ツール (サーバ名 dagayn) が使える。まずそれで調べ、必要なら他の道具で確かめること。\n",
+   "none": "- dagayn の MCP ツールは使えない。標準の道具 (検索・ファイルの読み込み・シェル) で調べること。\n"
+  },
+  "tasks": {
+   "J1": {
+    "kind": "symbols",
+    "truth": [
+     "tests/test_compile.py::test_undefined_import_curly_name",
+     "tests/test_core_tags.py::TestMacros.test_include",
+     "tests/test_core_tags.py::TestMacros.test_macro_api",
+     "tests/test_core_tags.py::TestMacros.test_macro_defaults_self_ref",
+     "tests/test_core_tags.py::TestSet.test_block",
+     "tests/test_core_tags.py::TestSet.test_block_filtered",
+     "tests/test_core_tags.py::TestSet.test_block_filtered_set",
+     "tests/test_core_tags.py::TestSet.test_normal",
+     "tests/test_imports.py::TestImports.test_context_imports",
+     "tests/test_imports.py::TestImports.test_exports",
+     "tests/test_imports.py::TestImports.test_from_import_with_globals",
+     "tests/test_imports.py::TestImports.test_import_with_globals",
+     "tests/test_imports.py::TestImports.test_import_with_globals_override",
+     "tests/test_imports.py::TestImports.test_not_exported",
+     "tests/test_imports.py::TestIncludes.test_context_include",
+     "tests/test_imports.py::TestIncludes.test_import_from_with_context",
+     "tests/test_inheritance.py::TestInheritance.test_scoped_block_after_inheritance",
+     "tests/test_regression.py::TestBug.test_caller_scoping",
+     "tests/test_regression.py::TestBug.test_double_caller_no_default",
+     "tests/test_security.py::TestSandbox.test_template_data"
+    ],
+    "prompt": "関数 `Template.make_module` (src/jinja2/environment.py) をこれから変更します。変更前に実行しておくべきテストを知りたいです。`tests/` のテスト関数のうち、テスト一式を実行したときに、この関数の本体を実際に実行するもの (他の関数や fixture を何段か経由するものも含む) をすべて挙げてください。 形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+   },
+   "J2": {
+    "kind": "symbols",
+    "truth": [
+     "tests/test_compile.py::test_block_set_vars_unpacking_deterministic",
+     "tests/test_compile.py::test_filters_deterministic",
+     "tests/test_compile.py::test_import_as_with_context_deterministic",
+     "tests/test_compile.py::test_loop_set_vars_unpacking_deterministic",
+     "tests/test_compile.py::test_top_level_set_vars_unpacking_deterministic",
+     "tests/test_loader.py::TestModuleLoader.test_choice_loader",
+     "tests/test_loader.py::TestModuleLoader.test_deflated_zip_compile",
+     "tests/test_loader.py::TestModuleLoader.test_filesystem_compile",
+     "tests/test_loader.py::TestModuleLoader.test_log",
+     "tests/test_loader.py::TestModuleLoader.test_path_as_pathlib",
+     "tests/test_loader.py::TestModuleLoader.test_prefix_loader",
+     "tests/test_loader.py::TestModuleLoader.test_stored_zip_compile",
+     "tests/test_loader.py::TestModuleLoader.test_supports_pathlib_in_list_of_paths",
+     "tests/test_loader.py::TestModuleLoader.test_weak_references"
+    ],
+    "prompt": "関数 `Environment.compile_templates.write_file` (src/jinja2/environment.py) をこれから変更します。変更前に実行しておくべきテストを知りたいです。`tests/` のテスト関数のうち、テスト一式を実行したときに、この関数の本体を実際に実行するもの (他の関数や fixture を何段か経由するものも含む) をすべて挙げてください。 形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+   },
+   "J3": {
+    "kind": "symbols",
+    "truth": [
+     "tests/test_api.py::TestMeta.test_find_refererenced_templates",
+     "tests/test_async.py::TestAsyncImports.test_context_imports",
+     "tests/test_async.py::TestAsyncImports.test_from_import_with_globals",
+     "tests/test_async.py::TestAsyncImports.test_trailing_comma",
+     "tests/test_compile.py::test_undefined_import_curly_name",
+     "tests/test_core_tags.py::TestMacros.test_include",
+     "tests/test_imports.py::TestImports.test_context_imports",
+     "tests/test_imports.py::TestImports.test_from_import_with_globals",
+     "tests/test_imports.py::TestImports.test_import_needs_name",
+     "tests/test_imports.py::TestImports.test_no_trailing_comma",
+     "tests/test_imports.py::TestImports.test_not_exported",
+     "tests/test_imports.py::TestImports.test_trailing_comma_with_context",
+     "tests/test_imports.py::TestIncludes.test_import_from_with_context",
+     "tests/test_inheritance.py::TestInheritance.test_scoped_block_after_inheritance"
+    ],
+    "prompt": "関数 `Parser.parse_from` (src/jinja2/parser.py) をこれから変更します。変更前に実行しておくべきテストを知りたいです。`tests/` のテスト関数のうち、テスト一式を実行したときに、この関数の本体を実際に実行するもの (他の関数や fixture を何段か経由するものも含む) をすべて挙げてください。 形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+   }
+  }
+ },
+ "werkzeug": {
+  "source_commit": "6389612fd1ee1bd93579eed5026e8fd471d04abd",
+  "preamble": "このリポジトリ (カレントディレクトリ。Werkzeug 3.1.3 のチェックアウト) について、次の質問に答えてください。\n- リポジトリのファイルは変更しないこと。一時ファイルが必要なら、最初に `mktemp -d` で自分専用のディレクトリを作り、その中だけに作ること。\n- 回答の最後に、次の形式の JSON コードブロックを 1 つだけ置くこと: ```json\n{\"answer\": [...]}\n```\n\n質問: ",
+  "condition_line": {
+   "graph": "- dagayn の MCP ツール (サーバ名 dagayn) が使える。まずそれで調べ、必要なら他の道具で確かめること。\n",
+   "none": "- dagayn の MCP ツールは使えない。標準の道具 (検索・ファイルの読み込み・シェル) で調べること。\n"
+  },
+  "tasks": {
+   "W1": {
+    "kind": "symbols",
+    "truth": [
+     "tests/test_datastructures.py::TestOrderedMultiDict.test_get_description",
+     "tests/test_exceptions.py::test_description_none",
+     "tests/test_exceptions.py::test_method_not_allowed_methods",
+     "tests/test_exceptions.py::test_response_body",
+     "tests/test_exceptions.py::test_response_header_content_type_should_contain_charset",
+     "tests/test_routing.py::test_dispatch",
+     "tests/test_wrappers.py::test_request_application"
+    ],
+    "prompt": "関数 `HTTPException.get_description` (src/werkzeug/exceptions.py) をこれから変更します。変更前に実行しておくべきテストを知りたいです。`tests/` のテスト関数のうち、テスト一式を実行したときに、この関数の本体を実際に実行するもの (他の関数や fixture を何段か経由するものも含む) をすべて挙げてください。 `tests/test_serving.py` は対象外です。 形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+   },
+   "W2": {
+    "kind": "symbols",
+    "truth": [
+     "tests/test_datastructures.py::TestMultiDict.test_getitem_raise_badrequestkeyerror_for_empty_list_value",
+     "tests/test_datastructures.py::TestMultiDict.test_multidict_pop_raise_badrequestkeyerror_for_empty_list_value",
+     "tests/test_datastructures.py::TestMultiDict.test_multidict_popitem_raise_badrequestkeyerror_for_empty_list_value",
+     "tests/test_datastructures.py::TestMultiDict.test_setlistdefault",
+     "tests/test_formparser.py::TestFormParser.test_urlencoded_no_max",
+     "tests/test_internal.py::test_wrapper_internals",
+     "tests/test_test.py::test_builder_from_environ",
+     "tests/test_test.py::test_delete_requests_with_form",
+     "tests/test_test.py::test_environ_builder_data",
+     "tests/test_test.py::test_follow_redirect_body",
+     "tests/test_test.py::test_multi_value_submit",
+     "tests/test_wrappers.py::test_values"
+    ],
+    "prompt": "関数 `MultiDict.setlistdefault` (src/werkzeug/datastructures/structures.py) をこれから変更します。変更前に実行しておくべきテストを知りたいです。`tests/` のテスト関数のうち、テスト一式を実行したときに、この関数の本体を実際に実行するもの (他の関数や fixture を何段か経由するものも含む) をすべて挙げてください。 `tests/test_serving.py` は対象外です。 形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+   },
+   "W3": {
+    "kind": "symbols",
+    "truth": [
+     "tests/test_utils.py::test_find_modules",
+     "tests/test_utils.py::test_import_string",
+     "tests/test_utils.py::test_import_string_attribute_error",
+     "tests/test_utils.py::test_import_string_provides_traceback"
+    ],
+    "prompt": "関数 `import_string` (src/werkzeug/utils.py) をこれから変更します。変更前に実行しておくべきテストを知りたいです。`tests/` のテスト関数のうち、テスト一式を実行したときに、この関数の本体を実際に実行するもの (他の関数や fixture を何段か経由するものも含む) をすべて挙げてください。 `tests/test_serving.py` は対象外です。 形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+   }
+  }
+ }
+}

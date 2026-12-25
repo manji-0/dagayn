@@ -5,7 +5,7 @@ use dagayn_graph::GraphStore;
 use dagayn_tools::Context;
 use serde_json::{Value, json};
 
-use crate::common::{Repo, answer};
+use crate::common::{Repo, answer, nearest_test};
 
 #[test]
 fn query_graph_counts_one_row_per_node_everywhere() {
@@ -573,20 +573,13 @@ fn query_graph_answers_callers_and_callees_of_exact_targets() {
     assert_eq!(summary["status"], "not_found");
     assert_eq!(summary["pattern"], "file_summary");
 
-    // `test_main` is linked by TESTED_BY and by its module and name.
-    let tests = answer(
-        &context,
-        "query_graph_tool",
-        json!({"pattern": "tests_for", "target": "app.py::main"}),
-    );
-    assert_eq!(
-        tests["results"][0]["qualified_name"],
-        "test_app.py::test_main"
-    );
-    assert_eq!(tests["results"][0]["confidence"], "high");
-    assert_eq!(tests["results"][0]["coverage_source"], "graph_edge");
-
     for (arguments, message) in [
+        (
+            json!({"pattern": "tests_for", "target": "app.py::helper"}),
+            "Unknown pattern 'tests_for'. Available: ['callers_of', 'callees_of', 'imports_of', \
+             'importers_of', 'docs_for', 'implementations_of', 'bridges_from', 'children_of', \
+             'inheritors_of', 'file_summary', 'source_of']",
+        ),
         (
             json!({"pattern": "callers_of", "target": "app.py::helper", "depth": 0}),
             "depth must be 1 or more, got 0.",
@@ -771,7 +764,6 @@ fn a_node_with_no_edges_is_not_reported_missing() {
         ),
         ("callees_of", "app.py::helper", "calls nothing"),
         ("importers_of", "test_app.py", "nothing in it imports"),
-        ("tests_for", "test_app.py::test_main", "no test"),
     ] {
         for detail in ["minimal", "standard"] {
             let reply = answer(
@@ -890,63 +882,6 @@ fn a_cut_list_pages_to_its_last_row() {
     let summary = reply["summary"].as_str().unwrap_or_default();
     assert!(summary.contains("Showing rows 409-501 of 501"), "{summary}");
     assert_eq!(reply["results_complete"], false, "{reply}");
-}
-
-/// `tests_for` with no direct test does not say that no test reaches the
-/// node when tests reach it through its callers; `next` lists them (G8
-/// defect 4: T5 said "no test in it reaches it" with `next: []`), through
-/// the caller they call (#326), not a depth `callers_of`.
-#[test]
-fn tests_for_without_a_direct_test_names_the_callers_walk() {
-    // dagayn: tests crates/dagayn-tools/src/query/mod.rs::query_graph
-    let repo = Repo::new("go-zero-row-next-through-caller", false);
-    repo.write("go.mod", "module example.com/demo\n\ngo 1.22\n");
-    repo.write(
-        "mock/mock.go",
-        "package mock\n\nfunc diff() int {\n\treturn 1\n}\n\n\
-         func Called() int {\n\treturn diff()\n}\n\nfunc unused() int {\n\treturn 2\n}\n",
-    );
-    repo.write(
-        "mock/mock_test.go",
-        "package mock\n\nimport \"testing\"\n\nfunc TestCalled(t *testing.T) {\n\tCalled()\n}\n",
-    );
-    repo.build();
-    let context = repo.context();
-    let reply = answer(
-        &context,
-        "query_graph_tool",
-        json!({"pattern": "tests_for", "target": "mock/mock.go::diff"}),
-    );
-    assert_eq!(reply["result_count"], 0, "{reply}");
-    let summary = reply["summary"].as_str().unwrap_or_default();
-    assert!(!summary.contains("no test in it reaches it"), "{summary}");
-    assert!(
-        summary.contains("mock/mock_test.go::TestCalled"),
-        "{summary}"
-    );
-    assert_eq!(
-        reply["next"][0]["args"],
-        json!({"pattern": "tests_for", "target": "mock/mock.go::Called"}),
-        "{}",
-        reply["next"]
-    );
-    let listed = answer(
-        &context,
-        "query_graph_tool",
-        reply["next"][0]["args"].clone(),
-    );
-    assert_eq!(
-        listed["results"][0]["qualified_name"], "mock/mock_test.go::TestCalled",
-        "{listed}"
-    );
-    let lone = answer(
-        &context,
-        "query_graph_tool",
-        json!({"pattern": "tests_for", "target": "mock/mock.go::unused"}),
-    );
-    let summary = lone["summary"].as_str().unwrap_or_default();
-    assert!(summary.contains("no test in it reaches it"), "{summary}");
-    assert_eq!(lone["next"], json!([]), "{lone}");
 }
 
 #[test]
@@ -1395,10 +1330,9 @@ fn go_packages_are_imported_through_their_files() {
         );
     }
     // A call through the import binds, so the external test reaches Twice.
-    let tests = query("tests_for", "mathx/twice.go::Twice");
     assert_eq!(
-        tests["test_reach"]["nearest_test"], "mathx/math_test.go::TestTwice",
-        "{tests}"
+        nearest_test(&repo, "mathx/twice.go::Twice")["nearest_test"],
+        "mathx/math_test.go::TestTwice"
     );
 }
 
@@ -1478,10 +1412,9 @@ fn go_callers_of_a_method_used_as_a_value_name_where_it_is_stored() {
         )],
         "{flush}"
     );
-    let tests = query(json!({"pattern": "tests_for", "target": store_fast}));
     assert_eq!(
-        tests["test_reach"]["nearest_test"], "flate/deflate_test.go::TestInit",
-        "{tests}"
+        nearest_test(&repo, store_fast)["nearest_test"],
+        "flate/deflate_test.go::TestInit"
     );
 }
 
@@ -2113,11 +2046,11 @@ fn go_calls_bound_within_a_package_are_high_confidence() {
 }
 
 /// A test double's method in a `_test.go` file is test code, not a test:
-/// `tests_for` on `CollectT.Errorf` names the test that calls it, not the
+/// the nearest test of `CollectT.Errorf` is the one that calls it, not the
 /// doubles' methods that share its name.
 #[test]
-fn go_tests_for_a_method_skips_test_doubles_of_its_name() {
-    // dagayn: tests crates/dagayn-tools/src/coverage.rs::infer_tests_for_node
+fn go_nearest_test_of_a_method_is_not_a_test_double_of_its_name() {
+    // dagayn: tests crates/dagayn-tools/src/findings.rs::nearest_test
     let repo = Repo::new("go-tests-for-doubles", false);
     repo.write("go.mod", "module example.com/demo\n\ngo 1.22\n");
     repo.write(
@@ -2132,25 +2065,17 @@ fn go_tests_for_a_method_skips_test_doubles_of_its_name() {
          func TestCollect(t *testing.T) {\n\tc := &CollectT{}\n\tc.Errorf(\"x\")\n}\n",
     );
     repo.build();
-    let reply = answer(
-        &repo.context(),
-        "query_graph_tool",
-        json!({"pattern": "tests_for", "target": "assert/assertions.go::CollectT.Errorf"}),
+    assert_eq!(
+        nearest_test(&repo, "assert/assertions.go::CollectT.Errorf")["nearest_test"],
+        "assert/assertions_test.go::TestCollect"
     );
-    let rows: Vec<&str> = reply["results"]
-        .as_array()
-        .expect("results")
-        .iter()
-        .filter_map(|row| row["qualified_name"].as_str())
-        .collect();
-    assert_eq!(rows, ["assert/assertions_test.go::TestCollect"], "{reply}");
 }
 
 /// A test double's method under a Rust crate's `tests/` is test code, not
-/// a test: `tests_for` on `Args.new` names the test that calls it, not the
+/// a test: the nearest test of `Args.new` is the one that calls it, not the
 /// double's `Repo.new` (#262).
 #[test]
-fn rust_tests_for_a_method_skips_test_doubles_of_its_name() {
+fn rust_nearest_test_of_a_method_is_not_a_test_double_of_its_name() {
     // dagayn: tests crates/dagayn-parser/src/rust_lang/mod.rs::rust_walk_children
     let repo = Repo::new("rust-tests-for-doubles", false);
     repo.write("Cargo.toml", "[workspace]\nmembers = [\"crates/app\"]\n");
@@ -2165,24 +2090,16 @@ fn rust_tests_for_a_method_skips_test_doubles_of_its_name() {
          #[test]\nfn args_build() {\n    let _repo = Repo::new();\n    let _args = Args::new();\n}\n",
     );
     repo.build();
-    let reply = answer(
-        &repo.context(),
-        "query_graph_tool",
-        json!({"pattern": "tests_for", "target": "crates/app/src/lib.rs::Args.new"}),
+    assert_eq!(
+        nearest_test(&repo, "crates/app/src/lib.rs::Args.new")["nearest_test"],
+        "crates/app/tests/cli.rs::args_build"
     );
-    let rows: Vec<&str> = reply["results"]
-        .as_array()
-        .expect("results")
-        .iter()
-        .filter_map(|row| row["qualified_name"].as_str())
-        .collect();
-    assert_eq!(rows, ["crates/app/tests/cli.rs::args_build"], "{reply}");
 }
 
-/// Tests at the same hop tie, and `tests_for` names the first by qualified
+/// Tests at the same hop tie, and the nearest is the first by qualified
 /// name on every call rather than whichever the walk met first.
 #[test]
-fn tests_for_breaks_a_nearest_test_tie_by_name() {
+fn a_nearest_test_tie_breaks_by_name() {
     // dagayn: tests crates/dagayn-tools/src/findings.rs::nearest_test
     let repo = Repo::new("nearest-test-tie", false);
     repo.write("go.mod", "module example.com/demo\n\ngo 1.22\n");
@@ -2203,20 +2120,14 @@ fn tests_for_breaks_a_nearest_test_tie_by_name() {
     repo.write("demo.go", &lib);
     repo.write("demo_test.go", &tests);
     repo.build();
-    let context = repo.context();
     for (target, hops) in [("demo.go::Leaf", 0), ("demo.go::Mid", 1)] {
         for _ in 0..16 {
-            let reply = answer(
-                &context,
-                "query_graph_tool",
-                json!({"pattern": "tests_for", "target": target}),
-            );
-            let reach = &reply["test_reach"];
+            let reach = nearest_test(&repo, target);
             assert_eq!(
                 reach["nearest_test"], "demo_test.go::TestAlpha",
-                "{target}: {reply}"
+                "{target}: {reach}"
             );
-            assert_eq!(reach["hops"], hops, "{target}: {reply}");
+            assert_eq!(reach["hops"], hops, "{target}: {reach}");
         }
     }
 }

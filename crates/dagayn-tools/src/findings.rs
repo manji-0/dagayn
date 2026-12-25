@@ -515,103 +515,9 @@ pub(crate) fn nearest_test(
     qn: &str,
     limit: usize,
 ) -> Option<Option<(usize, String)>> {
-    let (tests, _) = walk_tests(store, root, qn, 0, limit)?;
-    Some(tests.into_iter().next().map(|test| (test.hops, test.test)))
-}
-
-/// A test the [`nearest_test`] walk meets: its hops, the node it calls (or
-/// uses as a value, or tests directly) on the way to the target, whether it
-/// is a test function (`Test`) rather than other code in a test file (a
-/// helper, which the walk does not go through), and the first value use on
-/// its path, if any: the node that uses another as a value, and that value.
-/// The walk counts a value use as a call, which it may not be (a value
-/// stored in a field and never called, G10 K5).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ReachingTest {
-    pub(crate) hops: usize,
-    pub(crate) test: String,
-    pub(crate) via: String,
-    pub(crate) is_test: bool,
-    pub(crate) value_use: Option<(String, String)>,
-    rank: u8,
-}
-
-/// Where a test sorts among those at the same hop: a test function first,
-/// then a Go example, benchmark, or fuzz target (which a question about the
-/// tests that run a function does not count, G10 C13), then a helper.
-fn test_rank(test: &GraphNode) -> u8 {
-    if test.kind != "Test" {
-        2
-    } else if test.language == "go"
-        && ["Example", "Benchmark", "Fuzz"]
-            .iter()
-            .any(|prefix| test.name.starts_with(prefix))
-    {
-        1
-    } else {
-        0
-    }
-}
-
-/// Nodes past which [`tests_reaching`] stops collecting: a hub's callers
-/// within the hop limit can be most of the graph.
-pub(crate) const REACH_NODE_LIMIT: usize = 500;
-
-/// Every test the [`nearest_test`] walk meets within `limit` hops, each at
-/// its fewest hops, nearest first, test functions before examples,
-/// benchmarks, and helpers, and then by qualified name: the tests
-/// that run `qn` through its callers, where `tests_for` lists only the
-/// direct ones (#327). If none is that near, the nearest within `search`.
-/// The flag says the walk met [`REACH_NODE_LIMIT`] nodes and stopped
-/// collecting at the hop it was on.
-pub(crate) fn tests_reaching(
-    store: &GraphStore,
-    root: &Path,
-    qn: &str,
-    limit: usize,
-    search: usize,
-) -> Option<(Vec<ReachingTest>, bool)> {
-    walk_tests(store, root, qn, limit, search.max(limit))
-}
-
-/// The walk behind [`nearest_test`] and [`tests_reaching`]: every test
-/// within `collect` hops, else the nearest within `search`.
-fn walk_tests(
-    store: &GraphStore,
-    root: &Path,
-    qn: &str,
-    mut collect: usize,
-    search: usize,
-) -> Option<(Vec<ReachingTest>, bool)> {
-    let limit = search;
-    let mut truncated = false;
-    // Each test at its fewest hops, and of those the first via by name,
-    // with the value use on that path.
-    let mut met: HashMap<String, ReachingTest> = HashMap::new();
-    let meet = |met: &mut HashMap<String, ReachingTest>,
-                hops: usize,
-                test: &GraphNode,
-                via: &str,
-                value_use: Option<(String, String)>| {
-        let entry = met
-            .entry(test.qualified_name.clone())
-            .or_insert_with(|| ReachingTest {
-                hops,
-                test: test.qualified_name.clone(),
-                via: via.to_string(),
-                is_test: test.kind == "Test",
-                value_use: value_use.clone(),
-                rank: test_rank(test),
-            });
-        if (hops, via) < (entry.hops, entry.via.as_str()) {
-            entry.hops = hops;
-            entry.via = via.to_string();
-            entry.value_use = value_use;
-        }
-    };
-    // The first value use on the path from each node the walk goes through
-    // to the target: the node that uses one as a value, and the value.
-    let mut value_uses: HashMap<String, (String, String)> = HashMap::new();
+    // The nearest so far, by hops, then rank, then name: tests at the same
+    // hop tie, and the answer does not follow the order the walk met them in.
+    let mut nearest: Option<(usize, u8, String)> = None;
     let relative = |file_path: &str| {
         Path::new(file_path)
             .strip_prefix(root)
@@ -636,27 +542,21 @@ fn walk_tests(
             .as_mut()
             .is_none_or(|scope| scope.outside(file).is_none())
     };
-    // Tests at the same hop tie; the first by qualified name wins, so the
-    // answer does not follow the order the walk met them in.
+    let meet = |nearest: &mut Option<(usize, u8, String)>, hops: usize, test: &GraphNode| {
+        let met = (hops, test_rank(test), test.qualified_name.clone());
+        if nearest.as_ref().is_none_or(|nearest| met < *nearest) {
+            *nearest = Some(met);
+        }
+    };
     for depth in 0..=limit {
         for current in &frontier {
             for test in direct_tests(store, current)? {
                 if built(&test.file_path) {
-                    meet(
-                        &mut met,
-                        depth,
-                        &test,
-                        current,
-                        value_uses.get(current).cloned(),
-                    );
+                    meet(&mut nearest, depth, &test);
                 }
             }
         }
-        // Past `collect` hops, only the nearest test is wanted.
-        if depth >= collect && !met.is_empty() {
-            break;
-        }
-        if depth == limit {
+        if depth == limit || nearest.is_some() {
             break;
         }
         // A method the runtime calls (a constructor's `__init__`, a
@@ -670,9 +570,6 @@ fn walk_tests(
             {
                 if is_python_module(&class) {
                     imported.insert(class.clone());
-                }
-                if let Some(value_use) = value_uses.get(current).cloned() {
-                    value_uses.entry(class.clone()).or_insert(value_use);
                 }
                 classes.push(class);
             }
@@ -697,18 +594,9 @@ fn walk_tests(
                     if !built(&caller.file_path) {
                         continue;
                     }
-                    // A function passed or stored as a value (not a type
-                    // reference to a class whose implicit methods run).
-                    let value_use = value_uses.get(target).cloned().or_else(|| {
-                        (edge.kind == "REFERENCES" && !of_class)
-                            .then(|| (caller.qualified_name.clone(), target.clone()))
-                    });
                     if is_test_node(&caller, &relative(&caller.file_path)) {
-                        meet(&mut met, depth + 1, &caller, target, value_use);
+                        meet(&mut nearest, depth + 1, &caller);
                         continue;
-                    }
-                    if let Some(value_use) = value_use {
-                        value_uses.insert(caller.qualified_name.clone(), value_use);
                     }
                     // A class built at a module's top level (`SPEC =
                     // GrammarSpec(..)`), or a module imported for one.
@@ -723,22 +611,29 @@ fn walk_tests(
                 }
             }
         }
-        if depth + 1 > collect && !met.is_empty() {
+        if nearest.is_some() || next.is_empty() {
             break;
-        }
-        if next.is_empty() {
-            break;
-        }
-        // A hub: collect the next hop's direct tests, then stop.
-        if depth + 1 < collect && seen.len() > REACH_NODE_LIMIT {
-            collect = depth + 1;
-            truncated = true;
         }
         frontier = next;
     }
-    let mut tests: Vec<ReachingTest> = met.into_values().collect();
-    tests.sort_by(|a, b| (a.hops, a.rank, &a.test).cmp(&(b.hops, b.rank, &b.test)));
-    Some((tests, truncated))
+    Some(nearest.map(|(hops, _, test)| (hops, test)))
+}
+
+/// Where a test sorts among those at the same hop: a test function first,
+/// then a Go example, benchmark, or fuzz target (which a question about the
+/// tests that run a function does not count, G10 C13), then a helper.
+fn test_rank(test: &GraphNode) -> u8 {
+    if test.kind != "Test" {
+        2
+    } else if test.language == "go"
+        && ["Example", "Benchmark", "Fuzz"]
+            .iter()
+            .any(|prefix| test.name.starts_with(prefix))
+    {
+        1
+    } else {
+        0
+    }
 }
 
 /// A call at a module's top level that runs on import (`TABLE =

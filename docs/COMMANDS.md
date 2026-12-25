@@ -601,8 +601,8 @@ not look are listed apart from the answer (#325). The target's module is the
 one whose `go.mod` is nearest above the target's file; `go list ./...` of it
 skips a directory or file whose name starts with `_` or `.`, a `testdata`
 directory, and a directory under another `go.mod` (another module). The rows
-of `callers_of` (at every `depth`), `callees_of`, `importers_of`, and
-`tests_for` there move out of `results` into `outside_module`: one compact
+of `callers_of` (at every `depth`), `callees_of`, and `importers_of`
+there move out of `results` into `outside_module`: one compact
 row per node (`qualified_name`, or `file` for an importer, then `lines`,
 `depth` past hop 1, and `reason`: `other_module`, `underscore_name`,
 `dot_name`, or `testdata`), at most 10 at `minimal` and 20 at `standard`,
@@ -615,8 +615,8 @@ listed in outside_module and not counted in results: _examples/ (10, name
 starts with _), _examples/rest/ (2, its own module) and _examples/versions/
 (1, its own module)`. The account of unbound calls leaves out the calls
 there and then names its scope as the directories the Go tools build for
-this module. `tests_for`'s `test_reach` does not walk such a test or caller,
-so `review_tool`'s `untested_change` does not count it either. When every
+this module. `review_tool`'s `untested_change` does not count such a test or
+caller either. When every
 row is outside, `zero_result_reason` is `outside_module_only`. A target that
 is itself in such a place (an example's function) keeps its rows, and other
 languages are unchanged. The module comes from the File node's

@@ -41,15 +41,16 @@ it, which tests cover it, and which docs are linked to it. Read the
    - `unstable_dependency`: the change makes a unit depend on a less stable
      one; ask whether the dependency can point the other way (move what is
      needed into the stable unit, or an interface it owns).
-   - `untested_change`: confirm with `query_graph_tool(pattern="tests_for")`,
-     then suggest a test.
+   - `untested_change`: the graph has no path from a test. Search the tests
+     for its name and its callers' names, or run them with coverage, then
+     suggest a test.
    - `tests_to_run`: run its `command`, or list it in the review.
 4. **Fetch source only where needed**: `query_graph_tool(pattern="source_of")`
    for one symbol a finding names.
 5. **Drill down only on a concrete question**: `query_graph_tool(pattern="callers_of")`
    with `depth` up to 6 for the callers of a changed symbol,
    `review_tool(mode="affected_flows")` for the entry points that reach the
-   change, and `query_graph_tool(pattern="tests_for")` for uncertain coverage.
+   change.
 6. **Follow documentation links**: `docs_for` on changed code symbols,
    `implementations_of` on changed Markdown sections (`<doc.md>::<section-slug>`).
 7. **Docs update after code change**: when a `contract_doc_not_updated`
@@ -93,9 +94,8 @@ effect from a reproduction; keep them apart in a claim. Full rules:
   explanatory doc links, and search hits.
 - **Low** — a hypothesis until `source_of` or a reproduction confirms it:
   `LOW` edges, `heuristic_reachable` doc links whatever their edge confidence,
-  a file-level `tests_for` of 0, `truncated` or `ambiguous` results, and
-  answers about files changed since the graph was built (`sync.state`
-  `commit_drift` or `worktree_behind`).
+  `truncated` or `ambiguous` results, and answers about files changed since
+  the graph was built (`sync.state` `commit_drift` or `worktree_behind`).
 <!-- /dagayn trust tiers -->
 
 - Tie each risk label to evidence: a finding and its sites, a blast-radius

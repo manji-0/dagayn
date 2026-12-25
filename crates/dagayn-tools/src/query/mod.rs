@@ -1,6 +1,5 @@
-//! `query_graph_tool` (`dagayn.tools.query.query_graph`): every pattern
-//! (`tests_for` through [`crate::coverage`]), at every detail level and
-//! depth, on a node named exactly or found by name.
+//! `query_graph_tool` (`dagayn.tools.query.query_graph`): every pattern,
+//! at every detail level and depth, on a node named exactly or found by name.
 //!
 //! The Python tool opens the graph and leaves every answer to this.
 
@@ -18,15 +17,14 @@ use crate::answerability::Answerability;
 use crate::go_module::GoScope;
 use crate::{Args, Context, OpenGraph, Ordered, Payload, open_graph, resolve_repo};
 use notes::{
-    NO_MATCHING_EDGES, OUTSIDE_MODULE_ONLY, Page, by_name_note, depth_capped_note, ending,
-    found_summary, guidance, no_edges_note, no_tests_through_callers_note, outside_guidance,
-    outside_note, page_note, tests_through_callers_note, through_callers_note, walk_cut_note,
+    NO_MATCHING_EDGES, OUTSIDE_MODULE_ONLY, Page, depth_capped_note, ending, found_summary,
+    guidance, no_edges_note, outside_guidance, outside_note, page_note, walk_cut_note,
 };
 pub(crate) use resolve::looks_like_file_target;
 use resolve::{Ambiguity, Answers, Cut, Resolution, Unresolved, ambiguous, resolve};
 pub(crate) use rows::{
     Row, cross_artifact_role, edge_dict, edge_import_kind, import_kind_matches, node_dict,
-    node_row, python_dumps_len, sanitize,
+    python_dumps_len, sanitize,
 };
 use rows::{compact, merge, object, project_minimal, row_file};
 use walk::{Found, run_pattern};
@@ -204,7 +202,7 @@ const BUILTIN_CALL_NAMES: &[&str] = &[
 
 /// `QUERY_PATTERNS`.
 /// `QUERY_PATTERNS`' keys, in Python's order.
-const PATTERNS: [&str; 12] = [
+const PATTERNS: [&str; 11] = [
     "callers_of",
     "callees_of",
     "imports_of",
@@ -213,7 +211,6 @@ const PATTERNS: [&str; 12] = [
     "implementations_of",
     "bridges_from",
     "children_of",
-    "tests_for",
     "inheritors_of",
     "file_summary",
     "source_of",
@@ -272,7 +269,6 @@ fn description(pattern: &str) -> Option<&'static str> {
             "Find high-confidence CROSS_ARTIFACT bridges from a node (Terraform maps_entrypoint / invokes_binary, and similar)"
         }
         "children_of" => "Find all nodes contained in a file or class",
-        "tests_for" => "Find all tests for a given function or class",
         "inheritors_of" => "Find all classes that inherit from a given class",
         "file_summary" => "Get a summary of all nodes in a file",
         "source_of" => {
@@ -453,20 +449,15 @@ fn answer(
         found.split_outside(pattern, scope);
     }
 
-    // `tests_for`: the tests through its callers that are not rows, with
-    // rows (#327) or without (#326).
-    let through = pattern == "tests_for" && found.through_callers().is_some();
     // `query_zero_result_fields`.
-    let (empty_note, tests_through_callers) = zero_result_note(
-        store,
-        root,
-        &query,
-        node,
-        &found,
-        exact_count,
-        scope.as_mut(),
-        through,
-    )?;
+    let empty_note = node
+        .filter(|_| {
+            found.rows.is_empty()
+                && found.outside.is_empty()
+                && found.unresolved.is_empty()
+                && exact_count > 0
+        })
+        .and_then(|node| no_edges_note(pattern, &node.language, import_kind));
     let (confidence, zero_result_reason) = confidence(&found, empty_note.is_some());
     let mut payload = Ordered::default()
         .put("status", "ok")
@@ -500,7 +491,7 @@ fn answer(
         &answerability,
         exact_count,
     );
-    let (mut payload, mut paging) = page(payload, budget, &found.rows, query.offset, query.minimal);
+    let (mut payload, paging) = page(payload, budget, &found.rows, query.offset, query.minimal);
     // The walk's own row limit bounds what any page can show.
     if found.walk_cut() {
         payload = append_summary(payload, &walk_cut_note());
@@ -508,28 +499,6 @@ fn answer(
     // A depth past the maximum is walked at the maximum (G10 H2, #326).
     if found.reachability.is_some() && depth > query.depth {
         payload = append_summary(payload, &depth_capped_note(depth));
-    }
-    // What a `tests_for` list covers: the tests linked to the target itself,
-    // not the ones through its callers (#327); and rows chosen by name alone
-    // are not a whole answer (#328).
-    let mut via_callers = Vec::new();
-    if pattern == "tests_for" {
-        if let Some(reaching) = found.reaching.as_ref().filter(|_| through) {
-            // Without rows, the zero-result note names them.
-            if !found.rows.is_empty() {
-                payload = append_summary(payload, &through_callers_note(reaching, query.target));
-            }
-            for test in &reaching.tests {
-                if test.via != query.target && !via_callers.contains(&test.via) {
-                    via_callers.push(test.via.clone());
-                }
-            }
-        }
-        if by_name_only(&found.rows) {
-            payload = append_summary(payload, by_name_note());
-            payload = payload.replace("results_complete", json!(false));
-            paging.results_complete = false;
-        }
     }
     // Say that a closed answer is the whole answer: agents re-checked lists
     // the graph had already completed
@@ -553,15 +522,7 @@ fn answer(
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    let next = next_calls(
-        &query,
-        &found,
-        &rows,
-        &paging,
-        unbound_caller,
-        tests_through_callers,
-        &via_callers,
-    );
+    let next = next_calls(&query, &found, &rows, &paging, unbound_caller);
     payload = payload.replace("next", next);
     Some(finish(payload, found, &answerability, graph))
 }
@@ -583,8 +544,7 @@ impl Direct {
         for (index, (target, reply)) in self.replies.iter().enumerate() {
             let rows = reply["results"].as_array().map_or(&[][..], Vec::as_slice);
             let count = reply["result_count"].as_u64().unwrap_or(rows.len() as u64);
-            // A list cut by the budget or by `rows`; a `tests_for` by name
-            // alone is not complete either, but nothing is cut from it.
+            // A list cut by the budget or by `rows`.
             let truncated = reply
                 .get("_truncation")
                 .is_some_and(|truncation| truncation.get("results").is_some());
@@ -607,11 +567,6 @@ impl Direct {
             // are counted, not listed (#325).
             if let Some(outside) = reply.get("outside_module_count") {
                 answer["outside_module_count"] = outside.clone();
-            }
-            // A `tests_for` candidate's tests through callers are counted
-            // (#327).
-            if let Some(through) = reply["test_reach"]["through_callers"].get("count") {
-                answer["tests_through_callers_count"] = through.clone();
             }
             answers.push(answer);
         }
@@ -664,17 +619,13 @@ fn error_answer(message: String, graph: &OpenGraph) -> Payload {
         .into_payload()
 }
 
-/// The reply's last fields: what `tests_for` found of the nearest test,
-/// what the graph and a `source_of` read leave out, and the repository.
+/// The reply's last fields: what the graph and a `source_of` read leave out, and the repository.
 fn finish(
     mut payload: Ordered,
     found: Found,
     answerability: &Answerability,
     graph: &OpenGraph,
 ) -> Payload {
-    if let Some(reach) = found.test_reach.clone() {
-        payload = payload.put("test_reach", reach);
-    }
     let mut missingness = answerability.missingness();
     // `_attach_source_of_coverage`.
     if let Some(coverage) = found.source
@@ -714,54 +665,6 @@ fn builtin_answer(
         .put("missingness", json!(answerability.missingness()))
         .put("_repo", graph.repo_context())
         .into_payload()
-}
-
-/// The summary sentence for a node the graph has that no edge of the kind
-/// asked for reaches, and whether it is the `tests_for` one that sends the
-/// reader to the node's callers. With `through`, `found.reaching` holds the
-/// tests through its callers, which the sentence names (#326).
-#[allow(clippy::too_many_arguments)]
-fn zero_result_note(
-    store: &GraphStore,
-    root: &Path,
-    query: &Query,
-    node: Option<&GraphNode>,
-    found: &Found,
-    exact_count: i64,
-    scope: Option<&mut GoScope>,
-    through: bool,
-) -> Option<(Option<String>, bool)> {
-    let empty_note = node
-        .filter(|_| {
-            found.rows.is_empty()
-                && found.outside.is_empty()
-                && found.unresolved.is_empty()
-                && exact_count > 0
-        })
-        .and_then(|node| no_edges_note(query.pattern, &node.language, query.import_kind));
-    // A node no test calls can still run under the tests that call its
-    // callers: name them, from the walk `test_reach` counts with.
-    if query.pattern == "tests_for" && empty_note.is_some() {
-        if let Some(reaching) = found.reaching.as_ref().filter(|_| through) {
-            return Some((
-                Some(tests_through_callers_note(reaching, query.target)),
-                false,
-            ));
-        }
-        let mut callers = run_pattern(store, root, "callers_of", query.target, node, 1, None)?;
-        if let Some(scope) = scope {
-            callers.split_outside("callers_of", scope);
-        }
-        if !callers.rows.is_empty() {
-            let nearest = found
-                .test_reach
-                .as_ref()
-                .and_then(|reach| Some((reach["nearest_test"].as_str()?, reach["hops"].as_u64()?)));
-            let note = no_tests_through_callers_note(nearest, callers.rows.len());
-            return Some((Some(note), true));
-        }
-    }
-    Some((empty_note, false))
 }
 
 /// The reply's `confidence` and `zero_result_reason`.
@@ -1062,14 +965,6 @@ fn page(
     (append_summary(payload, &page_note(&page, minimal)), paging)
 }
 
-/// Whether every `tests_for` row is chosen by name alone: no edge links any.
-fn by_name_only(rows: &[Row]) -> bool {
-    !rows.is_empty()
-        && rows
-            .iter()
-            .all(|row| rows::get(row, "coverage_source") == Some(&json!("heuristic")))
-}
-
 /// `payload` with `sentence` added to its summary.
 fn append_summary(payload: Ordered, sentence: &str) -> Ordered {
     match payload.get("summary").and_then(Value::as_str) {
@@ -1083,16 +978,13 @@ fn append_summary(payload: Ordered, sentence: &str) -> Ordered {
 
 /// `next`: the calls `crate::next::after_query` picks for the rows shown,
 /// after the ones this reply leaves open, the last of these first: the
-/// tests through the target's callers, the function a Go call left unbound
-/// is in, the rows past a cut page, and the walk past the depth asked for.
+/// function a Go call left unbound is in, the rows past a cut page, and the walk past the depth asked for.
 fn next_calls(
     query: &Query,
     found: &Found,
     rows: &[Value],
     paging: &Paging,
     unbound_caller: Option<(String, String)>,
-    tests_through_callers: bool,
-    via_callers: &[String],
 ) -> Value {
     let Query {
         pattern,
@@ -1166,25 +1058,5 @@ fn next_calls(
             why,
         ));
     }
-    if tests_through_callers {
-        first(crate::next::call(
-            "query_graph_tool",
-            this_call("callers_of", Some(MAX_DEPTH)),
-            "its callers, where a test the graph does not link may start",
-        ));
-    }
-    // The callers the nearest tests that are not rows reach it through,
-    // nearest first: their tests_for lists those tests.
-    for via in via_callers.iter().take(VIA_CALLS).rev() {
-        first(crate::next::call(
-            "query_graph_tool",
-            json!({"pattern": "tests_for", "target": via}),
-            "tests that run it through this caller",
-        ));
-    }
     next
 }
-
-/// Callers whose tests `next` lists for a `tests_for` with tests through
-/// callers.
-const VIA_CALLS: usize = 2;

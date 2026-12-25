@@ -1,1 +1,0 @@
-"Found 2 result(s) for tests_for('src/functions.ts::decl')\nAll 2 row(s):\nsrc/__tests__/calls.test.ts\n  it:decl works@L6:6-8\n  it:only@L12:12-12"

@@ -167,7 +167,7 @@ def query_graph(
     Args:
         pattern: Query pattern. One of: callers_of, callees_of, imports_of,
                  importers_of, docs_for, implementations_of, bridges_from, children_of,
-                 tests_for, inheritors_of, file_summary, source_of.
+                 inheritors_of, file_summary, source_of.
         target: The node name, qualified name, or file path to query about.
         repo_root: Repository root path. Auto-detected if omitted.
         detail_level: "standard" (default): one row per related node, with

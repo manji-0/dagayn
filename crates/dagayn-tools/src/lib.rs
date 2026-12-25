@@ -743,6 +743,27 @@ pub fn suggest_refactorings_json(store: &GraphStore) -> Option<String> {
     suggestions::suggest_refactorings(store).map(|all| Value::Array(all).to_string())
 }
 
+/// The nearest test of `qualified_name` as `review_tool`'s
+/// `untested_change` counts it, looked for a little past the limit it
+/// trusts, as JSON: for measuring that finding (`eval/run_test_reach_eval.py`)
+/// and testing it.
+pub fn nearest_test_json(store: &GraphStore, root: &Path, qualified_name: &str) -> Option<String> {
+    let node = store.get_node(qualified_name).ok()??;
+    let limit = findings::caller_test_depth(&node.language);
+    let search = limit.map_or(usize::MAX, |limit| limit + 4);
+    let nearest = findings::nearest_test(store, root, qualified_name, search)?;
+    let hops = nearest.as_ref().map(|(hops, _)| *hops);
+    Some(
+        json!({
+            "nearest_test": nearest.map(|(_, test)| test),
+            "hops": hops,
+            "counts_as_tested": hops.is_some_and(|hops| limit.is_none_or(|limit| hops <= limit)),
+            "hop_limit": limit,
+        })
+        .to_string(),
+    )
+}
+
 /// The graph's dead-code candidates before the repository check, as JSON:
 /// for testing the graph heuristics only.
 pub fn graph_dead_code_candidates_json(

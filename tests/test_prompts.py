@@ -162,7 +162,7 @@ class TestPreMergeCheckPrompt:
 
     def test_mentions_test_gaps(self):
         result = pre_merge_check_prompt()
-        assert "tests_for" in result[0]["content"]
+        assert "untested_change" in result[0]["content"]
 
     def test_mentions_dead_code(self):
         result = pre_merge_check_prompt()

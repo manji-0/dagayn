@@ -66,7 +66,7 @@ const ROW_FIELDS_SAID: [&str; 30] = [
 ];
 
 /// Reply fields the text says another way, or that restate the request.
-const REPLY_FIELDS_SAID: [&str; 34] = [
+const REPLY_FIELDS_SAID: [&str; 33] = [
     "_repo",
     "_truncation",
     "answers",
@@ -96,7 +96,6 @@ const REPLY_FIELDS_SAID: [&str; 34] = [
     "status",
     "summary",
     "target",
-    "test_reach",
     "total",
     "truncated",
     "unresolved_count",
@@ -276,11 +275,6 @@ fn reply_text(
             out.push(format!("files of all rows: {}", files.join(", ")));
         }
     }
-    if rows.is_empty()
-        && let Some(reach) = reply.get("test_reach").filter(|reach| !is_empty(reach))
-    {
-        out.push(format!("test_reach: {reach}"));
-    }
     let limited = |key: &str| reply["reachability"][key] == json!(true);
     if limited("depth_limit_reached") || limited("truncated") {
         out.push(format!("reachability: {}", reply["reachability"]));
@@ -365,10 +359,8 @@ fn answer_text(pattern: &str, answer: &Value, sources: Option<&mut Sources>) -> 
         format!("{} shown", rows.len())
     };
     let mut head = format!("## {target}: {count} row(s), {shown}");
-    for key in ["outside_module_count", "tests_through_callers_count"] {
-        if let Some(value) = answer.get(key) {
-            head.push_str(&format!(", {key}={value}"));
-        }
+    if let Some(value) = answer.get("outside_module_count") {
+        head.push_str(&format!(", outside_module_count={value}"));
     }
     if rows.is_empty() {
         return head;

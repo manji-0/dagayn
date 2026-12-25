@@ -484,13 +484,14 @@ def query_graph_tool(
     path_prefix: Optional[str] = None,
     offset: int = 0,
 ) -> ToolPayload:
-    """Trace one relationship of a node: callers, callees, imports, tests, docs, source.
+    """Trace one relationship of a node: callers, callees, imports, docs, source.
 
-    Patterns: callers_of, callees_of, imports_of, importers_of, tests_for,
-    inheritors_of, children_of (members of a file or class), file_summary,
-    source_of (live source span; read it instead of the whole file), docs_for
-    (docs linked to code or Terraform), implementations_of (code linked to a
-    doc), bridges_from (high-confidence cross-artifact bridges).
+    Patterns: callers_of (tests that call it included), callees_of,
+    imports_of, importers_of, inheritors_of, children_of (members of a file
+    or class), file_summary, source_of (live source span; read it instead of
+    the whole file), docs_for (docs linked to code or Terraform),
+    implementations_of (code linked to a doc), bridges_from (high-confidence
+    cross-artifact bridges).
 
     Args:
         pattern: One of the patterns above.
