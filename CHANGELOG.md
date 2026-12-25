@@ -14,6 +14,13 @@ All notable changes to `dagayn` are documented here.
 
 ### Changed
 
+- **Breaking:** `query_graph_tool` no longer has `pattern="tests_for"`. Its
+  rows were the tests `callers_of` already lists, or tests chosen by a similar
+  name, and a rewrite of it did not help agents
+  ([measurement](eval/reply_levels/RESULTS.md)). Use `callers_of`, with
+  `depth` for the tests that go through its callers. `review_tool`'s
+  `untested_change` and `tests_to_run` are unchanged, and `dagayn: tests`
+  comments still count there.
 - **Breaking:** over MCP, `flow_tool`, `architecture_analysis_tool`, and
   `refactor_tool` answer in text instead of JSON, without `structuredContent`
   or an output schema: a call path as one line per call with the calling

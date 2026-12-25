@@ -153,7 +153,7 @@ needs, and close the loop after an edit with `review_tool`.
 2. **Locate**: `semantic_search_nodes_tool` turns a description into a
    `qualified_name`.
 3. **Read**: `query_graph_tool(pattern="source_of")` returns the live span.
-4. **Trace**: `query_graph_tool` (`callers_of`, `callees_of`, `tests_for`,
+4. **Trace**: `query_graph_tool` (`callers_of`, `callees_of`,
    `docs_for`) and `flow_tool(mode="entry_points")`.
 5. **Judge**: `review_tool`, `architecture_analysis_tool`, or
    `refactor_tool` answer with `findings`; an empty list means nothing to act

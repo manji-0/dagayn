@@ -29,7 +29,7 @@ needs, and close the loop after an edit with `review_tool`.
 2. **Locate**: `semantic_search_nodes_tool` turns a description into a
    `qualified_name`.
 3. **Read**: `query_graph_tool(pattern="source_of")` returns the live span.
-4. **Trace**: `query_graph_tool` (`callers_of`, `callees_of`, `tests_for`,
+4. **Trace**: `query_graph_tool` (`callers_of`, `callees_of`,
    `docs_for`) and `flow_tool(mode="entry_points")`.
 5. **Judge**: `review_tool`, `architecture_analysis_tool`, or
    `refactor_tool` answer with `findings`; an empty list means nothing to act
@@ -86,16 +86,11 @@ The reply contract of `query_graph_tool`, `semantic_search_nodes_tool`,
   graph-wide `answerability` summary is `get_minimal_context_tool`'s
   `graph_health`; the six tools add it only at `detail_level="verbose"`
   (`"full"` for `query_graph_tool`).
-- `query_graph_tool(pattern="tests_for")` carries `test_reach`: the nearest
-  test as `review_tool`'s `untested_change` counts it (`hops`,
-  `nearest_test`, `counts_as_tested` within `hop_limit`, which is `null`,
-  no limit, for Rust). No test there
-  means no path in the graph, which a test run may still cover. Its rows
-  are the tests that call the node. `test_reach.through_callers` lists
-  the tests that reach it through its callers and are not rows, each with
-  `hops`, `via`, and `value_use` where the path passes a value use, which
-  the walk counts as a call; `next` starts with `tests_for` on the caller
-  they go through.
+- No pattern lists the tests of a function: `callers_of` has the tests that
+  call it among its rows, and `depth` goes on through its callers. For a
+  change, `review_tool`'s `tests_to_run` has the command to run, and
+  `untested_change` the functions no test reaches in the graph, which a test
+  run may still cover.
 - Below `verbose` a reply leaves out what is diagnosis or restatement:
   `_runtime`, `called_subtool`, `guidance` (its claim is `summary`, its
   caveats `missingness`, its action `next`), and search's
@@ -154,7 +149,7 @@ Medium (structure, not correctness):
 Low (a hypothesis until `source_of` or a reproduction confirms it):
 - `LOW` edges: calls nothing settled; possible hidden callers.
 - `heuristic_reachable` doc links (bare code-span mentions).
-- A file-level `tests_for` of 0, an empty `callers_of`, or any other absence:
+- An empty `callers_of`, or any other absence:
   read `zero_result_reason`, `next`, and `missingness` before claiming
   something does not exist.
 - `truncated` results (narrow first) and `status="ambiguous"` (pick a
@@ -170,7 +165,7 @@ Recommended sequence for reviewing a delta:
 
 1. `get_minimal_context_tool(task=...)` — enqueues background prepare when empty or out of sync (`sync.status`) and returns immediately; call `ensure_graph_tool()` if you must wait for the graph to be ready
 2. `review_tool(mode="changes")` and read `findings` first; an empty list means nothing beyond the diff needs checking
-3. Call `query_graph_tool` (`source_of`, `callers_of`, `tests_for`) only for concrete source, blast-radius, or coverage questions
+3. Call `query_graph_tool` (`source_of`, `callers_of`) only for concrete source or blast-radius questions
 4. Read only the files that remain ambiguous after graph queries. After a
    concrete `qualified_name`, prefer `query_graph_tool(pattern="source_of")`
    over a whole-file read.

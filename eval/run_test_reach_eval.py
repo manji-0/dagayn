@@ -5,9 +5,9 @@
 no test reaches it through the call graph within the hop limit
 (docs/plans/TEST-REACH-TARGET.md). This harness asks the same question of
 every Python production function of this repository, through
-``query_graph_tool(pattern="tests_for")``'s ``test_reach`` (the code path the
-finding uses), and scores the answers against a pytest-cov JSON report of a
-test run: a function counts as covered when any line of its body ran.
+the store's ``nearest_test_json`` (the code path the finding uses), and scores
+the answers against a pytest-cov JSON report of a test run: a
+function counts as covered when any line of its body ran.
 
 Reported:
 
@@ -320,26 +320,24 @@ def js_population(
 
 
 _REPO = ROOT
+_STORE: Any = None
 
 
-def _set_repo(repo: Path) -> None:
-    global _REPO
-    _REPO = repo
+def _open(repo: Path, db_path: Path) -> None:
+    from dagayn.graph import GraphStore
+
+    global _REPO, _STORE
+    _REPO, _STORE = repo, GraphStore(str(db_path))
 
 
 def _reach(qualified_name: str) -> tuple[str, dict[str, Any] | None]:
-    from dagayn.tools._native import native_tool
-
-    reply = native_tool(
-        "query_graph_tool", pattern="tests_for", target=qualified_name, repo_root=str(_REPO)
-    )
-    return qualified_name, reply.get("test_reach")
+    return qualified_name, json.loads(_STORE.nearest_test_json(_REPO, qualified_name))
 
 
 def evaluate(coverage_path: Path, db_path: Path, jobs: int, repo: Path = ROOT) -> dict[str, Any]:
     coverage = load_coverage(coverage_path)
     rows = population(db_path, coverage, repo)
-    with Pool(jobs, initializer=_set_repo, initargs=(repo,)) as pool:
+    with Pool(jobs, initializer=_open, initargs=(repo, db_path)) as pool:
         reach = dict(pool.map(_reach, [qn for qn, _, _ in rows], chunksize=20))
     counts = Counter()
     causes = Counter()

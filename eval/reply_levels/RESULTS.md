@@ -206,3 +206,39 @@ repeated right after, so the arms ran one after the other, not mixed.
 The full accounting of `dead_code` held on Rich: $0.762 to $0.151 with dagayn
 and `Read` (5 runs per arm), and no difference with every tool ($0.194 and
 $0.192, 3 runs per arm).
+
+## Which tests to run (2026-12-26)
+
+Does an agent that is about to change a function need a pattern that lists the
+tests that run it? Nine questions (`tasks_tests_to_run.json`), three each on
+Click 8.1.8, Jinja 3.1.5, and Werkzeug 3.1.3, drawn at random from the
+functions that 3 to 25 tests run. The answer keys are the tests that ran a line
+of the function's body (`pytest --cov-context=test`).
+
+First, `tests_for`'s own answers against the same coverage, for the functions
+that 1 to 10 tests run (180, 342, and 472): the share where it named at least
+one right test.
+
+| | Click | Jinja | Werkzeug |
+|---|---|---|---|
+| `tests_for` rows, src-layout imports unresolved (12.0.0) | 0.02 | 0.04 | 0.07 |
+| `tests_for` rows, imports resolved | 0.16 | 0.11 | 0.17 |
+| rows and every test through callers, 4 hops | 0.43 | 0.27 | 0.59 |
+| tests whose text has the function's name | 0.34 | 0.23 | 0.36 |
+
+So the rewrite listed every reaching test, nearest first, grouped by the
+caller it goes through, with the command to run. It was compared with a
+`query_graph_tool` without the pattern. Rule written beforehand: keep it if,
+with dagayn and `Read`, F1 rises by 0.03 at no more than 1.05x the cost, or the
+cost is at most 0.90x with F1 within 0.02; and with every tool neither gets
+worse. Otherwise remove the pattern.
+
+| Condition | Runs per question and arm | F1 without, with | Cost with / without |
+|---|---|---|---|
+| dagayn and `Read` | 3 | 0.994, 0.998 | 0.97x (p = 0.46) |
+| every tool | 2 | 1.000, 1.000 | 1.01x (p = 0.82) |
+
+Neither condition was met, so the pattern was removed. All 45 runs
+with it called it, and went on to read callers and tests as the runs without
+it did; with a shell, 33 of the 36 runs of both arms ran pytest to find out. F1 was near its ceiling without the pattern, so only
+the cost could have shown a gain.

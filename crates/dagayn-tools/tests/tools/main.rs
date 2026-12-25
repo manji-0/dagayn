@@ -4,6 +4,7 @@
 
 mod ambiguous;
 mod architecture;
+mod callers_depth;
 mod common;
 mod docs;
 mod ensure_graph;
@@ -19,4 +20,3 @@ mod request_boundary;
 mod review;
 mod search;
 mod stats;
-mod tests_for_completeness;

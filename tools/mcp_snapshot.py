@@ -111,7 +111,6 @@ FIXTURE_CASES: dict[str, list[tuple[str, str, dict[str, Any]]]] = {
         ),
     ],
     "typescript": [
-        ("tests_for", "query_graph_tool", {"pattern": "tests_for", "target": "decl"}),
         ("search", "semantic_search_nodes_tool", {"query": "barrel"}),
         (
             "review_changes",

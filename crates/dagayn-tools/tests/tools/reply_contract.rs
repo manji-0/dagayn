@@ -137,10 +137,6 @@ fn every_reply_names_calls_that_answer_and_fits_its_budget() {
         ),
         (
             "query_graph_tool",
-            json!({"pattern": "tests_for", "target": "app.py::main"}),
-        ),
-        (
-            "query_graph_tool",
             json!({"pattern": "importers_of", "target": "app.py"}),
         ),
         (

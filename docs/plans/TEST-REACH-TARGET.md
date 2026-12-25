@@ -112,8 +112,8 @@ a test five to eight hops away barely exist (one of 1,256 Python production
 functions), while the ones with no path to a test at all ran in more than
 half the cases. `eval/run_test_reach_eval.py` measures that and gates it in
 CI: the pytest run writes `coverage.json`, the job builds this repository's
-graph, and the harness asks `query_graph_tool(pattern="tests_for")`'s
-`test_reach` (the code path `untested_change` uses) of every Python
+graph, and the harness asks for the nearest test
+(`nearest_test_json`, the code path `untested_change` uses) of every Python
 production function. Floors in `eval/test_reach_thresholds.yaml`.
 
 The ground truth depends on what the test run can run: a test that skips
@@ -504,6 +504,23 @@ Decisions:
 - The `dagayn: tests` declarations stay the way to state a dispatch arm's
   test.
 
+## `tests_for` removed (2026-12-26)
+
+<!-- derived-from ../../eval/reply_levels/RESULTS.md#which-tests-to-run-2026-12-26 -->
+
+`query_graph_tool(pattern="tests_for")` is gone; sections above that name it
+describe what it answered then. The walk behind it stays: `untested_change`
+and `tests_to_run` judge a change with it.
+
+- Agents did not use it: 4 of the 4,579 `query_graph_tool` calls in the
+  local session logs, and 2 of the 99 outside measurements.
+- On 60 sampled functions of this repository, its rows from edges were all
+  `callers_of` rows. Of the 25 it chose by name alone, 24 were unrelated and
+  one was the class that holds the tests already listed.
+- Confirming `untested_change` with it was circular: both ask the same walk.
+- A rewrite that listed every reaching test, nearest first, with a command to
+  run, did not make agents more exact or cheaper than having no such pattern.
+
 ## Touch points
 
 - Parser: `crates/dagayn-parser/src/documentation_directives.rs` (the
@@ -517,9 +534,8 @@ Decisions:
   (`visible_definition`, for a symbol defined twice).
 - Graph: `crates/dagayn-graph/src/communities.rs`
   (`get_test_targets_for_source`).
-- Tools: `crates/dagayn-tools/src/coverage.rs` (`tests_for`),
-  `findings.rs` (`nearest_test`, shared by `untested_change` and
-  `tests_for`'s `test_reach`; `rust_trait_impl_type`,
+- Tools: `crates/dagayn-tools/src/findings.rs` (`nearest_test`, shared by
+  `untested_change` and the eval's `nearest_test_json`; `rust_trait_impl_type`,
   `CALLED_BY_SYNTAX_TRAITS`), `dead_code_verify.rs` (`rust_impl_trait`),
   `query.rs`.
 - Eval: `eval/run_test_reach_eval.py`, `eval/test_reach_thresholds.yaml`,

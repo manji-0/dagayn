@@ -563,6 +563,19 @@ impl PyGraphStore {
         )
     }
 
+    /// The nearest test of a function as `untested_change` counts it (for
+    /// `eval/run_test_reach_eval.py` and tests).
+    fn nearest_test_json(
+        &self,
+        root: std::path::PathBuf,
+        qualified_name: &str,
+    ) -> PyResult<String> {
+        self.report_json(
+            |store| dagayn_tools::nearest_test_json(store, &root, qualified_name),
+            "the graph has no such node, or could not be read",
+        )
+    }
+
     /// The graph's candidates before the repository check (tests only).
     #[pyo3(signature = (kind = None, file_pattern = None))]
     fn graph_dead_code_candidates_json(

@@ -88,7 +88,7 @@ code fence or backticks is an example and makes no edge.
 | Code comment | `# dagayn: explained-by docs/auth-runbook.md#Refresh Failures` | `explained_by` | The code points to rationale. |
 | Code comment | `# dagayn: has-runbook docs/infra-runbook.md#Graph Store Bucket` | `has_runbook` | The code points to an operational runbook. |
 | Code comment | `# dagayn: problem-described-by docs/audits/auth.md#Stale Cache` | `problem_described_by` | The code points to an audit or known issue. |
-| Test comment | `// dagayn: tests crates/app/src/router.rs::dispatch` | `tests` | A test reaches code through a dispatch the call graph cannot follow (a tool or route picked by name); `tests_for`, `untested_change`, and `tests_to_run` count it. |
+| Test comment | `// dagayn: tests crates/app/src/router.rs::dispatch` | `tests` | A test reaches code through a dispatch the call graph cannot follow (a tool or route picked by name); `untested_change` and `tests_to_run` count it. |
 
 All kinds: `implemented-by`, `implements`, `explained-by`, `has-runbook`,
 `problem-described-by`, `discussed-by`, `discusses` (or `discusses-artifact`),

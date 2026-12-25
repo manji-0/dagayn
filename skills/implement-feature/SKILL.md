@@ -45,7 +45,7 @@ retrieval setup.
 6. **Verify**: `review_tool(mode="changes", detail_level="minimal")` and read
    `findings`. Fix each `dangling_reference` or `unchanged_caller` site, run
    each `tests_to_run` `command`, and add a test for an `untested_change` (or
-   confirm one with `tests_for`). For `contract_doc_not_updated`, follow "Docs
+   find the one that runs it by its callers' names). For `contract_doc_not_updated`, follow "Docs
    update after code change" in review-changes. An empty list means nothing
    beyond the diff needs checking.
 7. **Done when** the behavior is reachable from an existing flow or a

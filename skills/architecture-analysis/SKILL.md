@@ -35,7 +35,7 @@ structural facts worth acting on. Answer from those two first.
    - `detail_level="standard"` adds each unit's `surface`, the symbols other
      units use most: the unit's de facto public API.
 3. **Confirm each finding** before stating it: `query_graph_tool`
-   (`importers_of` on a cycle's modules, `callers_of` / `tests_for` on an
+   (`importers_of` on a cycle's modules, `callers_of` on an
    untested symbol, `source_of` for the code), or read the directive's line.
 4. **Every import cycle**, not only those the overview reports:
    `mode="import_cycles"` with `scope_kind` `"directory"`, `"file"`, or

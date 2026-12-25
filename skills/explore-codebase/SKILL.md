@@ -24,7 +24,7 @@ the selected embedding mode so exploration chooses the right search strategy.
   `semantic_search_nodes_tool` first, then pick a concrete `qualified_name`.
 - Known entity plus a specific relationship: use `query_graph_tool` with the
   narrowest pattern (`callers_of`, `callees_of`, `imports_of`, `importers_of`,
-  `inheritors_of`, `tests_for`, `docs_for`, `implementations_of`,
+  `inheritors_of`, `docs_for`, `implementations_of`,
   `bridges_from`, `children_of`, `file_summary`, or `source_of`).
 - Neighborhood exploration: once a concrete start node is chosen, pass `depth`
   (up to 6) to `callers_of` or `importers_of` for everything that reaches it (or
@@ -82,9 +82,8 @@ effect from a reproduction; keep them apart in a claim. Full rules:
   explanatory doc links, and search hits.
 - **Low** — a hypothesis until `source_of` or a reproduction confirms it:
   `LOW` edges, `heuristic_reachable` doc links whatever their edge confidence,
-  a file-level `tests_for` of 0, `truncated` or `ambiguous` results, and
-  answers about files changed since the graph was built (`sync.state`
-  `commit_drift` or `worktree_behind`).
+  `truncated` or `ambiguous` results, and answers about files changed since
+  the graph was built (`sync.state` `commit_drift` or `worktree_behind`).
 <!-- /dagayn trust tiers -->
 
 ## Tips
@@ -98,8 +97,8 @@ effect from a reproduction; keep them apart in a claim. Full rules:
 - A bare name matching several symbols returns `status="ambiguous"`. Read the
   candidate you mean in `answers`; when there is none, re-query with a
   `qualified_name` from `candidates`.
-- `tests_for` rows are the tests that call the node directly;
-  `test_reach.through_callers` lists those that reach it through its callers.
+- Tests that call a node are among its `callers_of` rows; `depth` lists those
+  that reach it through its callers.
 - Markdown ↔ code traceability: `dagayn:` directives are authored
   `CROSS_ARTIFACT` evidence — an HTML comment in a Markdown section
   (`dagayn: implemented-by` with a `path::symbol` target) points to code, and a

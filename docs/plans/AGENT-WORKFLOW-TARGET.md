@@ -42,7 +42,7 @@ The phases:
 | Orient | Can I trust the graph, and where do I start? | `get_minimal_context_tool` (`ensure_graph_tool` when it says so) | `sync.state`, and `next` built from the task |
 | Locate | Which node is this? | `semantic_search_nodes_tool` | one `qualified_name` |
 | Read | What does it do? | `query_graph_tool(source_of)` | the live span |
-| Trace | What reaches it, and what does it reach? | `query_graph_tool` (`callers_of`, `callees_of`, `tests_for`, `docs_for`), `flow_tool(entry_points)` | the nodes worth reading next |
+| Trace | What reaches it, and what does it reach? | `query_graph_tool` (`callers_of`, `callees_of`, `docs_for`), `flow_tool(entry_points)` | the nodes worth reading next |
 | Judge | What must I check that I cannot see? | `review_tool(changes)`, `architecture_analysis_tool(overview)`, `refactor_tool(suggest)` | `findings`, each with a place |
 | Confirm | Is the claim true? | `source_of` on each finding's place; a test or a reproduction | a claim at the right [trust tier](../LLM-OPTIMIZED-REFERENCE.md) |
 

@@ -39,8 +39,8 @@ has the compact workflow if you want it in context.
    `query_graph_tool(pattern="callers_of", depth=2)` only when a behavior
    change has no finding but may still reach callers.
 6. **Check coverage**: run the `command` of each `tests_to_run` finding;
-   confirm an `untested_change` with `query_graph_tool(pattern="tests_for")`
-   before flagging it.
+   for an `untested_change`, search the tests for its name and its callers'
+   names before flagging it.
 
 ## Report
 
@@ -67,5 +67,4 @@ and `missingness`, and narrow truncated results first.
 ```bash
 dagayn tool review_tool --arg mode='"changes"' --arg detail_level='"minimal"'
 dagayn tool query_graph_tool --arg pattern='"callers_of"' --arg target='"src/app.py::handler"' --arg depth=2
-dagayn tool query_graph_tool --arg pattern='"tests_for"' --arg target='"src/app.py::handler"'
 ```

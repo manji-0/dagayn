@@ -4,7 +4,7 @@
 
 use serde_json::{Value, json};
 
-use crate::common::{Repo, answer};
+use crate::common::{Repo, answer, nearest_test};
 
 /// A module whose `lib.Do` is called from the module's own code and test,
 /// from `_examples/` (in the module and in a module of its own), `.hidden/`
@@ -159,55 +159,17 @@ fn go_callers_outside_the_module_are_listed_apart() {
 
 #[test]
 fn go_tests_outside_the_module_are_not_its_tests() {
-    // dagayn: tests crates/dagayn-tools/src/query/mod.rs::query_graph
+    // dagayn: tests crates/dagayn-tools/src/findings.rs::nearest_test
     let repo = module();
-    let context = repo.context();
-    let query = |arguments: Value| answer(&context, "query_graph_tool", arguments);
-    let tests = query(json!({"pattern": "tests_for", "target": "lib/lib.go::Do"}));
     assert_eq!(
-        names(&tests["results"], "qualified_name"),
-        ["lib/lib_test.go::TestDo"],
-        "{tests}"
-    );
-    assert_eq!(
-        names(&tests["outside_module"], "qualified_name"),
-        ["_examples/hello/main_test.go::TestHello"],
-        "{tests}"
-    );
-    assert_eq!(
-        tests["test_reach"]["nearest_test"],
+        nearest_test(&repo, "lib/lib.go::Do")["nearest_test"],
         "lib/lib_test.go::TestDo"
     );
-
     // Only a test `go test ./...` never runs calls Helper: no test reaches
     // it, and the nearest test is not that one.
-    let helper = query(json!({"pattern": "tests_for", "target": "lib/lib.go::Helper"}));
-    assert_eq!(helper["result_count"], 0, "{helper}");
-    assert_eq!(helper["outside_module_count"], 1, "{helper}");
-    assert_eq!(
-        helper["test_reach"]["nearest_test"],
-        Value::Null,
-        "{helper}"
-    );
-    assert_eq!(helper["test_reach"]["counts_as_tested"], false, "{helper}");
-    assert_eq!(
-        helper["zero_result_reason"], "outside_module_only",
-        "{helper}"
-    );
-    let summary = helper["summary"].as_str().unwrap_or_default();
-    assert!(
-        summary.contains("1 test is in a directory the Go tools do not build"),
-        "{summary}"
-    );
-    assert!(!summary.contains("no test in it reaches it"), "{summary}");
-    let full = query(json!({
-        "pattern": "tests_for", "target": "lib/lib.go::Helper", "detail_level": "full",
-    }));
-    assert_eq!(
-        full["guidance"][0]["reason_codes"],
-        json!(["zero_result", "outside_module_only"]),
-        "{full}"
-    );
+    let helper = nearest_test(&repo, "lib/lib.go::Helper");
+    assert_eq!(helper["nearest_test"], Value::Null, "{helper}");
+    assert_eq!(helper["counts_as_tested"], false, "{helper}");
 }
 
 #[test]

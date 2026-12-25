@@ -10,7 +10,7 @@ use dagayn_build::{
 };
 use dagayn_graph::GraphStore;
 use dagayn_tools::{Context, call};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 static CREATED: AtomicUsize = AtomicUsize::new(0);
 
@@ -164,11 +164,15 @@ pub(crate) fn commit_all(repo: &Repo, message: &str) {
     }
 }
 
+/// The nearest test of `target` as `untested_change` counts it.
+pub(crate) fn nearest_test(repo: &Repo, target: &str) -> Value {
+    let db = db_path_for_build(&repo.0).expect("db path");
+    let store = GraphStore::open(&db).expect("store");
+    let reach = dagayn_tools::nearest_test_json(&store, &repo.0, target)
+        .unwrap_or_else(|| panic!("no node {target}"));
+    serde_json::from_str(&reach).expect("reach")
+}
+
 pub(crate) fn counts_as_tested(repo: &Repo, target: &str) -> bool {
-    let reply = answer(
-        &repo.context(),
-        "query_graph_tool",
-        json!({"pattern": "tests_for", "target": target}),
-    );
-    reply["test_reach"]["counts_as_tested"].as_bool() == Some(true)
+    nearest_test(repo, target)["counts_as_tested"] == true
 }

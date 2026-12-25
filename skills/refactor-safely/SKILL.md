@@ -25,7 +25,7 @@ edit set, and verify impact afterwards.
    - `query_graph_tool(pattern="callers_of", target=..., depth=6)` (also
      `importers_of`) returns the transitive set in one call; stop when
      `reachability.state` is `complete`.
-   - `tests_for`, `children_of`, and `source_of` for the symbol itself.
+   - `children_of` and `source_of` for the symbol itself.
    - Linked docs: `docs_for` from code, `implementations_of` from a Markdown
      section (`<doc.md>::<section-slug>`).
    Unresolved (`LOW`) calls are possible hidden callers, not proof of absence.
