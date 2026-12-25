@@ -61,6 +61,7 @@ pub fn incremental_update(
         Vcs::Svn => return Err(BuildError::UnsupportedVcs("svn")),
         Vcs::Git | Vcs::None => {}
     }
+    store.use_build_page_cache()?;
     let changed = changed_files(repo_root, &options.base);
     let pre_affected = if changed.is_empty() {
         0
@@ -247,7 +248,9 @@ fn run_pipeline(
     report.files_updated = all_files.len();
 
     // Apply removals and mtime-only updates.
-    store.remove_files_data(&plan.removed)?;
+    if !plan.removed.is_empty() {
+        store.remove_files_data(&plan.removed)?;
+    }
     if !plan.removed.is_empty() || !plan.mtime_only.is_empty() {
         store.update_file_mtimes(&plan.mtime_only)?;
         store.commit()?;

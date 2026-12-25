@@ -14,6 +14,7 @@ mod native_bindings;
 mod reexports;
 mod request_boundary;
 mod returned;
+mod rewrites;
 mod scip_overlay;
 mod terraform;
 mod terraform_bridges;

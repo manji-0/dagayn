@@ -12,12 +12,22 @@ const FTS_DELETE_SQL: &str = "DELETE FROM nodes_fts WHERE rowid = ?";
 const FTS_INSERT_SQL: &str = "INSERT INTO nodes_fts(rowid, name, qualified_name, file_path, signature, \
     identifier_tokens, doc_text) VALUES (?, ?, ?, ?, ?, ?, ?)";
 
+/// Rows in the search index. `count(*)` on `nodes_fts` itself reads every
+/// indexed text; `nodes_fts_docsize` has one small row for each.
+pub(crate) fn fts_row_count(conn: &Connection) -> Result<i64> {
+    Ok(
+        conn.query_row("SELECT count(*) FROM nodes_fts_docsize", [], |row| {
+            row.get(0)
+        })?,
+    )
+}
+
 pub(crate) fn set_fts_watermark_tx(tx: &Transaction<'_>, node_count: Option<i64>) -> Result<()> {
     let count = match node_count {
         Some(count) => count,
         None => {
             if table_exists(tx, "nodes_fts")? {
-                tx.query_row("SELECT count(*) FROM nodes_fts", [], |row| row.get(0))?
+                fts_row_count(tx)?
             } else {
                 0
             }
@@ -42,7 +52,7 @@ pub(crate) fn set_fts_watermark_tx(tx: &Transaction<'_>, node_count: Option<i64>
 pub(crate) fn fts_index_counts_tx(tx: &Transaction<'_>) -> Result<(i64, i64)> {
     let nodes_count: i64 = tx.query_row("SELECT count(*) FROM nodes", [], |row| row.get(0))?;
     let fts_count = if table_exists(tx, "nodes_fts")? {
-        tx.query_row("SELECT count(*) FROM nodes_fts", [], |row| row.get(0))?
+        fts_row_count(tx)?
     } else {
         0
     };

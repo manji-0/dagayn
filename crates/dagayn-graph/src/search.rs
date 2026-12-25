@@ -36,8 +36,7 @@ impl GraphStore {
             .conn
             .query_row("SELECT count(*) FROM nodes", [], |row| row.get(0))?;
         let fts_count: i64 = if table_exists(&self.conn, "nodes_fts")? {
-            self.conn
-                .query_row("SELECT count(*) FROM nodes_fts", [], |row| row.get(0))?
+            crate::fts_sync::fts_row_count(&self.conn)?
         } else {
             0
         };

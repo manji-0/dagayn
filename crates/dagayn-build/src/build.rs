@@ -56,6 +56,7 @@ pub fn full_build(
         Vcs::Svn => return Err(BuildError::UnsupportedVcs("svn")),
         Vcs::Git | Vcs::None => {}
     }
+    store.use_build_page_cache()?;
     store.set_metadata("repo_root", &repo_root.to_string_lossy())?;
     let files = dagayn_parser::collect_parseable_files(repo_root, Some(options.recurse_submodules));
 
