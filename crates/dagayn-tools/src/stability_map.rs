@@ -9,13 +9,24 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde_json::{Value, json};
 
 use crate::Ordered;
-use crate::architecture::{Snapshot, sap_metrics};
-use crate::cycles::{CycleRequest, import_hops};
+use crate::architecture::{Snapshot, View, sap_metrics};
+use crate::cycles::{CycleRequest, Hops, import_hops};
 use crate::suggestions::round_to;
 
-pub(crate) fn stability(request: &CycleRequest<'_>, snapshot: &Snapshot) -> Ordered {
-    let view = request.view(snapshot);
-    let hops = import_hops(request, snapshot, &view);
+/// Every scope and dependency, before any output budget.
+pub(crate) struct Measured {
+    pub scopes: Vec<Value>,
+    /// Against the Stable Dependencies Principle first, widest gap first.
+    pub dependencies: Vec<Value>,
+    pub violations: usize,
+}
+
+pub(crate) fn measure(
+    request: &CycleRequest<'_>,
+    snapshot: &Snapshot,
+    view: &View,
+    hops: &Hops<'_>,
+) -> Measured {
     let mut dependents: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     let mut dependencies: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for (from, to) in hops.keys() {
@@ -33,7 +44,7 @@ pub(crate) fn stability(request: &CycleRequest<'_>, snapshot: &Snapshot) -> Orde
         })
         .collect();
     let abstractness: HashMap<String, (i64, i64)> =
-        sap_metrics(snapshot, &view, request.scope_kind, None)
+        sap_metrics(snapshot, view, request.scope_kind, None)
             .iter()
             .filter_map(|metric| {
                 let types = (metric["na"].as_i64()?, metric["nt"].as_i64()?);
@@ -69,9 +80,8 @@ pub(crate) fn stability(request: &CycleRequest<'_>, snapshot: &Snapshot) -> Orde
         let (left, right) = (rise(a, b).max(0.0), rise(c, d).max(0.0));
         right.total_cmp(&left).then_with(|| (a, b).cmp(&(c, d)))
     });
-    let against = pairs.iter().filter(|((a, b), _)| rise(a, b) > 0.0).count();
-    let (scope_count, pair_count) = (scopes.len(), pairs.len());
-    let edges: Vec<Value> = pairs
+    let violations = pairs.iter().filter(|((a, b), _)| rise(a, b) > 0.0).count();
+    let dependencies: Vec<Value> = pairs
         .into_iter()
         .map(|((from, to), examples)| {
             let first = &examples[0];
@@ -87,6 +97,22 @@ pub(crate) fn stability(request: &CycleRequest<'_>, snapshot: &Snapshot) -> Orde
             })
         })
         .collect();
+    Measured {
+        scopes,
+        dependencies,
+        violations,
+    }
+}
+
+pub(crate) fn stability(request: &CycleRequest<'_>, snapshot: &Snapshot) -> Ordered {
+    let view = request.view(snapshot);
+    let hops = import_hops(request, snapshot, &view);
+    let Measured {
+        scopes,
+        dependencies: edges,
+        violations: against,
+    } = measure(request, snapshot, &view, &hops);
+    let (scope_count, pair_count) = (scopes.len(), edges.len());
     let mut out = Ordered::default()
         .put("status", "ok")
         .put("summary", "")

@@ -563,6 +563,23 @@ impl PyGraphStore {
         )
     }
 
+    /// The scopes, dependencies, cycles, and functions `dagayn report` draws.
+    #[pyo3(signature = (root, scope_kind, prefixes = None, with_reach = true))]
+    fn health_json(
+        &self,
+        root: std::path::PathBuf,
+        scope_kind: &str,
+        prefixes: Option<Vec<String>>,
+        with_reach: bool,
+    ) -> PyResult<String> {
+        self.report_json(
+            |store| {
+                dagayn_tools::health_json(store, &root, scope_kind, prefixes.as_deref(), with_reach)
+            },
+            "the health report could not read the graph",
+        )
+    }
+
     /// The nearest test of a function as `untested_change` counts it (for
     /// `eval/run_test_reach_eval.py` and tests).
     fn nearest_test_json(

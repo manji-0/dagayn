@@ -34,6 +34,9 @@ pub(crate) struct Example<'a> {
     kind: Option<&'a str>,
 }
 
+/// `(from scope, to scope)` -> the imports behind it, in file and line order.
+pub(crate) type Hops<'a> = BTreeMap<(String, String), Vec<Example<'a>>>;
+
 impl CycleRequest<'_> {
     pub(crate) fn view(&self, snapshot: &Snapshot) -> View {
         View {
@@ -44,13 +47,13 @@ impl CycleRequest<'_> {
     }
 }
 
-/// `(from scope, to scope)` -> the imports behind it, in file and line order:
-/// what both `import_cycles` and `stability` read, so that they agree.
+/// What `import_cycles`, `stability`, and the health report read, so that
+/// they agree.
 pub(crate) fn import_hops<'a>(
     request: &CycleRequest<'_>,
     snapshot: &'a Snapshot,
     view: &View,
-) -> BTreeMap<(String, String), Vec<Example<'a>>> {
+) -> Hops<'a> {
     let files: HashMap<&str, &GraphNode> = snapshot
         .all_nodes
         .iter()
@@ -77,7 +80,7 @@ pub(crate) fn import_hops<'a>(
             .get(file)
             .is_some_and(|node| request.artifact.includes(node))
     };
-    let mut hops: BTreeMap<(String, String), Vec<Example<'a>>> = BTreeMap::new();
+    let mut hops: Hops<'a> = BTreeMap::new();
     for edge in &snapshot.edges {
         if edge.kind != "IMPORTS_FROM"
             || !crate::query::import_kind_matches(edge, request.import_kind)
@@ -119,17 +122,25 @@ pub(crate) fn import_hops<'a>(
     hops
 }
 
-pub(crate) fn import_cycles(request: &CycleRequest<'_>, snapshot: &Snapshot) -> Ordered {
-    let hops = import_hops(request, snapshot, &request.view(snapshot));
-    let mut adjacency: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+type Adjacency<'a> = BTreeMap<&'a str, BTreeSet<&'a str>>;
+
+/// The scopes each scope imports, and the groups that import each other.
+pub(crate) fn cyclic_groups<'a>(hops: &'a Hops<'_>) -> (Adjacency<'a>, Vec<Vec<&'a str>>) {
+    let mut adjacency: Adjacency<'a> = BTreeMap::new();
     for (source, sink) in hops.keys() {
         adjacency.entry(source).or_default().insert(sink);
         adjacency.entry(sink).or_default();
     }
-    let groups: Vec<Vec<&str>> = crate::arch_findings::strongly_connected(&adjacency)
+    let groups = crate::arch_findings::strongly_connected(&adjacency)
         .into_iter()
         .filter(|group| group.len() > 1)
         .collect();
+    (adjacency, groups)
+}
+
+pub(crate) fn import_cycles(request: &CycleRequest<'_>, snapshot: &Snapshot) -> Ordered {
+    let hops = import_hops(request, snapshot, &request.view(snapshot));
+    let (adjacency, groups) = cyclic_groups(&hops);
     let (mut cycles, complete) = simple_cycles(&adjacency, &groups);
     cycles.sort();
     let found = cycles.len();

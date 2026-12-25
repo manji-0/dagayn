@@ -81,6 +81,11 @@ item gated on an eval number.
 The VSCode extension, the static exports (GraphML, Mermaid C4, SVG, Cypher,
 Obsidian), HTML `visualize`, and the wiki tools are removed.
 
+`dagayn report` is the one exception. Those surfaces drew the graph for a person
+to explore. The report answers one question for the person who decides where work
+goes: which parts others rest on, and whether their tests match. It stays one
+page behind a CLI command, with no MCP tool, no server, and no measure of its own.
+
 ### Overlapping tools go
 
 These duplicate an answer another tool already gives:

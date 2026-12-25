@@ -11,6 +11,11 @@ All notable changes to `dagayn` are documented here.
   abstractness and distance from the main sequence, and every dependency
   between them, those against the Stable Dependencies Principle marked. Its
   imports are the ones `import_cycles` counts.
+- `dagayn report` writes an HTML page of structural health: each directory's,
+  file's, or package's stability against its test density, abstractness
+  against instability, dependencies against stability, and import cycles.
+  `--coverage` takes an LCOV file; without it, test density is an estimate from
+  the call graph.
 
 ### Changed
 

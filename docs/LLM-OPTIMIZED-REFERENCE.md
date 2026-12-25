@@ -204,6 +204,7 @@ Important CLI commands:
 - `dagayn watch`
 - `dagayn status`
 - `dagayn detect-changes`
+- `dagayn report`
 - `dagayn tool`
 - `dagayn serve`
 - `dagayn register` / `dagayn repos` / `dagayn daemon`

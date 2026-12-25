@@ -255,6 +255,7 @@ dagayn update
 dagayn watch
 dagayn worktree sync
 dagayn detect-changes --base HEAD~1
+dagayn report --coverage lcov.info
 dagayn serve
 ```
 

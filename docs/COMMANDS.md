@@ -212,6 +212,7 @@ fresh graph at commit time.
 ### Analysis and review
 
 - `dagayn detect-changes`
+- `dagayn report`
 - `dagayn tool`
 - `dagayn eval`
 
@@ -228,6 +229,38 @@ lists the buckets only at `detail_level="verbose"`.
 Change analysis also annotates changed nodes and relevant edges with
 `change_status` (`existing`, `added`, or `unknown`) and summarizes those counts
 in `change_entity_summary`, making before/after risk changes easier to read.
+
+`dagayn report` writes one HTML page, `report.html` in the graph's directory
+unless `--output` names another, and prints its headline numbers. It reads the
+graph as it is, so run `dagayn update` first. The page opens without a network
+and shows:
+
+- each scope's stability (`1 - I`) against its test density, the share of its
+  functions that tests run. A scope below the line where they are equal has
+  fewer tests than its users call for; the table orders them by shortfall
+  times users.
+- abstractness against instability (SAP), the dependencies on a less stable
+  scope (SDP), and the scopes in an import cycle (ADP), from the measures
+  `architecture_analysis_tool` answers with.
+
+`--by` makes a scope a `directory` (default), a `file`, or a declared
+`package`; `--path src/` keeps the scopes that start with it.
+
+`--coverage` takes an LCOV file, and test density is then measured. A function
+counts when a line of its body ran; one-line functions, and files the run does
+not list, are left out. To write one:
+
+```bash
+uv run pytest --cov=dagayn --cov-report=lcov:lcov.info
+cargo llvm-cov --lcov --output-path lcov.info
+dagayn report --coverage lcov.info
+```
+
+Without `--coverage`, density is an estimate from the call graph, by the rule of
+`review_tool`'s `untested_change`, and a shortfall is a candidate to check. On
+Werkzeug, by file, the estimate named both files that coverage finds short and
+two that it does not. Tests that start the program as another process are in the
+coverage only when the coverage tool follows child processes.
 
 `dagayn eval --benchmark doc_fuzzy_search` compares FTS and deterministic
 embedding retrieval for fuzzy natural-language queries against Markdown

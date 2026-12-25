@@ -564,3 +564,45 @@ fn go_packages_are_units_and_required_modules_are_declared() {
         "{edges:?}"
     );
 }
+
+#[test]
+fn health_json_lists_whole_scopes_and_what_a_test_reaches() {
+    // dagayn: tests crates/dagayn-tools/src/health.rs::health
+    let repo = Repo::new("health", true);
+    repo.write(
+        "core/base.py",
+        "def used():\n    pass\n\n\ndef unused():\n    pass\n",
+    );
+    repo.write(
+        "api/a.py",
+        "from core.base import used\n\n\ndef a():\n    used()\n",
+    );
+    repo.write(
+        "tests/test_a.py",
+        "from api.a import a\n\n\ndef test_a():\n    a()\n",
+    );
+    repo.build();
+    let store = GraphStore::open(db_path_for_build(&repo.0).expect("db path")).expect("store");
+    let health = |reach| -> Value {
+        let text = dagayn_tools::health_json(&store, &repo.0, "directory", None, reach);
+        serde_json::from_str(&text.expect("health")).expect("json")
+    };
+    let report = health(true);
+    assert_eq!(report["dependencies"][0]["from"], "api");
+    assert_eq!(report["dependencies"][0]["to"], "core");
+    assert_eq!(report["violation_count"], 0);
+    assert_eq!(report["groups"], json!([]));
+    let mut reached: Vec<(i64, bool)> = report["functions"]
+        .as_array()
+        .expect("functions")
+        .iter()
+        .filter(|row| row["scope"] == "core")
+        .map(|row| {
+            let line = row["line_start"].as_i64().expect("line");
+            (line, row["tested"].as_bool().expect("tested"))
+        })
+        .collect();
+    reached.sort_unstable();
+    assert_eq!(reached, [(1, true), (5, false)]);
+    assert!(health(false)["functions"][0].get("tested").is_none());
+}

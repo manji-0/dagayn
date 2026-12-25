@@ -459,7 +459,7 @@ pub(crate) fn untested_changes(inputs: &Inputs) -> Option<Vec<Value>> {
         if node.kind != "Function" || !is_production_code(node, &rel) {
             continue;
         }
-        if reached_by_test(inputs, node)? {
+        if reached_by_test(inputs.store, inputs.root, node)? {
             continue;
         }
         by_file.entry(rel).or_default().push(node);
@@ -491,9 +491,9 @@ pub(crate) fn untested_changes(inputs: &Inputs) -> Option<Vec<Value>> {
 /// Whether a test calls `node` directly, through TESTED_BY, or through
 /// callers (or functions it is passed to as a value) within
 /// [`caller_test_depth`].
-fn reached_by_test(inputs: &Inputs, node: &GraphNode) -> Option<bool> {
+pub(crate) fn reached_by_test(store: &GraphStore, root: &Path, node: &GraphNode) -> Option<bool> {
     let limit = caller_test_depth(&node.language).unwrap_or(usize::MAX);
-    Some(nearest_test(inputs.store, inputs.root, &node.qualified_name, limit)?.is_some())
+    Some(nearest_test(store, root, &node.qualified_name, limit)?.is_some())
 }
 
 /// What `untested_change` decides from: the nearest test of `qn` within

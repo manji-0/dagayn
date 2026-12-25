@@ -28,6 +28,7 @@ mod findings;
 mod flow;
 mod flow_path;
 mod go_module;
+mod health;
 mod next;
 pub mod pending;
 mod postprocess;
@@ -741,6 +742,19 @@ pub fn find_dead_code_json(
 /// `refactor_tool` reply applies; `None` when the graph cannot be read.
 pub fn suggest_refactorings_json(store: &GraphStore) -> Option<String> {
     suggestions::suggest_refactorings(store).map(|all| Value::Array(all).to_string())
+}
+
+/// What `dagayn report` draws, as JSON: every scope's stability, every
+/// dependency and import cycle between them, and each production function
+/// with its lines and, when `with_reach`, whether a test reaches it.
+pub fn health_json(
+    store: &GraphStore,
+    root: &Path,
+    scope_kind: &str,
+    prefixes: Option<&[String]>,
+    with_reach: bool,
+) -> Option<String> {
+    health::health(store, root, scope_kind, prefixes, with_reach).map(|value| value.to_string())
 }
 
 /// The nearest test of `qualified_name` as `review_tool`'s

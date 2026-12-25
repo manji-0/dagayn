@@ -194,6 +194,7 @@ resolve to same-file declarations. PowerShell is still File-node-only.
 
 ```bash
 dagayn detect-changes --base HEAD~1
+dagayn report --coverage lcov.info
 ```
 
 Change review includes tracked diffs, staged changes, unstaged changes, and
