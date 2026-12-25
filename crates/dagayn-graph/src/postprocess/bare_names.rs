@@ -7,9 +7,10 @@ use crate::postprocess::reexports::{
     ModuleImports, imported_declaration, load_module_imports, resolve_reexported_targets,
 };
 use crate::postprocess::returned::{
-    COMMON_MEMBERS, ResolveContext, go_directory, resolve_member_shapes, resolve_pyo3_methods,
-    resolve_returned_receivers,
+    COMMON_MEMBERS, ResolveContext, ReturnedRuns, go_directory, resolve_member_shapes,
+    resolve_pyo3_methods, resolve_returned_receivers,
 };
+use crate::postprocess::rewrites::{LastRun, RewriteLog};
 use crate::postprocess::sync_tested_by_with_calls;
 use crate::postprocess::tested_by::reconcile_tested_by_with_calls;
 use crate::*;
@@ -956,6 +957,13 @@ impl GraphStore {
     /// standard library defines. `TESTED_BY` then follows the calls.
     /// Returns how many targets were resolved (bare names and re-exports).
     pub fn resolve_bare_call_targets(&mut self) -> Result<i64> {
+        let log = RewriteLog::start(&mut self.conn)?;
+        let resolved = self.resolve_bare_call_targets_logged(&log);
+        RewriteLog::stop(&mut self.conn)?;
+        resolved
+    }
+
+    fn resolve_bare_call_targets_logged(&mut self, log: &RewriteLog) -> Result<i64> {
         let tx = write_tx(&mut self.conn)?;
         let re_exported = resolve_reexported_targets(&tx)?;
         let context = ResolveContext::load(&tx, import_targets_tx(&tx)?)?;
@@ -975,12 +983,15 @@ impl GraphStore {
         resolved += resolve_enum_variant_calls(&tx, &context)?;
         // Twice: a call these passes type (`repo_root.join(x)` as `std`) is
         // the origin a call on its result (`.exists()`) waits for.
+        let mut returned = ReturnedRuns::default();
+        let [mut pyo3, mut glob, mut deref, mut stdlib] =
+            std::array::from_fn(|_| LastRun::default());
         for _ in 0..2 {
-            resolve_returned_receivers(&tx, &context)?;
-            resolve_pyo3_methods(&tx, &context)?;
-            mark_glob_imported_external_calls(&tx)?;
-            mark_deref_calls(&tx, &context)?;
-            mark_stdlib_method_calls(&tx, &context)?;
+            resolve_returned_receivers(&tx, &context, log, &mut returned)?;
+            resolve_pyo3_methods(&tx, &context, &pyo3.next(log))?;
+            mark_glob_imported_external_calls(&tx, &glob.next(log))?;
+            mark_deref_calls(&tx, &context, &deref.next(log))?;
+            mark_stdlib_method_calls(&tx, &context, &stdlib.next(log))?;
         }
         resolved += bind_bare_call_targets(
             &tx,
@@ -994,7 +1005,7 @@ impl GraphStore {
         mark_observed_method_calls(&tx, &context)?;
         // A call it typed (`conn.prepare(..)` as `rusqlite`'s) is the origin
         // a call on its result (`.query_map(..)`) waits for.
-        resolve_returned_receivers(&tx, &context)?;
+        resolve_returned_receivers(&tx, &context, log, &mut returned)?;
         sync_tested_by_with_calls(&tx)?;
         reconcile_tested_by_with_calls(&tx)?;
         tx.commit()?;

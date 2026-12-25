@@ -61,6 +61,14 @@ impl GraphStore {
         Ok(store)
     }
 
+    /// Let this connection cache up to 256 MB of pages, for a build or an
+    /// update: the post-processing passes each read most of the edges, and
+    /// with the default 64 MB they read a larger graph from disk every time.
+    pub fn use_build_page_cache(&self) -> Result<()> {
+        self.conn.pragma_update(None, "cache_size", -256_000)?;
+        Ok(())
+    }
+
     /// Open an existing graph without writing to it: no schema creation, no
     /// migrations, no journal-mode change. Fails when the graph is not at
     /// the current schema version, which [`GraphStore::open`] would migrate.

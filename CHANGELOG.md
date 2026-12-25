@@ -23,6 +23,11 @@ All notable changes to `dagayn` are documented here.
   called receivers once instead of scanning every edge per class, and
   `mode="suggest"` looks for unused symbols once instead of twice and reads
   the history of its hotspot candidates in parallel.
+- `dagayn update` after a one-file edit takes about 20% less time on this
+  repository and 35% less on a larger one: call resolution looks again only
+  at the calls its last pass may have changed, the search index is counted
+  without reading its text, opening a graph no longer scans every edge, and
+  builds and updates cache up to 256 MB of the graph instead of 64 MB.
 
 ### Fixed
 

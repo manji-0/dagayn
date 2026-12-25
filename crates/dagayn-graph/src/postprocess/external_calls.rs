@@ -21,6 +21,7 @@ use crate::*;
 
 use super::bare_names::{DIRECT_IMPORT_CONFIDENCE, INFERRED_CONFIDENCE, language_family};
 use super::returned::ResolveContext;
+use super::rewrites::Scope;
 
 /// Methods of Rust's standard types and traits (`Iterator`, `Option`,
 /// `Result`, `Vec`, slices, `str`, `String`, maps, `Path`).
@@ -365,7 +366,11 @@ fn std_method_package(language: &str, method: &str) -> Option<&'static str> {
 pub(crate) fn mark_stdlib_method_calls(
     tx: &Transaction<'_>,
     context: &ResolveContext,
+    scope: &Scope,
 ) -> Result<i64> {
+    if scope.is_empty() {
+        return Ok(0);
+    }
     // The files declaring each function name of the repository, per
     // language family.
     let defined = context.defined();
@@ -378,7 +383,7 @@ pub(crate) fn mark_stdlib_method_calls(
                AND COALESCE(json_extract(extra, '$.receiver_unknown'), 0) = 1 \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0",
         )?;
-        let rows = stmt.query_map([&context.receivers().unknown], |row| {
+        let rows = stmt.query_map([context.receivers().unknown.within(scope)?], |row| {
             <(i64, String, String, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
@@ -500,22 +505,35 @@ fn glob_imports(tx: &Transaction<'_>) -> Result<HashMap<String, Vec<String>>> {
 /// repository imports from a crate (`HashMap::new()`, `node.kind()` with
 /// `receiver_type: "Node"`, `json!`) at that crate, `MEDIUM`. Returns how
 /// many changed.
-pub(crate) fn mark_glob_imported_external_calls(tx: &Transaction<'_>) -> Result<i64> {
+pub(crate) fn mark_glob_imported_external_calls(
+    tx: &Transaction<'_>,
+    scope: &Scope,
+) -> Result<i64> {
+    if scope.is_empty() {
+        return Ok(0);
+    }
     let globs = glob_imports(tx)?;
     if globs.is_empty() {
         return Ok(0);
     }
     let imports = crate_imports(tx)?;
     let edges = {
-        let mut stmt = tx.prepare(
+        let ids = scope.json()?;
+        let only = if ids.is_some() {
+            "AND id IN (SELECT value FROM json_each(?))"
+        } else {
+            ""
+        };
+        let mut stmt = tx.prepare(&format!(
             "SELECT id, file_path, target_qualified, json_extract(extra, '$.receiver_type'), \
                     extra FROM edges \
              WHERE kind = 'CALLS' AND file_path LIKE '%.rs' \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0 \
                AND NOT EXISTS (SELECT 1 FROM nodes n \
-                               WHERE n.qualified_name = edges.target_qualified)",
-        )?;
-        let rows = stmt.query_map([], |row| {
+                               WHERE n.qualified_name = edges.target_qualified) \
+               {only}",
+        ))?;
+        let rows = stmt.query_map(rusqlite::params_from_iter(ids), |row| {
             <(i64, String, String, Option<String>, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
@@ -613,7 +631,14 @@ const RUST_RESULT_OPTION_METHODS: &[&str] = &[
 /// `file_path.as_str()`), or of the `Result` / `Option` a fallible
 /// constructor returns (`GraphStore::open(p).expect(..)`). Returns how many
 /// changed.
-pub(crate) fn mark_deref_calls(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
+pub(crate) fn mark_deref_calls(
+    tx: &Transaction<'_>,
+    context: &ResolveContext,
+    scope: &Scope,
+) -> Result<i64> {
+    if scope.is_empty() {
+        return Ok(0);
+    }
     let targets: HashMap<String, String> = {
         let mut stmt = tx.prepare(
             "SELECT name, json_extract(extra, '$.deref_target') FROM nodes \
@@ -634,7 +659,7 @@ pub(crate) fn mark_deref_calls(tx: &Transaction<'_>, context: &ResolveContext) -
                AND json_extract(extra, '$.receiver_type') IS NOT NULL \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0",
         )?;
-        let rows = stmt.query_map([&context.receivers().typed], |row| {
+        let rows = stmt.query_map([context.receivers().typed.within(scope)?], |row| {
             <(i64, String, String, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
@@ -770,7 +795,7 @@ pub(crate) fn mark_observed_method_calls(
                AND COALESCE(json_extract(extra, '$.receiver_unknown'), 0) = 1 \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0",
         )?;
-        let rows = stmt.query_map([&context.receivers().unknown], |row| {
+        let rows = stmt.query_map([context.receivers().unknown.json()], |row| {
             <(i64, String, String, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
@@ -871,7 +896,7 @@ pub(crate) fn resolve_enum_variant_calls(
                AND json_extract(extra, '$.receiver_type') IS NOT NULL \
                AND COALESCE(json_extract(extra, '$.external'), 0) = 0",
         )?;
-        let rows = stmt.query_map([&context.receivers().typed], |row| {
+        let rows = stmt.query_map([context.receivers().typed.json()], |row| {
             <(i64, String, String, String, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?

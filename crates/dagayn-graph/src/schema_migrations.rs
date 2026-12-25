@@ -294,7 +294,9 @@ impl GraphStore {
             )?;
         }
         let mut stmt = self.conn.prepare(
-            "SELECT id, target_qualified FROM edges WHERE target_name = '' OR target_name IS NULL",
+            // `OR target_name IS NULL` would scan every edge on every open; the
+            // column is NOT NULL.
+            "SELECT id, target_qualified FROM edges WHERE target_name = ''",
         )?;
         let rows = stmt
             .query_map([], |row| <(i64, String)>::try_from(row))?

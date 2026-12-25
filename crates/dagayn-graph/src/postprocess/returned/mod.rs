@@ -27,6 +27,8 @@ use super::bare_names::{DIRECT_IMPORT_CONFIDENCE, INFERRED_CONFIDENCE, language_
 
 mod go;
 
+use super::rewrites::{EdgeIds, LastRun, RewriteLog, Scope};
+
 pub(crate) use go::go_directory;
 use go::{go_first_result, go_may_return_callers_type, resolve_go_declared_receivers};
 
@@ -354,7 +356,7 @@ impl ResolveContext {
 }
 
 /// The calls whose metadata describes their receiver, by the key that does,
-/// as JSON arrays of edge ids for `id IN (SELECT value FROM json_each(?))`.
+/// each in id order.
 ///
 /// The passes run a dozen queries for these calls, and each would otherwise
 /// read every call of the graph. One load serves them all: no pass adds a
@@ -363,15 +365,15 @@ impl ResolveContext {
 /// because an earlier one may have removed it.
 pub(crate) struct ReceiverCalls {
     /// `receiver_from`: on the result of another call.
-    from: String,
+    from: EdgeIds,
     /// `receiver_field`: on a field of a known type.
-    field: String,
+    field: EdgeIds,
     /// `receiver_shape`: on a value known by its members.
-    shape: String,
+    shape: EdgeIds,
     /// Calls that have, or may get, a `receiver_type`.
-    pub(crate) typed: String,
+    pub(crate) typed: EdgeIds,
     /// `receiver_unknown`.
-    pub(crate) unknown: String,
+    pub(crate) unknown: EdgeIds,
 }
 
 impl ReceiverCalls {
@@ -382,7 +384,8 @@ impl ReceiverCalls {
                     instr(extra, '\"receiver_shape\"') > 0, \
                     instr(extra, '\"receiver_type\"') > 0, \
                     instr(extra, '\"receiver_unknown\"') > 0 \
-             FROM edges WHERE kind = 'CALLS' AND instr(extra, '\"receiver_')",
+             FROM edges WHERE kind = 'CALLS' AND instr(extra, '\"receiver_') \
+             ORDER BY id",
         )?;
         let mut rows = stmt.query([])?;
         let [mut from, mut field, mut shape, mut typed, mut unknown] =
@@ -403,11 +406,11 @@ impl ReceiverCalls {
             }
         }
         Ok(Self {
-            from: serde_json::to_string(&from)?,
-            field: serde_json::to_string(&field)?,
-            shape: serde_json::to_string(&shape)?,
-            typed: serde_json::to_string(&typed)?,
-            unknown: serde_json::to_string(&unknown)?,
+            from: EdgeIds::new(from)?,
+            field: EdgeIds::new(field)?,
+            shape: EdgeIds::new(shape)?,
+            typed: EdgeIds::new(typed)?,
+            unknown: EdgeIds::new(unknown)?,
         })
     }
 }
@@ -1417,7 +1420,11 @@ fn update_call(
 /// in another file (`receiver_field`: owner, field): the struct's
 /// `field_types` type the receiver, resolved where the struct is declared.
 /// Returns how many changed.
-fn resolve_field_receivers(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
+fn resolve_field_receivers(
+    tx: &Transaction<'_>,
+    context: &ResolveContext,
+    scope: &Scope,
+) -> Result<i64> {
     let graph = &context.graph;
     let calls = {
         let mut stmt = tx.prepare(
@@ -1428,7 +1435,7 @@ fn resolve_field_receivers(tx: &Transaction<'_>, context: &ResolveContext) -> Re
                AND NOT EXISTS (SELECT 1 FROM nodes n \
                                WHERE n.qualified_name = edges.target_qualified)",
         )?;
-        let rows = stmt.query_map([&context.receivers.field], |row| {
+        let rows = stmt.query_map([context.receivers.field.within(scope)?], |row| {
             <(i64, String, String, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
@@ -1575,7 +1582,11 @@ pub(crate) const COMMON_MEMBERS: &[&str] = &[
 /// member types the parameter, and the declared return types of the
 /// members on the way (`get req(): HonoRequest`) type the receiver.
 /// Returns how many changed.
-fn resolve_shape_receivers(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
+fn resolve_shape_receivers(
+    tx: &Transaction<'_>,
+    context: &ResolveContext,
+    scope: &Scope,
+) -> Result<i64> {
     let graph = &context.graph;
     let calls = {
         let mut stmt = tx.prepare(
@@ -1586,7 +1597,7 @@ fn resolve_shape_receivers(tx: &Transaction<'_>, context: &ResolveContext) -> Re
                AND NOT EXISTS (SELECT 1 FROM nodes n \
                                WHERE n.qualified_name = edges.target_qualified)",
         )?;
-        let rows = stmt.query_map([&context.receivers.shape], |row| {
+        let rows = stmt.query_map([context.receivers.shape.within(scope)?], |row| {
             <(i64, String, String, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
@@ -1701,7 +1712,16 @@ fn resolve_shape_receivers(tx: &Transaction<'_>, context: &ResolveContext) -> Re
 /// [`resolve_shape_receivers`] before calls are bound by name, so a call
 /// the member shape types is not taken by a same-named member elsewhere.
 pub(crate) fn resolve_member_shapes(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
-    resolve_shape_receivers(tx, context)
+    resolve_shape_receivers(tx, context, &Scope::Every)
+}
+
+/// The last runs of the passes [`resolve_returned_receivers`] repeats.
+#[derive(Default)]
+pub(crate) struct ReturnedRuns {
+    field: LastRun,
+    go: LastRun,
+    shape: LastRun,
+    pending: LastRun,
 }
 
 /// What the call a receiver came from records about the package it binds
@@ -1715,19 +1735,25 @@ struct OriginPackage<'a> {
 
 /// Resolves member calls on the result of another call by the return type
 /// of the function that call resolved to (see the module docs). Returns
-/// how many changed.
+/// how many changed. `last` is where the caller keeps the runs of one
+/// transaction: a call is looked at again only when it, or a call of the same
+/// function, was rewritten since.
 pub(crate) fn resolve_returned_receivers(
     tx: &Transaction<'_>,
     context: &ResolveContext,
+    log: &RewriteLog,
+    last: &mut ReturnedRuns,
 ) -> Result<i64> {
     let graph = &context.graph;
     let import_targets = &context.import_targets;
     let mut changed = 0_i64;
     for _ in 0..MAX_ROUNDS {
-        let mut round = resolve_field_receivers(tx, context)?
-            + resolve_go_declared_receivers(tx, context)?
-            + resolve_shape_receivers(tx, context)?;
-        for (id, source, file, method, mut extra) in pending_calls(tx, &context.receivers.from)? {
+        let mut round = resolve_field_receivers(tx, context, &last.field.next(log))?
+            + resolve_go_declared_receivers(tx, context, &last.go.next(log))?
+            + resolve_shape_receivers(tx, context, &last.shape.next(log))?;
+        let scope = last.pending.next(log).with_sibling_calls(tx)?;
+        let pending = pending_calls(tx, &context.receivers.from.within(&scope)?)?;
+        for (id, source, file, method, mut extra) in pending {
             let Some(family) = language_family(&file) else {
                 continue;
             };
@@ -1916,7 +1942,14 @@ pub(crate) fn resolve_returned_receivers(
 /// Binds Python calls on a class a Rust extension exports (`#[pyclass(name
 /// = "GraphStore")]`) that no Python class of that name answers to the
 /// `#[pymethods]` method of that Python name. Returns how many changed.
-pub(crate) fn resolve_pyo3_methods(tx: &Transaction<'_>, context: &ResolveContext) -> Result<i64> {
+pub(crate) fn resolve_pyo3_methods(
+    tx: &Transaction<'_>,
+    context: &ResolveContext,
+    scope: &Scope,
+) -> Result<i64> {
+    if scope.is_empty() {
+        return Ok(0);
+    }
     // Python class name -> Rust struct QN, then (struct QN, Python method
     // name) -> method QN.
     let mut classes: HashMap<String, Vec<String>> = HashMap::new();
@@ -1969,7 +2002,7 @@ pub(crate) fn resolve_pyo3_methods(tx: &Transaction<'_>, context: &ResolveContex
                AND NOT EXISTS (SELECT 1 FROM nodes n \
                                WHERE n.qualified_name = edges.target_qualified)",
         )?;
-        let rows = stmt.query_map([&context.receivers.typed], |row| {
+        let rows = stmt.query_map([context.receivers.typed.within(scope)?], |row| {
             <(i64, String, String, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?

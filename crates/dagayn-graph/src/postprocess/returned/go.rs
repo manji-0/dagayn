@@ -5,6 +5,8 @@
 
 use crate::*;
 
+use crate::postprocess::rewrites::Scope;
+
 use super::{Graph, ResolveContext, split_arguments, update_call};
 
 /// The type of a Go function's first result, without its name:
@@ -201,6 +203,7 @@ fn go_field_class<'g>(
 pub(super) fn resolve_go_declared_receivers(
     tx: &Transaction<'_>,
     context: &ResolveContext,
+    scope: &Scope,
 ) -> Result<i64> {
     let graph = &context.graph;
     let calls = {
@@ -214,7 +217,7 @@ pub(super) fn resolve_go_declared_receivers(
                AND NOT EXISTS (SELECT 1 FROM nodes n \
                                WHERE n.qualified_name = edges.target_qualified)",
         )?;
-        let rows = stmt.query_map([&context.receivers.typed], |row| {
+        let rows = stmt.query_map([context.receivers.typed.within(scope)?], |row| {
             <(i64, String, String, String)>::try_from(row)
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
