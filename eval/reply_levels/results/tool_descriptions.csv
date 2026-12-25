@@ -1,0 +1,55 @@
+id,setup,task,ok,f1,exact,total_tokens,cost_usd,duration_s,turns,tool_calls,dagayn_calls,dagayn_reply_max,dagayn_replies_over_budget,dagayn_tools,mcp_status
+0-CHAIN-text-cur,text-cur,CHAIN,True,1.0,1,95237,0.2102,12.66,7,5,1,5713,0,query_graph_tool,dagayn:connected
+0-CHAIN-text-route,text-route,CHAIN,True,1.0,1,92106,0.1844,10.94,6,4,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+0-CYCLE-text-cur,text-cur,CYCLE,True,1.0,1,82907,0.1651,19.91,4,2,1,5385,0,architecture_analysis_tool,dagayn:connected
+0-CYCLE-text-route,text-route,CYCLE,True,1.0,1,83372,0.1672,19.79,4,2,1,5557,0,architecture_analysis_tool,dagayn:connected
+0-DEAD-text-cur,text-cur,DEAD,True,1.0,1,76315,0.1308,19.05,5,3,1,1505,0,refactor_tool,dagayn:connected
+0-DEAD-text-route,text-route,DEAD,True,1.0,1,80154,0.1659,25.35,5,3,1,1505,0,refactor_tool,dagayn:connected
+0-FIND-text-cur,text-cur,FIND,True,1.0,1,82732,0.1638,11.26,4,2,0,0,0,,dagayn:connected
+0-FIND-text-route,text-route,FIND,True,1.0,1,86647,0.2068,13.3,8,6,2,2295,0,semantic_search_nodes_tool semantic_search_nodes_tool,dagayn:connected
+0-HOP2-text-cur,text-cur,HOP2,True,1.0,1,106109,0.1522,17.78,6,4,1,1812,0,query_graph_tool,dagayn:connected
+0-HOP2-text-route,text-route,HOP2,True,1.0,1,109558,0.1782,16.57,6,4,1,10652,1,query_graph_tool,dagayn:connected
+0-REACH-text-cur,text-cur,REACH,True,1.0,1,389566,0.6413,35.07,16,14,3,8451,1,query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+0-REACH-text-route,text-route,REACH,True,1.0,1,161753,0.4721,26.76,13,11,6,11818,1,flow_tool query_graph_tool flow_tool flow_tool flow_tool flow_tool,dagayn:connected
+0-RENAME-text-cur,text-cur,RENAME,True,1.0,1,47634,0.0807,7.58,3,1,0,0,0,,dagayn:connected
+0-RENAME-text-route,text-route,RENAME,True,1.0,1,70680,0.0839,9.43,4,2,1,1849,0,refactor_tool,dagayn:connected
+0-REVIEW-text-cur,text-cur,REVIEW,True,1.0,1,79017,0.1393,15.32,5,3,1,2693,0,review_tool,dagayn:connected
+0-REVIEW-text-route,text-route,REVIEW,True,1.0,1,77119,0.1296,14.89,5,3,1,2693,0,review_tool,dagayn:connected
+0-UNITS-text-cur,text-cur,UNITS,True,1.0,1,48255,0.0851,6.35,3,1,0,0,0,,dagayn:connected
+0-UNITS-text-route,text-route,UNITS,True,1.0,1,46822,0.0741,6.32,3,1,0,0,0,,dagayn:connected
+1-CHAIN-text-cur,text-cur,CHAIN,True,1.0,1,93621,0.191,10.93,6,4,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+1-CHAIN-text-route,text-route,CHAIN,True,1.0,1,74019,0.1093,11.19,6,4,3,3678,0,flow_tool query_graph_tool query_graph_tool,dagayn:connected
+1-CYCLE-text-cur,text-cur,CYCLE,True,1.0,1,84629,0.163,17.15,4,2,1,5385,0,architecture_analysis_tool,dagayn:connected
+1-CYCLE-text-route,text-route,CYCLE,True,1.0,1,80034,0.1366,16.87,4,2,1,982,0,architecture_analysis_tool,dagayn:connected
+1-DEAD-text-cur,text-cur,DEAD,True,1.0,1,92584,0.1998,18.63,5,3,1,1505,0,refactor_tool,dagayn:connected
+1-DEAD-text-route,text-route,DEAD,True,1.0,1,76434,0.1311,20.22,5,3,1,1505,0,refactor_tool,dagayn:connected
+1-FIND-text-cur,text-cur,FIND,True,1.0,1,81552,0.1536,11.27,5,3,1,535,0,semantic_search_nodes_tool,dagayn:connected
+1-FIND-text-route,text-route,FIND,True,1.0,1,81407,0.158,11.87,5,3,1,2263,0,semantic_search_nodes_tool,dagayn:connected
+1-HOP2-text-cur,text-cur,HOP2,True,1.0,1,100691,0.1372,15.35,6,4,1,1812,0,query_graph_tool,dagayn:connected
+1-HOP2-text-route,text-route,HOP2,True,1.0,1,139065,0.1973,19.31,8,6,1,10652,1,query_graph_tool,dagayn:connected
+1-REACH-text-cur,text-cur,REACH,True,1.0,1,154416,0.4136,23.46,11,9,2,6320,0,query_graph_tool query_graph_tool,dagayn:connected
+1-REACH-text-route,text-route,REACH,True,1.0,1,218649,0.4852,28.6,17,15,8,9106,1,flow_tool query_graph_tool flow_tool flow_tool flow_tool flow_tool flow_tool flow_tool,dagayn:connected
+1-RENAME-text-cur,text-cur,RENAME,True,1.0,1,47615,0.0803,7.39,3,1,0,0,0,,dagayn:connected
+1-RENAME-text-route,text-route,RENAME,True,1.0,1,70725,0.0846,9.33,4,2,1,1849,0,refactor_tool,dagayn:connected
+1-REVIEW-text-cur,text-cur,REVIEW,True,1.0,1,79020,0.1398,14.86,5,3,1,2693,0,review_tool,dagayn:connected
+1-REVIEW-text-route,text-route,REVIEW,True,1.0,1,77685,0.135,15.57,5,3,1,2693,0,review_tool,dagayn:connected
+1-UNITS-text-cur,text-cur,UNITS,True,1.0,1,48344,0.0867,6.91,3,1,0,0,0,,dagayn:connected
+1-UNITS-text-route,text-route,UNITS,True,1.0,1,72811,0.0963,9.11,4,2,1,2732,0,architecture_analysis_tool,dagayn:connected
+2-CHAIN-text-cur,text-cur,CHAIN,True,1.0,1,93806,0.1933,11.87,6,4,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+2-CHAIN-text-route,text-route,CHAIN,True,1.0,1,91720,0.1811,10.95,6,4,2,4884,0,flow_tool query_graph_tool,dagayn:connected
+2-CYCLE-text-cur,text-cur,CYCLE,True,1.0,1,88044,0.1828,19.1,4,2,1,5385,0,architecture_analysis_tool,dagayn:connected
+2-CYCLE-text-route,text-route,CYCLE,True,1.0,1,86342,0.1817,20.88,4,2,1,5557,0,architecture_analysis_tool,dagayn:connected
+2-DEAD-text-cur,text-cur,DEAD,True,1.0,1,76355,0.1307,21.2,5,3,1,1505,0,refactor_tool,dagayn:connected
+2-DEAD-text-route,text-route,DEAD,True,1.0,1,77660,0.1477,21.31,5,3,1,1505,0,refactor_tool,dagayn:connected
+2-FIND-text-cur,text-cur,FIND,True,1.0,1,83263,0.1674,11.4,5,3,1,535,0,semantic_search_nodes_tool,dagayn:connected
+2-FIND-text-route,text-route,FIND,True,1.0,1,81295,0.1606,12.14,5,3,1,2263,0,semantic_search_nodes_tool,dagayn:connected
+2-HOP2-text-cur,text-cur,HOP2,True,1.0,1,101386,0.1322,16.0,6,4,1,1812,0,query_graph_tool,dagayn:connected
+2-HOP2-text-route,text-route,HOP2,True,1.0,1,105515,0.1519,14.56,6,4,1,10652,1,query_graph_tool,dagayn:connected
+2-REACH-text-cur,text-cur,REACH,True,1.0,1,255558,0.5941,26.88,14,12,4,8451,1,query_graph_tool query_graph_tool query_graph_tool query_graph_tool,dagayn:connected
+2-REACH-text-route,text-route,REACH,True,1.0,1,166813,0.5129,27.21,14,12,6,11818,1,flow_tool query_graph_tool flow_tool flow_tool flow_tool flow_tool,dagayn:connected
+2-RENAME-text-cur,text-cur,RENAME,True,1.0,1,76291,0.1146,12.16,6,4,1,1849,0,refactor_tool,dagayn:connected
+2-RENAME-text-route,text-route,RENAME,True,1.0,1,70585,0.0827,9.04,4,2,1,1849,0,refactor_tool,dagayn:connected
+2-REVIEW-text-cur,text-cur,REVIEW,True,1.0,1,78629,0.14,16.53,5,3,1,2693,0,review_tool,dagayn:connected
+2-REVIEW-text-route,text-route,REVIEW,True,1.0,1,77460,0.1324,16.21,5,3,1,2693,0,review_tool,dagayn:connected
+2-UNITS-text-cur,text-cur,UNITS,True,1.0,1,48516,0.0882,6.89,3,1,0,0,0,,dagayn:connected
+2-UNITS-text-route,text-route,UNITS,True,1.0,1,46781,0.0733,5.92,3,1,0,0,0,,dagayn:connected

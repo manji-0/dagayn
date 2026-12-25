@@ -4,9 +4,13 @@
 //! (docs/plans/AGENT-WORKFLOW-TARGET.md#decisions-2026-12-24).
 //!
 //! The JSON payload stays the tools' contract: `detail_level="verbose"`,
-//! errors, `dagayn tool`, and Python callers get it unchanged.
+//! errors, `dagayn tool`, and Python callers get it unchanged. Only
+//! `refactor_tool` is text at `verbose` too.
 
+mod architecture;
 mod ensure;
+mod flow;
+mod refactor;
 mod review;
 
 use std::collections::HashMap;
@@ -139,7 +143,12 @@ fn budget(name: &str, arguments: &Value) -> Option<usize> {
     match name {
         // No level to ask for: a status line, and what is wrong.
         "ensure_graph_tool" => return Some(MINIMAL_CHARS),
-        "query_graph_tool" | "semantic_search_nodes_tool" | "review_tool" => {}
+        "query_graph_tool"
+        | "semantic_search_nodes_tool"
+        | "review_tool"
+        | "architecture_analysis_tool"
+        | "flow_tool"
+        | "refactor_tool" => {}
         _ => return None,
     }
     match arguments.get("detail_level") {
@@ -147,13 +156,16 @@ fn budget(name: &str, arguments: &Value) -> Option<usize> {
         Some(level) => match level.as_str()? {
             "standard" => Some(STANDARD_CHARS),
             "minimal" => Some(MINIMAL_CHARS),
+            // Agents ask for every edit this way; the JSON of one costs more.
+            "verbose" if name == "refactor_tool" => Some(usize::MAX),
             _ => None,
         },
     }
 }
 
 /// The arguments to answer a rendered call with. A `minimal` query is
-/// answered at `standard`: as text its rows fit where the JSON cut them.
+/// answered at `standard`, and a rename with every edit: as text they fit
+/// where the JSON cut them.
 pub fn mcp_arguments(name: &str, arguments: &Value) -> Value {
     let mut arguments = arguments.clone();
     if name == "query_graph_tool"
@@ -161,6 +173,13 @@ pub fn mcp_arguments(name: &str, arguments: &Value) -> Value {
         && let Some(map) = arguments.as_object_mut()
     {
         map.insert("detail_level".into(), json!("standard"));
+    }
+    if name == "refactor_tool"
+        && arguments["mode"] == json!("rename")
+        && budget(name, &arguments).is_some()
+        && let Some(map) = arguments.as_object_mut()
+    {
+        map.insert("detail_level".into(), json!("verbose"));
     }
     arguments
 }
@@ -180,11 +199,17 @@ pub fn render(name: &str, arguments: &Value, reply: &Value) -> Option<String> {
         "review_tool" => return Some(review::text(reply, budget, &mut sources)),
         _ => {}
     }
-    let text = reply_text(name, reply, status, Some(&mut sources));
+    let write = |sources: Option<&mut Sources>| match name {
+        "architecture_analysis_tool" => architecture::text(reply, sources),
+        "flow_tool" => flow::text(reply, sources),
+        "refactor_tool" => refactor::text(reply, sources),
+        _ => reply_text(name, reply, status, sources),
+    };
+    let text = write(Some(&mut sources));
     if text.chars().count() <= budget {
         return Some(text);
     }
-    Some(reply_text(name, reply, status, None))
+    Some(write(None))
 }
 
 fn reply_text(

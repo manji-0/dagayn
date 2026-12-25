@@ -646,7 +646,7 @@ def get_docs_section_tool(
     )
 
 
-@mcp.tool()
+@mcp.tool(output_schema=None)
 def architecture_analysis_tool(
     mode: Literal["overview", "import_cycles"] = "overview",
     detail_level: Literal["minimal", "standard", "verbose"] = "minimal",
@@ -738,7 +738,7 @@ async def review_tool(
     return summary_at_verbose_only(payload, detail_level)
 
 
-@mcp.tool()
+@mcp.tool(output_schema=None)
 def flow_tool(
     mode: Literal["entry_points", "path"] = "entry_points",
     limit: Optional[int] = None,
@@ -773,7 +773,7 @@ def flow_tool(
     return summary_at_verbose_only(payload, detail_level)
 
 
-@mcp.tool()
+@mcp.tool(output_schema=None)
 def refactor_tool(
     mode: RefactorMode = "suggest",
     old_name: Optional[str] = None,
@@ -793,14 +793,15 @@ def refactor_tool(
       mention of the name. Candidates that may still be used are counted in
       ``suppressed`` (filter with ``kind``, ``file_pattern``).
     - rename: preview renaming ``old_name`` (a ``qualified_name``, or a bare
-      name) to ``new_name``. Returns edits and a ``refactor_id`` (valid 10 min)
-      for ``apply_refactor_tool`` in the same ``dagayn serve`` session
+      name) to ``new_name``. Returns the edits, the other lines that have the
+      name (check each: the edits leave them out), and a ``refactor_id``
+      (valid 10 min) for ``apply_refactor_tool`` in the same ``dagayn serve`` session
       (advanced surface: ``dagayn serve --tools all``).
 
     Args:
         limit: (dead_code) Maximum results; see ``total``.
-        detail_level: "verbose" lists all rename edits (else: 20 edits and
-            per-file counts) and all findings past the budget.
+        detail_level: "verbose" lists all findings past the budget; a rename
+            lists every edit at any level.
     """
     payload = _tool("refactor_tools:refactor_func")(
         mode=mode,

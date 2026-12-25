@@ -1,0 +1,17 @@
+id,setup,task,ok,f1,exact,total_tokens,cost_usd,duration_s,turns,tool_calls,dagayn_calls,dagayn_reply_max,dagayn_replies_over_budget,dagayn_tools,mcp_status
+0-DEAD-raw-new,raw-new,DEAD,True,1.0,1,76782,0.1326,18.07,5,3,1,2637,0,refactor_tool,dagayn:connected
+0-DEAD-raw-old,raw-old,DEAD,True,1.0,1,81295,0.1603,19.7,5,3,1,1568,0,refactor_tool,dagayn:connected
+1-DEAD-raw-new,raw-new,DEAD,True,1.0,1,79195,0.1614,25.64,5,3,1,2637,0,refactor_tool,dagayn:connected
+1-DEAD-raw-old,raw-old,DEAD,True,1.0,1,87523,0.1902,24.09,5,3,1,1568,0,refactor_tool,dagayn:connected
+2-DEAD-raw-new,raw-new,DEAD,True,1.0,1,76538,0.1283,16.68,5,3,1,2637,0,refactor_tool,dagayn:connected
+2-DEAD-raw-old,raw-old,DEAD,True,1.0,1,123209,0.2244,21.09,6,4,1,1568,0,refactor_tool,dagayn:connected
+3-DEAD-raw-new,raw-new,DEAD,True,1.0,1,134567,0.1684,143.12,7,4,1,2637,0,refactor_tool,dagayn:connected
+3-DEAD-raw-old,raw-old,DEAD,True,1.0,1,80497,0.1652,25.14,5,3,1,1568,0,refactor_tool,dagayn:connected
+4-DEAD-raw-new,raw-new,DEAD,True,1.0,1,78763,0.1466,20.94,5,3,1,2637,0,refactor_tool,dagayn:connected
+4-DEAD-raw-old,raw-old,DEAD,True,1.0,1,77278,0.139,21.6,5,3,1,1568,0,refactor_tool,dagayn:connected
+5-DEAD-raw-new,raw-new,DEAD,True,1.0,1,77741,0.134,17.25,5,3,1,2637,0,refactor_tool,dagayn:connected
+5-DEAD-raw-old,raw-old,DEAD,True,1.0,1,80222,0.1642,25.59,5,3,1,1568,0,refactor_tool,dagayn:connected
+6-DEAD-raw-new,raw-new,DEAD,True,1.0,1,78585,0.1437,22.08,5,3,1,3656,0,refactor_tool,dagayn:connected
+6-DEAD-raw-old,raw-old,DEAD,True,1.0,1,94652,0.2061,19.87,5,3,1,1568,0,refactor_tool,dagayn:connected
+7-DEAD-raw-new,raw-new,DEAD,True,1.0,1,94984,0.2132,92.04,5,3,1,2637,0,refactor_tool,dagayn:connected
+7-DEAD-raw-old,raw-old,DEAD,True,1.0,1,77552,0.1342,18.36,5,3,1,1568,0,refactor_tool,dagayn:connected

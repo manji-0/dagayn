@@ -1,0 +1,199 @@
+{
+ "source_commit": "918ed60f4c1c420b145cfb9bf7ba953108920267",
+ "preamble": "このリポジトリ (カレントディレクトリ。dagayn 4.15.0 のチェックアウト) について、次の質問に答えてください。\n- リポジトリのファイルは変更しないこと。一時ファイルが必要なら /tmp の下に作ること。\n- 回答の最後に、次の形式の JSON コードブロックを 1 つだけ置くこと: ```json\n{\"answer\": [...]}\n```\n\n質問: ",
+ "condition_line": {
+  "graph": "- dagayn の MCP ツール (サーバ名 dagayn) が使える。まずそれで調べ、必要なら他の道具で確かめること。\n",
+  "none": "- dagayn の MCP ツールは使えない。標準の道具 (検索・ファイルの読み込み・シェル) で調べること。\n"
+ },
+ "change": {
+  "patch": "rename.patch",
+  "message": "rename is_reportable_bridge"
+ },
+ "tasks": {
+  "DEAD": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/bare_name_resolution.py::build_import_targets",
+    "dagayn/bare_name_resolution.py::_bare_name_candidates",
+    "dagayn/bare_name_resolution.py::_resolve_via_imports",
+    "dagayn/eval/benchmarks/nplusone_count.py::SQLCounter.record_text",
+    "dagayn/eval/benchmarks/nplusone_count.py::count_sql",
+    "dagayn/eval/benchmarks/token_efficiency.py::_count_tokens",
+    "dagayn/eval/scorer.py::IdentifierMatcher.first_rank",
+    "dagayn/eval/semantics.py::metric_specs_for_benchmark",
+    "dagayn/eval/semantics.py::metric_specs_json",
+    "dagayn/search.py::_embedding_search",
+    "dagayn/tools/context.py::_names_from_rows",
+    "dagayn/write_lock.py::_reset_for_tests"
+   ],
+   "prompt": "`dagayn/` 配下の Python の関数・メソッドのうち、その名前が定義箇所以外にリポジトリのどこにも (コード・テスト・文書・文字列のいずれにも) 現れず、使われていないものをすべて挙げてください。フレームワークや言語が名前で呼び出すもの (`__new__` のような特殊メソッド、pydantic の validator、watchdog のイベントハンドラ) は除きます。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+  },
+  "CHAIN": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/cli/commands/build_handlers.py::handle_build_command",
+    "dagayn/tools/build.py::build_or_update_graph",
+    "dagayn/tools/build.py::_run_postprocess",
+    "dagayn/postprocessing.py::_persist_centrality_scores",
+    "dagayn/analysis.py::persist_centrality_scores",
+    "dagayn/analysis.py::find_hub_nodes"
+   ],
+   "prompt": "関数 `handle_build_command` (dagayn/cli/commands/build_handlers.py) から `find_hub_nodes` (dagayn/analysis.py) に至る最短の呼び出し連鎖に現れる関数を、両端を含めてすべて挙げてください。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+  },
+  "REACH": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/cli/commands/build_handlers.py::handle_build_command",
+    "dagayn/cli/commands/build_handlers.py::handle_detect_adp_command",
+    "dagayn/cli/commands/build_handlers.py::handle_detect_sap_command",
+    "dagayn/cli/commands/build_handlers.py::handle_detect_sdp_command",
+    "dagayn/cli/commands/build_handlers.py::handle_sap_metrics_command",
+    "dagayn/cli/commands/build_handlers.py::handle_sdp_metrics_command",
+    "dagayn/cli/commands/build_handlers.py::handle_update_command"
+   ],
+   "prompt": "`dagayn/cli/commands/` にある `handle_` で始まる CLI ハンドラ関数のうち、呼び出しをたどると `node_matches_artifact_scope` (dagayn/_scope.py) に到達するものをすべて挙げてください。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\")。"
+  },
+  "UNITS": {
+   "kind": "paths",
+   "truth": [
+    "dagayn-core -> dagayn-graph",
+    "dagayn-core -> dagayn-parser",
+    "dagayn-core -> dagayn-postproc",
+    "dagayn-graph -> dagayn-parser",
+    "dagayn-parser -> dagayn-grammars",
+    "dagayn-postproc -> dagayn-graph",
+    "dagayn-py -> dagayn-core"
+   ],
+   "prompt": "`crates/` 配下の Rust のクレート同士の依存関係 (マニフェストで宣言されたもの) をすべて挙げてください。形式は \"依存する側 -> 依存される側\" (クレート名。例: \"foo -> bar\")。"
+  },
+  "RENAME": {
+   "kind": "paths",
+   "truth": [
+    "dagayn/cli/app.py:146",
+    "dagayn/cli/app.py:181",
+    "dagayn/graph/sqlite_errors.py:59",
+    "dagayn/main.py:218",
+    "dagayn/main.py:234",
+    "dagayn/main.py:247",
+    "dagayn/tools/_common.py:1088",
+    "dagayn/tools/_common.py:21",
+    "dagayn/tools/context.py:21",
+    "dagayn/tools/context.py:300",
+    "dagayn/tools/context.py:308",
+    "dagayn/tools/query.py:34",
+    "dagayn/tools/query.py:497",
+    "tests/test_common_helpers.py:13",
+    "tests/test_common_helpers.py:347",
+    "tests/test_common_helpers.py:351",
+    "tests/test_common_helpers.py:356",
+    "tests/test_common_helpers.py:357",
+    "tests/test_common_helpers.py:362",
+    "tests/test_common_helpers.py:363"
+   ],
+   "prompt": "関数 `is_sqlite_corrupt_error` を `is_corrupt_db_error` に改名します。書き換えが必要な Python コードの行 (定義・import・呼び出しなど、識別子として現れる行) をすべて挙げてください。文字列・コメント・文書は対象外。`tests/` も含めます。形式は \"ファイルパス:行番号\"。"
+  },
+  "CYCLE": {
+   "prompt": "`dagayn/` 配下で、ディレクトリ単位の import の閉路 (循環依存) をすべて挙げてください。ノードは .py ファイルがあるディレクトリ (例: `dagayn/tools/build.py` → `dagayn/tools`、`dagayn/main.py` → `dagayn`)。エッジは、あるディレクトリのファイルが別のディレクトリのファイルを import していること。import の解釈: 関数の中・`if TYPE_CHECKING:` の中・相対 import も含む。`from パッケージ import 名前` は、名前がサブモジュールならそのサブモジュールの import、そうでなければパッケージの `__init__.py` の import とみなす。`import a.b.c` は `a/b/c` の import とみなし、親パッケージの `__init__.py` が暗黙に実行される分は数えない。`dagayn` 以外 (標準ライブラリ・外部パッケージ) は数えない。閉路は同じノードを 2 度通らない有向閉路 (長さ 2 以上。回転しただけのものは同じ閉路)。形式は、各閉路を、たどる順にディレクトリを並べた配列で (例: [\"dagayn/a\", \"dagayn/b\"])。",
+   "kind": "cycles",
+   "truth": [
+    [
+     "dagayn",
+     "dagayn/graph"
+    ],
+    [
+     "dagayn",
+     "dagayn/graph",
+     "dagayn/parser/_base"
+    ],
+    [
+     "dagayn",
+     "dagayn/parser"
+    ],
+    [
+     "dagayn",
+     "dagayn/parser",
+     "dagayn/parser/_base"
+    ],
+    [
+     "dagayn",
+     "dagayn/parser/_base"
+    ],
+    [
+     "dagayn",
+     "dagayn/tools"
+    ],
+    [
+     "dagayn",
+     "dagayn/tools",
+     "dagayn/graph"
+    ],
+    [
+     "dagayn",
+     "dagayn/tools",
+     "dagayn/graph",
+     "dagayn/parser/_base"
+    ],
+    [
+     "dagayn",
+     "dagayn/tools",
+     "dagayn/refactor"
+    ],
+    [
+     "dagayn",
+     "dagayn/tools",
+     "dagayn/refactor",
+     "dagayn/graph"
+    ],
+    [
+     "dagayn",
+     "dagayn/tools",
+     "dagayn/refactor",
+     "dagayn/graph",
+     "dagayn/parser/_base"
+    ]
+   ]
+  },
+  "HOP2": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/cli/commands/build_handlers.py::handle_detect_sdp_command",
+    "dagayn/tools/architecture_analysis.py::architecture_analysis_func",
+    "dagayn/tools/architecture_tools.py::detect_sdp_violations_func",
+    "dagayn/tools/community_tools.py::_architecture_health_summary",
+    "dagayn/tools/community_tools.py::get_architecture_overview_func",
+    "dagayn/tools/review_helpers.py::_architecture_delta_summary",
+    "dagayn/tools/review_helpers.py::_change_analysis_summary",
+    "dagayn/wiki.py::_build_architecture_metrics_context",
+    "dagayn/wiki.py::_generate_community_page",
+    "dagayn/wiki.py::generate_wiki"
+   ],
+   "prompt": "`dagayn/` 配下で、関数 `find_sdp_violations` を直接呼び出している関数と、その関数をさらに直接呼び出している関数 (2 段目まで) をすべて挙げてください。import だけの箇所は含めない。`tests/` は対象外。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\"、呼び出しを直接囲む最も内側の関数)。"
+  },
+  "FIND": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/tools/_common.py::apply_output_budget",
+    "dagayn/graph/sqlite_errors.py::is_sqlite_corrupt_error",
+    "dagayn/tools/_common.py::guidance_actions_to_hints",
+    "dagayn/incremental_files.py::get_staged_and_unstaged",
+    "dagayn/worktree.py::main_worktree_root"
+   ],
+   "prompt": "`dagayn/` 配下から、次の働きをする関数を 1 つずつ探し、5 つ挙げてください。(1) 応答の JSON がトークン予算に収まるまで、リストの項目を切り詰める。(2) 例外が、壊れた SQLite データベースを示すものかどうかを判定する。(3) guidance の action を、既存の `_hints.next_steps` の形に変換する。(4) 変更のあるファイル (staged、unstaged、untracked) をまとめて返す。(5) リポジトリのパスから、メインの checkout (worktree ではない側) のルートを返す。形式は \"ファイルパス::関数名\"。"
+  },
+  "REVIEW": {
+   "kind": "symbols",
+   "truth": [
+    "dagayn/analysis.py::find_surprising_connections",
+    "dagayn/dependency_profiles.py::edge_matches_dependency_profile",
+    "dagayn/refactor/dead_code.py::_incoming_cross_artifact_reachability",
+    "dagayn/refactor/dead_code.py::_node_dead_code_evidence",
+    "dagayn/tools/review_helpers.py::_cross_artifact_proximity",
+    "tests/test_cross_artifact_analysis.py::TestCrossArtifactHelpers.test_column_tier_preferred_over_extra",
+    "tests/test_cross_artifact_analysis.py::TestCrossArtifactHelpers.test_reportable_vs_low_confidence",
+    "tests/test_cross_artifact_analysis.py::TestCrossArtifactHelpers.test_resolved_implicit_markdown_code_span_is_low_confidence",
+    "tests/test_cross_artifact_analysis.py::TestCrossArtifactHelpers.test_unresolved_high_target_is_low_confidence"
+   ],
+   "prompt": "直前のコミット (HEAD) をレビューしてください。このコミットのせいで実行時に壊れる、コミットで編集されていない関数・テストを、`dagayn/` と `tests/` からすべて挙げてください。壊れるとは、このコミットでなくなった名前を直接呼び出していること。形式は \"ファイルパス::関数名\" (メソッドなら \"ファイルパス::クラス名.メソッド名\"、呼び出しを直接囲む最も内側の関数)。"
+  }
+ }
+}

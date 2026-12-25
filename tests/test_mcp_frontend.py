@@ -547,8 +547,11 @@ def test_the_tools_that_answer_in_text_advertise_no_output_schema() -> None:
     tools = json.loads(SURFACE.read_text(encoding="utf-8"))["tools"]
     without = {tool["name"] for tool in tools if "outputSchema" not in tool}
     assert {
+        "architecture_analysis_tool",
         "ensure_graph_tool",
+        "flow_tool",
         "query_graph_tool",
+        "refactor_tool",
         "review_tool",
         "semantic_search_nodes_tool",
     } <= without
@@ -1259,7 +1262,8 @@ def test_architecture_modes_answer_in_rust_as_python_does(git_repo: Path) -> Non
     rust, python, stderr = _session_both(git_repo, calls)
     assert stderr.count(ARCHITECTURE_TRACE) == len(calls)
     assert rust == python
-    assert rust[0]["structuredContent"]["units"]
+    assert "units (files, symbols, tests):" in _reply(rust[0])
+    assert rust[1]["structuredContent"]["units"]
 
 
 REFACTOR_TRACE = "answered refactor_tool in Rust"
@@ -1285,9 +1289,15 @@ def test_refactor_dead_code_and_suggest_answer_in_rust_as_python_does(git_repo: 
     ]
     rust, python, stderr = _session_both(git_repo, calls)
     assert stderr.count(REFACTOR_TRACE) == len(calls)
-    assert [r["structuredContent"] for r in rust] == [p["structuredContent"] for p in python]
-    names = [d["name"] for d in rust[2]["structuredContent"]["dead_code"]]
-    assert "orphan" in names
+    assert rust == python
+    assert "  orphan:1" in _reply(rust[2])
+
+
+def _refactor_id(result: dict[str, Any]) -> str:
+    """The id a client reads in a rename preview's text."""
+    found = re.search(r"refactor_id='(\w+)'", result["content"][0]["text"])
+    assert found, result
+    return found[1]
 
 
 def test_rename_previewed_in_rust_is_applied_by_either_side(git_repo: Path) -> None:
@@ -1305,9 +1315,7 @@ def test_rename_previewed_in_rust_is_applied_by_either_side(git_repo: Path) -> N
             },
         }
     )
-    preview = session.read()["result"]["structuredContent"]
-    assert preview["status"] == "ok"
-    refactor_id = preview["refactor_id"]
+    refactor_id = _refactor_id(session.read()["result"])
     for request_id, dry_run in ((2, "true"), (3, False)):
         session.send(
             {
@@ -1357,7 +1365,7 @@ def test_apply_dry_run_answers_in_rust_as_python_does(git_repo: Path) -> None:
                 },
             }
         )
-        refactor_id = session.read()["result"]["structuredContent"]["refactor_id"]
+        refactor_id = _refactor_id(session.read()["result"])
         results = []
         for request_id, arguments in enumerate(
             (

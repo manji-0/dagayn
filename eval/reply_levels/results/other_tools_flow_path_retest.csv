@@ -1,0 +1,13 @@
+id,setup,task,ok,f1,exact,total_tokens,cost_usd,duration_s,turns,tool_calls,dagayn_calls,dagayn_reply_max,dagayn_replies_over_budget,dagayn_tools,mcp_status
+0-CHAIN-json-cur,json-cur,CHAIN,True,1.0,1,63670,0.1115,10.31,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+0-CHAIN-text-cur,text-cur,CHAIN,True,1.0,1,63158,0.1061,9.79,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+1-CHAIN-json-cur,json-cur,CHAIN,True,1.0,1,64006,0.1109,9.6,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+1-CHAIN-text-cur,text-cur,CHAIN,True,1.0,1,63173,0.1061,9.4,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+2-CHAIN-json-cur,json-cur,CHAIN,True,1.0,1,63083,0.11,11.42,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+2-CHAIN-text-cur,text-cur,CHAIN,True,1.0,1,62719,0.108,10.03,5,3,3,5713,0,flow_tool query_graph_tool query_graph_tool,dagayn:connected
+3-CHAIN-json-cur,json-cur,CHAIN,True,1.0,1,84391,0.2084,10.6,5,3,2,12156,1,flow_tool query_graph_tool,dagayn:connected
+3-CHAIN-text-cur,text-cur,CHAIN,True,1.0,1,63201,0.1067,9.22,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+4-CHAIN-json-cur,json-cur,CHAIN,True,1.0,1,120682,0.237,16.38,9,7,2,8903,1,flow_tool query_graph_tool,dagayn:connected
+4-CHAIN-text-cur,text-cur,CHAIN,True,1.0,1,81213,0.1827,10.61,5,3,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+5-CHAIN-json-cur,json-cur,CHAIN,True,1.0,1,63503,0.1085,9.32,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+5-CHAIN-text-cur,text-cur,CHAIN,True,1.0,1,63181,0.1066,9.77,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected

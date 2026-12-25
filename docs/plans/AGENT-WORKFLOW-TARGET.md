@@ -234,6 +234,19 @@ related node(s)" with `counts.result_count: 13`.
   source line. What this does to a whole task was not measured.
 - The JSON stays the tools' contract. `detail_level="verbose"`, errors,
   `not_found`, `dagayn tool`, and Python callers get it unchanged.
+- `flow_tool`, `architecture_analysis_tool`, and `refactor_tool` follow the
+  same rule (2026-12-25). `refactor_tool` is text at `verbose` too, because
+  agents asked for every edit that way. A rename also lists the lines that
+  have the name and are not edits: without them agents searched for what the
+  graph had missed.
+- A reply that leaves something out names it or says what holds for the rest.
+  `dead_code` lists the symbols a decorator or a base class may use and says
+  that every other name appears elsewhere. With only dagayn and `Read` the
+  same answer then cost 0.20x, because agents no longer looked for what had
+  been left out.
+- The tool descriptions and the server instructions stay as they were.
+  Shorter ones did not make an answer cheaper
+  ([measurement](../../eval/reply_levels/RESULTS.md#prompts-tool-descriptions-and-server-instructions)).
 
 ## Evaluation
 

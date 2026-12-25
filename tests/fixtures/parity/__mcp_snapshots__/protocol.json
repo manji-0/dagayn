@@ -923,10 +923,6 @@
               "type": "object"
             },
             "name": "architecture_analysis_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Architecture Analysis Tool"
           },
           {
@@ -1093,10 +1089,6 @@
               "type": "object"
             },
             "name": "flow_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Flow Tool"
           },
           {
@@ -1105,13 +1097,13 @@
                 "tags": []
               }
             },
-            "description": "Plan refactors from the graph: findings, dead code, rename previews.\n\nModes:\n- suggest (default): ``findings``.\n- dead_code: functions/classes nothing refers to: no caller, test,\n  importer, entry point, registration, FFI export, override, or other\n  mention of the name. Candidates that may still be used are counted in\n  ``suppressed`` (filter with ``kind``, ``file_pattern``).\n- rename: preview renaming ``old_name`` (a ``qualified_name``, or a bare\n  name) to ``new_name``. Returns edits and a ``refactor_id`` (valid 10 min)\n  for ``apply_refactor_tool`` in the same ``dagayn serve`` session\n  (advanced surface: ``dagayn serve --tools all``).",
+            "description": "Plan refactors from the graph: findings, dead code, rename previews.\n\nModes:\n- suggest (default): ``findings``.\n- dead_code: functions/classes nothing refers to: no caller, test,\n  importer, entry point, registration, FFI export, override, or other\n  mention of the name. Candidates that may still be used are counted in\n  ``suppressed`` (filter with ``kind``, ``file_pattern``).\n- rename: preview renaming ``old_name`` (a ``qualified_name``, or a bare\n  name) to ``new_name``. Returns the edits, the other lines that have the\n  name (check each: the edits leave them out), and a ``refactor_id``\n  (valid 10 min) for ``apply_refactor_tool`` in the same ``dagayn serve`` session\n  (advanced surface: ``dagayn serve --tools all``).",
             "inputSchema": {
               "additionalProperties": false,
               "properties": {
                 "detail_level": {
                   "default": "standard",
-                  "description": "\"verbose\" lists all rename edits (else: 20 edits and\nper-file counts) and all findings past the budget.",
+                  "description": "\"verbose\" lists all findings past the budget; a rename\nlists every edit at any level.",
                   "enum": [
                     "minimal",
                     "standard",
@@ -1192,10 +1184,6 @@
               "type": "object"
             },
             "name": "refactor_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Refactor Tool"
           },
           {
@@ -2026,10 +2014,6 @@
               "type": "object"
             },
             "name": "architecture_analysis_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Architecture Analysis Tool"
           },
           {
@@ -2196,10 +2180,6 @@
               "type": "object"
             },
             "name": "flow_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Flow Tool"
           },
           {
@@ -2208,13 +2188,13 @@
                 "tags": []
               }
             },
-            "description": "Plan refactors from the graph: findings, dead code, rename previews.\n\nModes:\n- suggest (default): ``findings``.\n- dead_code: functions/classes nothing refers to: no caller, test,\n  importer, entry point, registration, FFI export, override, or other\n  mention of the name. Candidates that may still be used are counted in\n  ``suppressed`` (filter with ``kind``, ``file_pattern``).\n- rename: preview renaming ``old_name`` (a ``qualified_name``, or a bare\n  name) to ``new_name``. Returns edits and a ``refactor_id`` (valid 10 min)\n  for ``apply_refactor_tool`` in the same ``dagayn serve`` session\n  (advanced surface: ``dagayn serve --tools all``).",
+            "description": "Plan refactors from the graph: findings, dead code, rename previews.\n\nModes:\n- suggest (default): ``findings``.\n- dead_code: functions/classes nothing refers to: no caller, test,\n  importer, entry point, registration, FFI export, override, or other\n  mention of the name. Candidates that may still be used are counted in\n  ``suppressed`` (filter with ``kind``, ``file_pattern``).\n- rename: preview renaming ``old_name`` (a ``qualified_name``, or a bare\n  name) to ``new_name``. Returns the edits, the other lines that have the\n  name (check each: the edits leave them out), and a ``refactor_id``\n  (valid 10 min) for ``apply_refactor_tool`` in the same ``dagayn serve`` session\n  (advanced surface: ``dagayn serve --tools all``).",
             "inputSchema": {
               "additionalProperties": false,
               "properties": {
                 "detail_level": {
                   "default": "standard",
-                  "description": "\"verbose\" lists all rename edits (else: 20 edits and\nper-file counts) and all findings past the budget.",
+                  "description": "\"verbose\" lists all findings past the budget; a rename\nlists every edit at any level.",
                   "enum": [
                     "minimal",
                     "standard",
@@ -2295,10 +2275,6 @@
               "type": "object"
             },
             "name": "refactor_tool",
-            "outputSchema": {
-              "additionalProperties": {},
-              "type": "object"
-            },
             "title": "Refactor Tool"
           }
         ]

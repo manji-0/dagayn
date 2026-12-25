@@ -65,6 +65,11 @@ fn is_identifier_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || c == '$'
 }
 
+/// Whether the scan can find `name`.
+pub(crate) fn is_identifier(name: &str) -> bool {
+    !name.is_empty() && name.chars().all(is_identifier_char)
+}
+
 /// How the scan went.
 #[derive(Default)]
 pub(crate) struct Verification {
@@ -132,12 +137,29 @@ fn repository_files(root: &Path) -> Option<Vec<String>> {
 }
 
 /// Where each of `names` appears as a whole identifier: `(file, line)`.
-fn occurrences(
+pub(crate) fn occurrences(
     root: &Path,
     names: &HashSet<&str>,
     verification: &mut Verification,
 ) -> Option<HashMap<String, Vec<(String, i64)>>> {
     let mut found: HashMap<String, Vec<(String, i64)>> = HashMap::new();
+    scan(root, verification, |token, file, line| {
+        if names.contains(token) {
+            found
+                .entry(token.to_string())
+                .or_default()
+                .push((file.to_string(), line));
+        }
+    })?;
+    Some(found)
+}
+
+/// Every whole identifier of the repository's files, as `(token, file, line)`.
+fn scan(
+    root: &Path,
+    verification: &mut Verification,
+    mut visit: impl FnMut(&str, &str, i64),
+) -> Option<()> {
     for rel in repository_files(root)? {
         let path = root.join(&rel);
         let Ok(meta) = std::fs::metadata(&path) else {
@@ -158,16 +180,45 @@ fn occurrences(
         let text = String::from_utf8_lossy(&bytes);
         for (index, line) in text.lines().enumerate() {
             for token in line.split(|c: char| !is_identifier_char(c)) {
-                if !token.is_empty() && names.contains(token) {
-                    found
-                        .entry(token.to_string())
-                        .or_default()
-                        .push((rel.clone(), index as i64 + 1));
+                if !token.is_empty() {
+                    visit(token, &rel, index as i64 + 1);
                 }
             }
         }
     }
-    Some(found)
+    Some(())
+}
+
+/// Of `nodes`, those whose name no line outside their own definition has.
+/// Two symbols of one name mention each other.
+pub(crate) fn named_only_at_definition(
+    root: &Path,
+    nodes: Vec<GraphNode>,
+) -> Option<Vec<GraphNode>> {
+    let prefix = format!("{}/", root.to_string_lossy().trim_end_matches('/'));
+    let mut alone: HashMap<String, Option<GraphNode>> = HashMap::new();
+    for node in nodes {
+        alone
+            .entry(node.name.clone())
+            .and_modify(|seen| *seen = None)
+            .or_insert(Some(node));
+    }
+    scan(root, &mut Verification::default(), |token, file, line| {
+        if let Some(slot) = alone.get_mut(token)
+            && let Some(node) = slot
+        {
+            let own = node
+                .file_path
+                .strip_prefix(&prefix)
+                .unwrap_or(&node.file_path);
+            if own != file || line < node.line_start || line > node.line_end {
+                *slot = None;
+            }
+        }
+    })?;
+    let mut kept: Vec<GraphNode> = alone.into_values().flatten().collect();
+    kept.sort_by(|a, b| (&a.file_path, a.line_start).cmp(&(&b.file_path, b.line_start)));
+    Some(kept)
 }
 
 /// Annotation and attribute names that describe an item without making it
@@ -698,7 +749,7 @@ fn registering(names: &[String]) -> bool {
     })
 }
 
-fn decorator_names(node: &GraphNode) -> Vec<String> {
+pub(crate) fn decorator_names(node: &GraphNode) -> Vec<String> {
     match node.extra.get("decorators") {
         Some(Value::Array(decorators)) => decorators
             .iter()
@@ -1066,7 +1117,7 @@ pub(crate) fn verify(
     for (node, record) in candidates {
         let empty = Vec::new();
         let lines = sources.get(&node.file_path).unwrap_or(&empty);
-        let reason = if node.name.is_empty() || !node.name.chars().all(is_identifier_char) {
+        let reason = if !is_identifier(&node.name) {
             Some("name_not_checkable")
         } else {
             structural_reason(&node, lines, &derived, &models, &classes)
