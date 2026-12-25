@@ -1,17 +1,1 @@
-{
-  "_repo": {
-    "repo_root": "<REPO>"
-  },
-  "findings": [],
-  "findings_omitted": {},
-  "missingness": [
-    {
-      "claim_effect": "claims should be treated as graph-limited until this is resolved",
-      "reason_code": "missing_test_edges",
-      "severity": "medium"
-    }
-  ],
-  "next": [],
-  "status": "ok",
-  "summary": "Nothing worth refactoring."
-}
+"Nothing worth refactoring.\ngap: missing_test_edges: claims should be treated as graph-limited until this is resolved"

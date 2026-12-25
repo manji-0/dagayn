@@ -639,8 +639,10 @@ source lines when the text passes 8K characters. The fields described here are
 those of the JSON, which `detail_level="verbose"` (or `"full"`), errors,
 `not_found`, and `dagayn tool` return
 ([format](LLM-OPTIMIZED-REFERENCE.md)). `review_tool` and `ensure_graph_tool`
-answer in text the same way; `ensure_graph_tool` has no detail level, so its
-JSON comes only from `dagayn tool`.
+answer in text the same way, and so do `flow_tool`,
+`architecture_analysis_tool`, and `refactor_tool`. `ensure_graph_tool` has no
+detail level and `refactor_tool` is text at every level, so their JSON comes
+only from `dagayn tool`.
 
 `query_graph_tool` has three detail levels. `standard` (default) returns one
 row per related node; for `callers_of`, `callees_of`, `inheritors_of`, and
@@ -877,9 +879,18 @@ from `git log -L`). An empty list means nothing worth doing. Findings are leads 
 with `source_of` or a reproduction on a current graph (see the `trust` section
 of `get_docs_section_tool`). Verify public APIs,
 test artifacts, dynamic dispatch, and generated entry points before changing
-source. A rename preview lists the first
+source. `mode="dead_code"` also lists `unnamed`, the symbols it leaves out though
+their name appears only at their definition, with their `decorators` and
+`bases` (up to 40, the rest in `unnamed_omitted`): a framework or the language
+may call them. Every other function and class in scope but tests and fixtures
+has its name on another line; `names_unchecked` counts the names that are not
+one identifier and were not searched for. A rename preview lists the first
 20 `edits` with `edits_omitted` and per-file `files` counts; the pending store
 keeps every edit for `apply_refactor_tool`, and `verbose` returns them all.
+The text an MCP client reads has every edit at any level. `name_elsewhere`
+lists the other lines that have the name (up to 40, the edited files first,
+the rest in `name_elsewhere_omitted`): the edits leave them out, so check
+each.
 
 `semantic_search_nodes_tool` and `query_graph_tool` report result counts,
 exactness or ambiguity, evidence type, zero-result reason, and `next`: the

@@ -112,24 +112,26 @@ fn is_structural_type(node: &GraphNode) -> bool {
 }
 
 /// `_survives_dead_code_node_filters`.
+/// Whether `dead_code` looks at `node` at all: code that is not a test.
+pub(crate) fn is_checked(node: &GraphNode) -> bool {
+    !(CONFIG_LANGUAGES.contains(&node.language.as_str())
+        || node.language == "markdown"
+        || node.is_test
+        || test_file_re().is_match(&node.file_path)
+        || node.language == "rust"
+            && node
+                .parent_name
+                .as_deref()
+                .is_some_and(|p| p.split("::").any(|s| s == "tests")))
+}
+
 fn survives(
     node: &GraphNode,
     type_refs: &HashSet<String>,
     class_bases: &HashMap<String, Vec<String>>,
     models: &HashMap<String, HashSet<String>>,
 ) -> bool {
-    if CONFIG_LANGUAGES.contains(&node.language.as_str()) || node.language == "markdown" {
-        return false;
-    }
-    if node.is_test || test_file_re().is_match(&node.file_path) {
-        return false;
-    }
-    if node.language == "rust"
-        && node
-            .parent_name
-            .as_deref()
-            .is_some_and(|p| p.split("::").any(|s| s == "tests"))
-    {
+    if !is_checked(node) {
         return false;
     }
     if [".d.ts", ".d.mts", ".d.cts"]

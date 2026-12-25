@@ -6,6 +6,20 @@ All notable changes to `dagayn` are documented here.
 
 ### Changed
 
+- **Breaking:** over MCP, `flow_tool`, `architecture_analysis_tool`, and
+  `refactor_tool` answer in text instead of JSON, without `structuredContent`
+  or an output schema: a call path as one line per call with the calling
+  line, an import cycle as `a -> b -> a`, units and dependencies a line each,
+  a rename as every edited line by file.
+  `detail_level="verbose"` still returns the JSON of
+  `architecture_analysis_tool`; `flow_tool` and `refactor_tool` have theirs
+  only in `dagayn tool` ([measurement](eval/reply_levels/RESULTS.md)).
+- A rename preview lists the other lines that have the old name
+  (`name_elsewhere`), such as a name inside a multi-line `import (...)`,
+  which the edits leave out.
+- `refactor_tool(mode="dead_code")` accounts for every function and class in
+  scope: it also lists the ones it leaves out though nothing names them
+  (`unnamed`), such as properties, validators, and event handlers.
 - Grammar pins move to upstream's latest: tree-sitter-c-sharp 0.25.1
   (5d0a9d9), tree-sitter-php 0.26.0 (5c10d02), tree-sitter-kotlin d6af96d,
   tree-sitter-scala f1a92e8, tree-sitter-dart 0038280, tree-sitter-c

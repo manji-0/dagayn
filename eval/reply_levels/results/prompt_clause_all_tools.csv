@@ -1,0 +1,57 @@
+id,setup,task,ok,f1,exact,total_tokens,cost_usd,duration_s,turns,tool_calls,dagayn_calls,dagayn_reply_max,dagayn_replies_over_budget,dagayn_tools,mcp_status
+0-CHAIN-raw-cur,raw-cur,CHAIN,True,1.0,1,100771,0.2435,13.46,7,5,1,5713,0,query_graph_tool,dagayn:connected
+0-CHAIN-raw-plain,raw-plain,CHAIN,True,1.0,1,92191,0.1874,10.33,6,4,2,5713,0,query_graph_tool query_graph_tool,dagayn:connected
+0-CYCLE-raw-cur,raw-cur,CYCLE,True,1.0,1,86751,0.1892,19.18,5,3,1,5125,0,architecture_analysis_tool,dagayn:connected
+0-CYCLE-raw-plain,raw-plain,CYCLE,True,1.0,1,75699,0.1332,15.47,4,2,1,5149,0,architecture_analysis_tool,dagayn:connected
+0-DEAD-raw-cur,raw-cur,DEAD,True,1.0,1,132073,0.1706,32.24,7,5,1,1930,0,refactor_tool,dagayn:connected
+0-DEAD-raw-plain,raw-plain,DEAD,True,1.0,1,77842,0.1385,21.95,5,3,1,1930,0,refactor_tool,dagayn:connected
+0-HOP2-raw-cur,raw-cur,HOP2,True,1.0,1,98490,0.1223,15.0,6,4,1,1812,0,query_graph_tool,dagayn:connected
+0-HOP2-raw-plain,raw-plain,HOP2,True,1.0,1,101563,0.1344,17.27,6,4,1,1812,0,query_graph_tool,dagayn:connected
+0-RENAME-raw-cur,raw-cur,RENAME,True,1.0,1,47565,0.0793,7.19,3,1,0,0,0,,dagayn:connected
+0-RENAME-raw-plain,raw-plain,RENAME,True,1.0,1,73726,0.098,10.15,4,2,1,2262,0,refactor_tool,dagayn:connected
+0-REVIEW-raw-cur,raw-cur,REVIEW,True,1.0,1,79029,0.1396,15.66,5,3,1,2693,0,review_tool,dagayn:connected
+0-REVIEW-raw-plain,raw-plain,REVIEW,True,1.0,1,78622,0.1368,15.59,6,4,1,2693,0,review_tool,dagayn:connected
+0-UNITS-raw-cur,raw-cur,UNITS,True,1.0,1,48236,0.0846,5.99,3,1,0,0,0,,dagayn:connected
+0-UNITS-raw-plain,raw-plain,UNITS,True,1.0,1,48271,0.086,6.89,3,1,0,0,0,,dagayn:connected
+1-CHAIN-raw-cur,raw-cur,CHAIN,True,1.0,1,95569,0.2129,12.28,6,4,1,5713,0,query_graph_tool,dagayn:connected
+1-CHAIN-raw-plain,raw-plain,CHAIN,True,1.0,1,93368,0.193,10.55,6,4,2,5713,0,query_graph_tool query_graph_tool,dagayn:connected
+1-CYCLE-raw-cur,raw-cur,CYCLE,True,1.0,1,85739,0.1753,18.88,4,2,1,5125,0,architecture_analysis_tool,dagayn:connected
+1-CYCLE-raw-plain,raw-plain,CYCLE,True,1.0,1,76748,0.1445,18.05,4,2,1,5149,0,architecture_analysis_tool,dagayn:connected
+1-DEAD-raw-cur,raw-cur,DEAD,True,1.0,1,76765,0.1331,18.34,5,3,1,1930,0,refactor_tool,dagayn:connected
+1-DEAD-raw-plain,raw-plain,DEAD,True,1.0,1,78100,0.1417,21.51,5,3,1,1568,0,refactor_tool,dagayn:connected
+1-HOP2-raw-cur,raw-cur,HOP2,True,1.0,1,105979,0.1511,15.22,7,5,1,1812,0,query_graph_tool,dagayn:connected
+1-HOP2-raw-plain,raw-plain,HOP2,True,1.0,1,100652,0.1298,16.07,6,4,1,1812,0,query_graph_tool,dagayn:connected
+1-RENAME-raw-cur,raw-cur,RENAME,True,1.0,1,74832,0.1086,10.96,5,3,1,2262,0,refactor_tool,dagayn:connected
+1-RENAME-raw-plain,raw-plain,RENAME,True,1.0,1,73608,0.0965,9.33,4,2,1,2262,0,refactor_tool,dagayn:connected
+1-REVIEW-raw-cur,raw-cur,REVIEW,True,1.0,1,78394,0.1337,15.55,6,4,1,2693,0,review_tool,dagayn:connected
+1-REVIEW-raw-plain,raw-plain,REVIEW,True,1.0,1,79215,0.143,15.13,5,3,1,2693,0,review_tool,dagayn:connected
+1-UNITS-raw-cur,raw-cur,UNITS,True,1.0,1,48470,0.0875,7.0,3,1,0,0,0,,dagayn:connected
+1-UNITS-raw-plain,raw-plain,UNITS,True,1.0,1,48777,0.0894,6.26,3,1,0,0,0,,dagayn:connected
+2-CHAIN-raw-cur,raw-cur,CHAIN,True,1.0,1,93776,0.1923,10.38,6,4,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+2-CHAIN-raw-plain,raw-plain,CHAIN,True,1.0,1,93658,0.1907,10.52,6,4,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+2-CYCLE-raw-cur,raw-cur,CYCLE,True,1.0,1,85954,0.181,20.82,4,2,1,5149,0,architecture_analysis_tool,dagayn:connected
+2-CYCLE-raw-plain,raw-plain,CYCLE,True,1.0,1,81520,0.1437,17.26,4,2,1,1054,0,architecture_analysis_tool,dagayn:connected
+2-DEAD-raw-cur,raw-cur,DEAD,True,1.0,1,77822,0.141,19.6,5,3,1,1568,0,refactor_tool,dagayn:connected
+2-DEAD-raw-plain,raw-plain,DEAD,True,1.0,1,77141,0.1314,18.51,5,3,1,1930,0,refactor_tool,dagayn:connected
+2-HOP2-raw-cur,raw-cur,HOP2,True,1.0,1,100492,0.1325,15.64,6,4,1,1812,0,query_graph_tool,dagayn:connected
+2-HOP2-raw-plain,raw-plain,HOP2,True,1.0,1,99924,0.1233,15.34,6,4,1,1812,0,query_graph_tool,dagayn:connected
+2-RENAME-raw-cur,raw-cur,RENAME,True,1.0,1,47668,0.0811,7.54,3,1,0,0,0,,dagayn:connected
+2-RENAME-raw-plain,raw-plain,RENAME,True,1.0,1,74039,0.1027,11.09,5,3,1,2262,0,refactor_tool,dagayn:connected
+2-REVIEW-raw-cur,raw-cur,REVIEW,True,1.0,1,78343,0.1341,14.93,5,3,1,2693,0,review_tool,dagayn:connected
+2-REVIEW-raw-plain,raw-plain,REVIEW,True,1.0,1,79193,0.1423,15.43,6,4,2,2693,0,review_tool query_graph_tool,dagayn:connected
+2-UNITS-raw-cur,raw-cur,UNITS,True,1.0,1,48452,0.0867,6.68,3,1,0,0,0,,dagayn:connected
+2-UNITS-raw-plain,raw-plain,UNITS,True,1.0,1,49131,0.0937,7.78,3,1,0,0,0,,dagayn:connected
+3-CHAIN-raw-cur,raw-cur,CHAIN,True,1.0,1,93736,0.1915,10.25,6,4,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+3-CHAIN-raw-plain,raw-plain,CHAIN,True,1.0,1,95938,0.2195,14.53,8,6,2,5713,0,query_graph_tool query_graph_tool,dagayn:connected
+3-CYCLE-raw-cur,raw-cur,CYCLE,True,1.0,1,80600,0.1449,18.89,4,2,1,1054,0,architecture_analysis_tool,dagayn:connected
+3-CYCLE-raw-plain,raw-plain,CYCLE,True,1.0,1,88020,0.1889,22.3,4,2,1,5149,0,architecture_analysis_tool,dagayn:connected
+3-DEAD-raw-cur,raw-cur,DEAD,True,1.0,1,78426,0.1526,24.53,5,3,1,1930,0,refactor_tool,dagayn:connected
+3-DEAD-raw-plain,raw-plain,DEAD,True,1.0,1,105182,0.1501,23.63,6,4,1,1930,0,refactor_tool,dagayn:connected
+3-HOP2-raw-cur,raw-cur,HOP2,True,1.0,1,100876,0.1297,15.26,7,5,1,1812,0,query_graph_tool,dagayn:connected
+3-HOP2-raw-plain,raw-plain,HOP2,True,1.0,1,101313,0.143,15.54,6,4,1,1812,0,query_graph_tool,dagayn:connected
+3-RENAME-raw-cur,raw-cur,RENAME,True,1.0,1,47577,0.0795,7.49,3,1,0,0,0,,dagayn:connected
+3-RENAME-raw-plain,raw-plain,RENAME,True,1.0,1,73814,0.0995,10.66,4,2,1,2262,0,refactor_tool,dagayn:connected
+3-REVIEW-raw-cur,raw-cur,REVIEW,True,1.0,1,79059,0.1357,14.26,5,3,1,2693,0,review_tool,dagayn:connected
+3-REVIEW-raw-plain,raw-plain,REVIEW,True,1.0,1,78020,0.1316,15.58,5,3,1,2693,0,review_tool,dagayn:connected
+3-UNITS-raw-cur,raw-cur,UNITS,True,1.0,1,48462,0.0867,6.07,3,1,0,0,0,,dagayn:connected
+3-UNITS-raw-plain,raw-plain,UNITS,True,1.0,1,48797,0.0893,6.12,3,1,0,0,0,,dagayn:connected

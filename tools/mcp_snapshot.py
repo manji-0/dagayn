@@ -195,6 +195,8 @@ _TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}")
 _HOST_PATH = re.compile(r"(?:^|[\s'\"(=:])/(?:Users|home|private|var|tmp|opt)/")
 #: Session-scoped ids: replaced everywhere they appear, including prose.
 _SESSION_ID_KEYS = ("refactor_id",)
+#: The same ids in a reply that is text.
+_SESSION_ID_IN_TEXT = re.compile(rf"\b({'|'.join(_SESSION_ID_KEYS)})='(\w+)'")
 
 
 def _cli_cmd() -> list[str]:
@@ -308,6 +310,9 @@ def normalize(value: Any, repo: Path, home: Path | None = None) -> Any:
         elif isinstance(node, list):
             for item in node:
                 collect_ids(item)
+        elif isinstance(node, str):
+            for found in _SESSION_ID_IN_TEXT.finditer(node):
+                session_ids[found[2]] = f"<{found[1].upper()}>"
 
     collect_ids(value)
     roots = {str(repo.resolve()): "<REPO>", str(repo): "<REPO>"}

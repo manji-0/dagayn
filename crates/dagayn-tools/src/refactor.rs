@@ -2,7 +2,8 @@
 //! mode. A `rename` preview goes to the shared pending store
 //! ([`crate::pending`]) that `apply_refactor_tool` applies from.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
@@ -26,6 +27,12 @@ const DECLARED: &[&str] = &[
 const PREVIEW_EDITS: usize = 20;
 /// Candidates an ambiguous rename lists; `candidate_count` counts them all.
 const PREVIEW_CANDIDATES: usize = 10;
+/// Lines outside the edits a rename lists; `name_elsewhere_omitted` counts
+/// the rest.
+const PREVIEW_ELSEWHERE: usize = 40;
+/// Symbols `dead_code` lists as left out though nothing names them;
+/// `unnamed_omitted` counts the rest.
+const UNNAMED_SHOWN: usize = 40;
 
 pub(crate) fn refactor(context: &Context, arguments: &Map<String, Value>) -> Option<Payload> {
     let args = Args::new(arguments, DECLARED)?;
@@ -78,11 +85,11 @@ pub(crate) fn refactor(context: &Context, arguments: &Map<String, Value>) -> Opt
     let store = &graph.store;
     let answerability = graph.answerability()?;
     if let Some((old, new)) = rename_names {
-        let out = rename(store, &answerability, old, new, detail_level)?;
+        let out = rename(&root, store, &answerability, old, new, detail_level)?;
         return Some(out.put("_repo", graph.repo_context()).into_payload());
     }
     let out = if mode == "dead_code" {
-        dead_code(store, &answerability, kind, file_pattern, limit)?
+        dead_code(&root, store, &answerability, kind, file_pattern, limit)?
     } else {
         suggest(store, &graph.root, &answerability, detail_level)?
     };
@@ -90,6 +97,7 @@ pub(crate) fn refactor(context: &Context, arguments: &Map<String, Value>) -> Opt
 }
 
 fn dead_code(
+    root: &Path,
     store: &dagayn_graph::GraphStore,
     answerability: &Answerability,
     kind: Option<&str>,
@@ -109,6 +117,11 @@ fn dead_code(
         *report.suppressed.entry("test_fixture").or_default() += fixtures.len();
     }
     let total = dead.len();
+    let (unnamed, unchecked) = if report.verification.status == "complete" {
+        unnamed(root, store, kind, file_pattern, &dead)?
+    } else {
+        (Vec::new(), 0)
+    };
     let truncated = total as i64 > limit;
     let left_out: usize = report.suppressed.values().sum();
     let mut summary = if report.verification.status == "unavailable" {
@@ -145,6 +158,9 @@ fn dead_code(
             .put("total", total)
             .put("truncated", truncated)
             .put("suppressed", json!(report.suppressed))
+            .put("unnamed", json!(unnamed.iter().take(UNNAMED_SHOWN).collect::<Vec<_>>()))
+            .put("unnamed_omitted", unnamed.len().saturating_sub(UNNAMED_SHOWN))
+            .put("names_unchecked", unchecked)
             .put("verification", report.verification.value())
             .put(
                 "caveats",
@@ -153,6 +169,57 @@ fn dead_code(
             .put("answerability", answerability.full())
             .put("missingness", json!(missingness)),
     )
+}
+
+/// The symbols `dead` leaves out though their name, too, appears only at the
+/// definition: what a decorator, a base class, or the language calls. With
+/// them the reply accounts for every symbol in scope but tests, fixtures, and
+/// the counted ones whose name is not one identifier (`empty?`).
+fn unnamed(
+    root: &Path,
+    store: &dagayn_graph::GraphStore,
+    kind: Option<&str>,
+    file_pattern: Option<&str>,
+    dead: &[Value],
+) -> Option<(Vec<Value>, usize)> {
+    let kinds = match kind.filter(|kind| !kind.is_empty()) {
+        Some(kind) => vec![kind.to_string()],
+        None => vec!["Function".to_string(), "Class".to_string()],
+    };
+    let listed: HashSet<&str> = dead
+        .iter()
+        .filter_map(|item| item["qualified_name"].as_str())
+        .collect();
+    let (nodes, unchecked): (Vec<_>, Vec<_>) = store
+        .get_nodes_by_kind(&kinds, file_pattern.filter(|pattern| !pattern.is_empty()))
+        .ok()?
+        .into_iter()
+        .filter(|node| !is_fixture_path(&node.file_path) && crate::dead_code::is_checked(node))
+        .partition(|node| crate::dead_code_verify::is_identifier(&node.name));
+    let mut bases: HashMap<String, Vec<String>> = HashMap::new();
+    for edge in store.get_edges_by_kind("INHERITS", false).ok()? {
+        bases
+            .entry(edge.source_qualified)
+            .or_default()
+            .push(edge.target_qualified);
+    }
+    let rows = crate::dead_code_verify::named_only_at_definition(root, nodes)?
+        .into_iter()
+        .filter(|node| !listed.contains(node.qualified_name.as_str()))
+        .map(|node| {
+            let owner = match node.kind.as_str() {
+                "Class" => node.qualified_name.as_str(),
+                _ => node.qualified_name.rsplit_once('.').map_or("", |(c, _)| c),
+            };
+            json!({
+                "qualified_name": node.qualified_name,
+                "line": node.line_start,
+                "decorators": crate::dead_code_verify::decorator_names(&node),
+                "bases": bases.get(owner).cloned().unwrap_or_default(),
+            })
+        })
+        .collect();
+    Some((rows, unchecked.len()))
 }
 
 /// `seal_refactor_error(attach_answerability({...}))` for a rename request
@@ -381,6 +448,7 @@ fn rename_targets(
 
 /// `refactor_func(mode="rename")` with `rename_preview`.
 fn rename(
+    root: &Path,
     store: &dagayn_graph::GraphStore,
     answerability: &Answerability,
     old: &str,
@@ -558,6 +626,7 @@ fn rename(
     crate::pending::cleanup_expired();
     crate::pending::set(&id, preview.value().to_string());
 
+    let (elsewhere, elsewhere_omitted) = name_elsewhere(root, name, &edits);
     let mut missingness = answerability.missingness();
     missingness.push(graph_limited);
     let mut out = Ordered::default().put("status", "ok").put(
@@ -604,6 +673,8 @@ fn rename(
     let out = out
         .put("answerability", answerability.full())
         .replace("missingness", json!(missingness))
+        .put("name_elsewhere", json!(elsewhere))
+        .put("name_elsewhere_omitted", elsewhere_omitted)
         .put(
             "next",
             json!([crate::next::call(
@@ -613,6 +684,33 @@ fn rename(
             )]),
         );
     Some(out)
+}
+
+/// Lines that hold `name` and are not in `edits`, those of the edited files
+/// first, and how many more there are.
+fn name_elsewhere(root: &Path, name: &str, edits: &[Value]) -> (Vec<Value>, usize) {
+    let edited: HashSet<(&str, i64)> = edits
+        .iter()
+        .filter_map(|edit| Some((edit["file"].as_str()?, edit["line"].as_i64()?)))
+        .collect();
+    let files: HashSet<&str> = edited.iter().map(|(file, _)| *file).collect();
+    let mut found = crate::dead_code_verify::occurrences(
+        root,
+        &HashSet::from([name]),
+        &mut crate::dead_code_verify::Verification::default(),
+    )
+    .and_then(|mut found| found.remove(name))
+    .unwrap_or_default();
+    found.dedup();
+    found.retain(|(file, line)| !edited.contains(&(file.as_str(), *line)));
+    found.sort_by_key(|(file, _)| !files.contains(file.as_str()));
+    let omitted = found.len().saturating_sub(PREVIEW_ELSEWHERE);
+    let shown = found
+        .iter()
+        .take(PREVIEW_ELSEWHERE)
+        .map(|(file, line)| json!({"file": file, "line": line}))
+        .collect();
+    (shown, omitted)
 }
 
 /// A path under a `fixtures/` or `testdata/` directory.

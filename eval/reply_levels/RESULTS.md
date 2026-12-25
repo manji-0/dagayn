@@ -68,3 +68,98 @@ not the same code; the shipped version was not measured this way.
 
 p-values are two-sided permutation tests (2,000 shuffles within each question)
 on the mean log ratio. `results/` holds one row per run.
+
+## The other tools and the prompts (2026-12-25)
+
+The same relay and model on dagayn 12.0.0, with nine questions
+(`tasks_other_tools.json`). The rule was written down before the full runs:
+per tool, adopt a changed reply or description only if exact answers do not
+drop and the mean cost of that tool's questions does. The p-values are
+uncorrected and most samples are 3 runs per arm, so one question's ratio is a
+direction, not an estimate.
+
+### Replies: JSON against text
+
+With only dagayn and `Read`; every answer was exact.
+
+| Tool | Question | Runs per arm | Mean cost, JSON to text |
+|---|---|---|---|
+| `refactor_tool` | every line a rename edits | 3 | $0.510 to $0.174 |
+| `refactor_tool` | unused functions | 3 | $1.453 to $1.398 |
+| `architecture_analysis_tool` | import cycles | 3 | $0.210 to $0.182 |
+| `architecture_analysis_tool` | dependencies between crates | 3 | $0.141 to $0.131 |
+| `flow_tool` | shortest call chain | 6 | $0.148 to $0.119 |
+| (`query_graph_tool`) | handlers that reach a function | 3 | $0.587 to $0.555 |
+
+- Adopted for the three tools. The rename is the one large saving: the
+  JSON left out the names inside a multi-line `import (...)`, and the agents
+  looked for them with 19 more calls; the text lists them, and they made 4.
+- The last question was written for `flow_tool(mode="entry_points")`, but one
+  of the six runs called it. It says nothing about that tool, so the text of
+  `entry_points` was not measured.
+- Most call chain runs cost about the same in both forms ($0.110 and $0.107);
+  the means differ by a few dearer runs.
+- No ratio is significant alone, and over the six questions of the first
+  round the cost was 0.87x (p = 0.40).
+- The first text for a call chain cost more than the JSON ($0.109 to $0.131,
+  3 runs). It gained the line that says no shorter chain exists and was
+  measured again with new runs, which the table shows.
+- The relay is the prototype. The shipped code then answered every question
+  but the unused functions, 3 runs each and later than the others: all 15
+  exact, at $0.143 (rename), $0.139 (cycles), $0.135 (crates), $0.510
+  (handlers), and $0.135 (call chain).
+
+### Prompts: tool descriptions and server instructions
+
+With every tool allowed; every answer was exact.
+
+| Change | Runs per arm | Cost | Tokens | Requests |
+|---|---|---|---|---|
+| descriptions cut to half, and instructions as "question: tool" | 27 | 0.96x (p = 0.36) | 1.00x | 1.03x (p = 0.32) |
+| the instructions alone | 36 | 1.00x (p = 0.98) | 1.07x (p = 0.051) | 1.07x (p = 0.017) |
+
+Neither is adopted. Claude Code loads a tool's description only once the
+agent picks it, so half the text saves little, and the instructions made
+agents call `flow_tool` and `refactor_tool` more often without a cheaper
+answer.
+
+### Why agents check an answer again
+
+The transcripts show four cases. The reasons are read from what the agents
+said and did; their reasoning is not in the logs.
+
+1. The answer has a hole, and the agent sees it (the rename without the
+   multi-line imports).
+2. The reply's scope differs from the question's. `dead_code` counted 55
+   symbols it left out and left out others, such as properties, without a word;
+   agents read its source to learn the filters and listed file after file.
+3. The check is made in the same step as the call, or before it (every
+   `Cargo.toml` read next to the overview). No reply can change that.
+4. The answer is compared with another source, `grep` or a script.
+
+The task prompt says "check with other tools if needed". Without that clause,
+over seven questions with every tool, the calls to other tools went from 14.5
+to 13.2 per round of questions and the cost stayed (0.99x, p = 0.74, 4 runs
+per arm). The rule set beforehand asked for a third fewer to blame the prompt,
+so the checking is mostly the model's own. With only dagayn and `Read` the
+cost fell more (0.53x) but not significantly (p = 0.13, 3 runs per arm).
+
+For case 2, `dead_code` now accounts for its whole scope: the unused symbols,
+the ones left out though nothing names them, with their decorators and bases,
+and the statement that every other name appears on another line. The same
+build with and without that part:
+
+| Tools | Runs per arm | Exact | Mean cost | dagayn calls | Other calls |
+|---|---|---|---|---|---|
+| dagayn and `Read` | 6 | 12/12 | $0.793 to $0.110 (0.20x, p = 0.002) | 36.8 to 1.8 | 2.7 to 0 |
+| every tool | 8 | 16/16 | $0.173 to $0.154 (0.89x, p = 0.19) | 1.0 to 1.0 | 2.1 to 2.1 |
+
+With every tool the agents write their own scan before they see the answer
+(case 3), so the reply saves them little. This was one question on the
+repository the reply was designed on.
+
+The first run with every tool is void: parallel runs overwrote each other's
+`/tmp/dead_scan.py`, and the new form looked 1.41x dearer. The repeat told
+each run to make its own directory. The unused-functions question of the
+earlier comparisons with every tool had the same collision; leaving it out
+changes none of their conclusions.

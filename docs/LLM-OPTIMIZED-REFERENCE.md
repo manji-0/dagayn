@@ -61,6 +61,14 @@ The reply contract of `query_graph_tool`, `semantic_search_nodes_tool`,
   line; then the functions no test reaches, by file; then one `run:` line per
   test command. The changed files and symbols are the diff's to show and are
   only counted. `detail_level="verbose"` returns the JSON.
+- `flow_tool`, `architecture_analysis_tool`, and `refactor_tool` answer an MCP
+  client in text too: a path as one line per call with the calling line, a
+  cycle as `a -> b -> a` with the import of each hop, units and dependencies
+  a line each, a rename as every edited line by file. `other line(s) have the
+  name` lists what the rename leaves out: check each. `left out though their
+  name appears nowhere else` lists what a decorator, a base class, or the
+  language may use; every other symbol in scope is named elsewhere. `refactor_tool` is text
+  at `verbose` too.
 - `ensure_graph_tool` answers in one line when the graph is ready, with a line
   more for each thing that is not (`status: partial`, `graph_health:`,
   `embedding:`, `warnings:`). Its JSON is `dagayn tool`'s.

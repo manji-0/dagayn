@@ -378,3 +378,186 @@ fn a_ready_graph_is_one_line_and_a_partial_one_says_what_is_left() {
         None
     );
 }
+
+/// A rename lists every edit with its line, and the lines the graph does not
+/// place: here a name inside a multi-line import, and a comment.
+#[test]
+fn a_rename_shows_its_edits_and_the_other_lines_with_the_name() {
+    // dagayn: tests crates/dagayn-tools/src/render/refactor.rs::rename
+    // dagayn: tests crates/dagayn-tools/src/refactor.rs::name_elsewhere
+    let repo = Repo::new("rendered-rename", false);
+    let calls: String = (0..25)
+        .map(|i| format!("def user_{i}():\n    return shared_name()\n\n\n"))
+        .collect();
+    repo.write("lib.py", "def shared_name():\n    return 1\n");
+    repo.write(
+        "many.py",
+        &format!("from lib import (\n    shared_name,\n)\n\n\n{calls}"),
+    );
+    repo.write("notes.py", "# shared_name is documented here\n");
+    repo.build();
+    let ask = |level: &str| {
+        read(
+            &repo,
+            "refactor_tool",
+            json!({"mode": "rename", "old_name": "shared_name", "new_name": "other_name",
+                   "detail_level": level}),
+        )
+    };
+    let text = ask("standard");
+    assert!(ask("verbose").contains("other line(s) have the name"));
+    assert!(!text.contains('{'), "{text}");
+    assert!(text.contains("lib.py\n  1: def shared_name():"), "{text}");
+    assert_eq!(text.matches(": return shared_name()").count(), 25, "{text}");
+    let (_, elsewhere) = text.split_once("other line(s) have the name").expect(&text);
+    assert!(
+        elsewhere.contains("many.py\n  2: shared_name,"),
+        "{elsewhere}"
+    );
+    assert!(
+        elsewhere.contains("notes.py\n  1: # shared_name is documented here"),
+        "{elsewhere}"
+    );
+}
+
+#[test]
+fn dead_code_shows_declarations_and_how_far_the_name_was_searched() {
+    // dagayn: tests crates/dagayn-tools/src/render/refactor.rs::dead_code
+    let repo = Repo::new("rendered-dead", false);
+    repo.write("unused.py", "def _nobody_calls():\n    return 1\n");
+    repo.build();
+    let text = read(&repo, "refactor_tool", json!({"mode": "dead_code"}));
+    assert!(
+        text.contains("unused.py\n  _nobody_calls:1\n    def _nobody_calls():"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Each name appears nowhere else in the "),
+        "{text}"
+    );
+    for noise in ["caller_count", "no_callers", "_repo", "{"] {
+        assert!(!text.contains(noise), "{noise}: {text}");
+    }
+    let suggest = read(&repo, "refactor_tool", json!({}));
+    assert!(suggest.contains("unused.py:1 _nobody_calls"), "{suggest}");
+}
+
+/// Leaving a symbol out silently sends the reader to look for it: a property
+/// nothing names is listed as left out, and the rest is accounted for.
+#[test]
+fn dead_code_accounts_for_every_other_symbol_in_scope() {
+    // dagayn: tests crates/dagayn-tools/src/render/refactor.rs::unnamed
+    // dagayn: tests crates/dagayn-tools/src/dead_code_verify.rs::named_only_at_definition
+    let repo = Repo::new("rendered-unnamed", false);
+    repo.write(
+        "box.py",
+        "class Box:\n    @property\n    def width_only_here(self):\n        return 1\n\n\n\
+         def used():\n    return Box()\n\n\ndef _orphan():\n    return used()\n",
+    );
+    repo.write(
+        "test_box.py",
+        "def test_nothing_names_this():\n    assert True\n",
+    );
+    repo.build();
+    let text = read(&repo, "refactor_tool", json!({"mode": "dead_code"}));
+    let (dead, rest) = text
+        .split_once("left out though their name appears nowhere else")
+        .expect(&text);
+    assert!(dead.contains("  _orphan:"), "{text}");
+    assert!(!dead.contains("width_only_here"), "{text}");
+    assert!(rest.contains("box.py::Box.width_only_here:"), "{text}");
+    assert!(rest.contains("@property"), "{text}");
+    assert!(rest.contains("Every other function and class"), "{text}");
+    for name in ["used:", "Box:", "test_nothing"] {
+        assert!(!rest.contains(name), "{name}: {text}");
+    }
+}
+
+#[test]
+fn an_import_cycle_is_a_path_with_the_import_of_each_hop() {
+    // dagayn: tests crates/dagayn-tools/src/render/architecture.rs::cycle_lines
+    let repo = Repo::new("rendered-cycle", false);
+    repo.write("left.py", "import right\n\n\ndef l():\n    right.r()\n");
+    repo.write("right.py", "import left\n\n\ndef r():\n    left.l()\n");
+    repo.build();
+    let ask = |level: &str| {
+        read(
+            &repo,
+            "architecture_analysis_tool",
+            json!({"mode": "import_cycles", "scope_kind": "file", "detail_level": level}),
+        )
+    };
+    let (minimal, standard) = (ask("minimal"), ask("standard"));
+    assert!(
+        minimal.contains("left.py -> right.py -> left.py"),
+        "{minimal}"
+    );
+    assert!(
+        standard.contains("  left.py:1 imports right.py: import right"),
+        "{standard}"
+    );
+}
+
+#[test]
+fn an_overview_lists_units_and_dependencies_a_line_each() {
+    // dagayn: tests crates/dagayn-tools/src/render/architecture.rs::unit
+    // dagayn: tests crates/dagayn-tools/src/render/architecture.rs::edge
+    let repo = Repo::new("rendered-overview", false);
+    for (name, dependency) in [("low", ""), ("high", "low = { path = \"../low\" }\n")] {
+        repo.write(
+            &format!("crates/{name}/Cargo.toml"),
+            &format!(
+                "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n\n[dependencies]\n{dependency}"
+            ),
+        );
+    }
+    repo.write("crates/low/src/lib.rs", "pub fn base() {}\n");
+    repo.write(
+        "crates/high/src/lib.rs",
+        "use low::base;\n\npub fn top() {\n    base();\n}\n",
+    );
+    repo.build();
+    let text = read(&repo, "architecture_analysis_tool", json!({}));
+    assert!(
+        text.contains("  low (cargo_crate, crates/low): 1, "),
+        "{text}"
+    );
+    assert!(text.contains("  high -> low: declared"), "{text}");
+}
+
+#[test]
+fn a_flow_shows_each_call_of_a_path_and_the_chain_to_a_target() {
+    // dagayn: tests crates/dagayn-tools/src/render/flow.rs::path_lines
+    // dagayn: tests crates/dagayn-tools/src/render/flow.rs::steps
+    let repo = Repo::new("rendered-flow", false);
+    repo.write("low.py", "def bottom():\n    return 1\n");
+    repo.write(
+        "mid.py",
+        "from low import bottom\n\n\ndef inner():\n    return bottom()\n\n\ndef middle():\n    return inner()\n",
+    );
+    repo.write(
+        "top.py",
+        "from mid import middle\n\n\ndef main():\n    middle()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+    );
+    repo.build();
+    let path = read(
+        &repo,
+        "flow_tool",
+        json!({"mode": "path", "symbols": ["top.py::main", "low.py::bottom"]}),
+    );
+    assert!(
+        path.contains("top.py::main\n  -> mid.py::middle called at top.py:5: middle()"),
+        "{path}"
+    );
+    assert!(path.contains("no shorter chain"), "{path}");
+    let reach = read(&repo, "flow_tool", json!({"target": "low.py::bottom"}));
+    assert!(
+        reach.contains("  -> mid.py::middle -> inner -> low.py::bottom"),
+        "{reach}"
+    );
+    let units = read(&repo, "flow_tool", json!({}));
+    assert!(units.contains("  top.py\n    main:4 (main)"), "{units}");
+    for text in [path, reach, units] {
+        assert!(!text.contains('{'), "{text}");
+    }
+}

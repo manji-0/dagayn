@@ -1,0 +1,16 @@
+id,setup,task,ok,f1,exact,total_tokens,cost_usd,duration_s,turns,tool_calls,dagayn_calls,dagayn_reply_max,dagayn_replies_over_budget,dagayn_tools,mcp_status
+0-CHAIN-raw-cur,raw-cur,CHAIN,True,1.0,1,63170,0.106,9.43,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+0-CYCLE-raw-cur,raw-cur,CYCLE,True,1.0,1,61879,0.1125,15.72,3,1,1,5149,0,architecture_analysis_tool,dagayn:connected
+0-REACH-raw-cur,raw-cur,REACH,True,1.0,1,216406,0.4784,41.48,23,20,17,6320,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool query_graph_tool flow_tool flow_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool,dagayn:connected
+0-RENAME-raw-cur,raw-cur,RENAME,True,1.0,1,96262,0.1515,15.2,8,5,1,2262,0,refactor_tool,dagayn:connected
+0-UNITS-raw-cur,raw-cur,UNITS,True,1.0,1,66908,0.1357,13.05,10,8,1,2837,0,architecture_analysis_tool,dagayn:connected
+1-CHAIN-raw-cur,raw-cur,CHAIN,True,1.0,1,62579,0.1045,10.28,4,2,2,5713,0,flow_tool query_graph_tool,dagayn:connected
+1-CYCLE-raw-cur,raw-cur,CYCLE,True,1.0,1,71015,0.1566,14.99,5,2,2,5149,0,architecture_analysis_tool architecture_analysis_tool,dagayn:connected
+1-REACH-raw-cur,raw-cur,REACH,True,1.0,1,232545,0.5126,35.75,22,19,13,15704,2,query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool query_graph_tool,dagayn:connected
+1-RENAME-raw-cur,raw-cur,RENAME,True,1.0,1,96381,0.1545,15.4,8,5,1,2262,0,refactor_tool,dagayn:connected
+1-UNITS-raw-cur,raw-cur,UNITS,True,1.0,1,66832,0.1342,12.44,10,8,1,2837,0,architecture_analysis_tool,dagayn:connected
+2-CHAIN-raw-cur,raw-cur,CHAIN,True,1.0,1,82149,0.1931,12.81,5,3,2,8903,1,flow_tool query_graph_tool,dagayn:connected
+2-CYCLE-raw-cur,raw-cur,CYCLE,True,1.0,1,111562,0.1477,17.27,6,3,3,5149,0,architecture_analysis_tool architecture_analysis_tool get_minimal_context_tool,dagayn:connected
+2-REACH-raw-cur,raw-cur,REACH,True,1.0,1,275043,0.5405,50.17,37,34,31,6320,0,query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool query_graph_tool semantic_search_nodes_tool,dagayn:connected
+2-RENAME-raw-cur,raw-cur,RENAME,True,1.0,1,85861,0.1237,15.85,8,5,1,2262,0,refactor_tool,dagayn:connected
+2-UNITS-raw-cur,raw-cur,UNITS,True,1.0,1,66901,0.1355,12.93,10,8,1,2837,0,architecture_analysis_tool,dagayn:connected
