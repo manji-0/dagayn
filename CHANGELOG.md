@@ -19,6 +19,10 @@ All notable changes to `dagayn` are documented here.
 - `review_tool(mode="changes")` answers faster on a change of many files: it
   reads the files' base versions through one git process instead of one or two
   per file, parses them in parallel, and lists the graph's files once.
+- `refactor_tool` answers faster: `mode="dead_code"` reads the names of
+  called receivers once instead of scanning every edge per class, and
+  `mode="suggest"` looks for unused symbols once instead of twice and reads
+  the history of its hotspot candidates in parallel.
 
 ### Fixed
 

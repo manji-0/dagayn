@@ -137,6 +137,27 @@ impl GraphStore {
             .map_err(Into::into)
     }
 
+    /// Every `X` such that some `kind` edge's `target_name` starts with
+    /// `X.`, in ASCII lower case: `Service.create` gives `service`. For many
+    /// names this replaces [`Self::count_edges_by_target_name_prefix`],
+    /// whose `LIKE` scans every edge once per name.
+    pub fn dotted_target_prefixes(&self, kind: &str) -> Result<HashSet<String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT DISTINCT target_name FROM edges WHERE kind = ? AND instr(target_name, '.') > 0",
+        )?;
+        let mut rows = stmt.query([kind])?;
+        let mut prefixes = HashSet::new();
+        while let Some(row) = rows.next()? {
+            let name = row.get::<_, String>(0)?.to_ascii_lowercase();
+            for (at, _) in name.match_indices('.') {
+                if !prefixes.contains(&name[..at]) {
+                    prefixes.insert(name[..at].to_string());
+                }
+            }
+        }
+        Ok(prefixes)
+    }
+
     /// Whether any `kind` edge points at `target_qualified`.
     pub fn has_edge_to_target(&self, target_qualified: &str, kind: &str) -> Result<bool> {
         let found: Option<i64> = self

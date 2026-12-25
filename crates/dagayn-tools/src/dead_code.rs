@@ -577,6 +577,9 @@ fn graph_candidates(
         unresolved_entrypoints.entry(key).or_default().push(edge);
     }
 
+    // A call through a class (`Service.create`) uses the class.
+    let called_receivers = store.dotted_target_prefixes("CALLS").ok()?;
+
     let empty: Vec<GraphEdge> = Vec::new();
     let mut cache: HashMap<String, Vec<String>> = HashMap::new();
     let mut dead = Vec::new();
@@ -696,10 +699,7 @@ fn graph_candidates(
         };
         if node.kind == "Class"
             && !any(has_callers)
-            && store
-                .count_edges_by_target_name_prefix(&format!("{}.", node.name), "CALLS")
-                .ok()?
-                > 0
+            && called_receivers.contains(&node.name.to_ascii_lowercase())
         {
             has_callers = true;
         }

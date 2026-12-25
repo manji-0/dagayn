@@ -618,6 +618,7 @@ dependencies = [
  "dagayn-build",
  "dagayn-graph",
  "dagayn-parser",
+ "rayon",
  "regex",
  "rusqlite",
  "serde",
