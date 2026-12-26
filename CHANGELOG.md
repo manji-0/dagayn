@@ -4,6 +4,8 @@ All notable changes to `dagayn` are documented here.
 
 ## Unreleased
 
+## 13.0.0 — 2026-12-26
+
 ### Added
 
 - `architecture_analysis_tool(mode="stability")` lists Ca, Ce, and
