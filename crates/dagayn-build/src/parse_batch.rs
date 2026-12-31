@@ -1,6 +1,7 @@
 //! Parsing batches of repository files for the native store: parallel parse with per-thread parsers, change detection against stored hashes and mtimes, and conversion of parser output to graph inputs.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use dagayn_graph::{EdgeInput, FileBatchItem, NodeInput};
 use sha2::{Digest, Sha256};
@@ -48,7 +49,7 @@ fn parse_rust_owned_file_inputs(
 ///
 /// Each chunk gets one parser, so its tree-sitter parsers and JavaScript module
 /// caches stay warm across the chunk; a few chunks per thread keep the threads
-/// busy when file sizes vary.
+/// busy when file sizes vary. The Rust module trees are shared by every chunk.
 pub fn par_map_with_parser<I, T, F>(items: Vec<I>, f: F) -> Vec<T>
 where
     I: Send,
@@ -66,10 +67,12 @@ where
     while items.peek().is_some() {
         chunks.push(items.by_ref().take(chunk_len).collect::<Vec<_>>());
     }
+    let rust_modules = Arc::<dagayn_parser::RustModuleCache>::default();
     chunks
         .into_par_iter()
         .map(|chunk| {
-            let mut parser = dagayn_parser::RustOwnedParser::new();
+            let mut parser =
+                dagayn_parser::RustOwnedParser::with_rust_modules(Arc::clone(&rust_modules));
             chunk
                 .into_iter()
                 .map(|item| f(&mut parser, item))

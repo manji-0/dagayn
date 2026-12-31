@@ -4,6 +4,12 @@ All notable changes to `dagayn` are documented here.
 
 ## Unreleased
 
+### Changed
+
+- A build, a large update, and a review of many files read each Rust crate's
+  module tree once instead of once per group of files. A full build takes 12%
+  fewer CPU cycles on this repository and 25% fewer on a larger Rust one.
+
 ## 13.0.0 — 2026-12-26
 
 ### Added

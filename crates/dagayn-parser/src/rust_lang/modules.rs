@@ -5,14 +5,12 @@
 //! or a lone target such as `examples/x.rs`) by following `mod name;`
 //! declarations, `#[path = "..."]` included, the way rustc does. Only the
 //! declarations are needed, so other files are scanned as text (comments and
-//! string literals blanked) rather than parsed; the tree is cached per parser
-//! for the whole batch.
+//! string literals blanked) rather than parsed; the trees are cached for the
+//! whole batch and shared by its parsers.
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::rc::Rc;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 
 use regex::Regex;
 
@@ -26,21 +24,47 @@ pub(crate) struct CrateModules {
     test_only: HashSet<String>,
 }
 
+/// Values computed once per key. Threads that ask for the same key wait for
+/// the first to compute it; other keys do not wait.
+#[derive(Debug)]
+struct OnceMap<T>(Mutex<HashMap<String, Arc<OnceLock<Arc<T>>>>>);
+
+impl<T> Default for OnceMap<T> {
+    fn default() -> Self {
+        Self(Mutex::default())
+    }
+}
+
+impl<T> OnceMap<T> {
+    fn get_or_init(&self, key: &str, init: impl FnOnce() -> T) -> Arc<T> {
+        let cell = {
+            let mut cells = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            match cells.get(key) {
+                Some(cell) => Arc::clone(cell),
+                None => Arc::clone(cells.entry(key.to_string()).or_default()),
+            }
+        };
+        Arc::clone(cell.get_or_init(|| Arc::new(init())))
+    }
+}
+
+/// What the Rust files of one repository are resolved against, read from disk
+/// once and shared by the parsers of a batch.
 #[derive(Debug, Default)]
-pub(crate) struct RustModuleCache {
+pub struct RustModuleCache {
     /// Crate root file (repo-relative) -> its module tree.
-    crates: RefCell<HashMap<String, Rc<CrateModules>>>,
+    crates: OnceMap<CrateModules>,
     /// Library crate name (`dagayn_graph`) -> root file, for the repository.
-    libraries: RefCell<Option<Rc<HashMap<String, String>>>>,
+    libraries: OnceLock<HashMap<String, String>>,
     /// Package directory -> the crates its `Cargo.toml` depends on.
-    dependencies: RefCell<HashMap<String, Rc<HashSet<String>>>>,
+    dependencies: OnceMap<HashSet<String>>,
 }
 
 /// Where the file being parsed sits.
 pub(crate) struct RustModuleScope<'a> {
     pub(crate) repo_root: &'a Path,
     pub(crate) cache: &'a RustModuleCache,
-    crate_modules: Rc<CrateModules>,
+    crate_modules: Arc<CrateModules>,
     /// Module path of the file within its crate.
     module: Vec<String>,
     /// The file is compiled only under test in every crate that holds it.
@@ -50,7 +74,7 @@ pub(crate) struct RustModuleScope<'a> {
     own_library: Option<(String, String)>,
     /// Crates the package depends on (`[dependencies]`, dev and build),
     /// by the name code uses (`serde_json`).
-    dependencies: Rc<HashSet<String>>,
+    dependencies: Arc<HashSet<String>>,
 }
 
 /// A resolved `use` / path prefix: the file holding the module, and the
@@ -353,39 +377,21 @@ fn build_libraries(repo_root: &Path) -> HashMap<String, String> {
 }
 
 impl RustModuleCache {
-    fn crate_modules(&self, repo_root: &Path, root: &str) -> Rc<CrateModules> {
-        if let Some(modules) = self.crates.borrow().get(root) {
-            return Rc::clone(modules);
-        }
-        let modules = Rc::new(build_crate_modules(repo_root, root));
+    fn crate_modules(&self, repo_root: &Path, root: &str) -> Arc<CrateModules> {
         self.crates
-            .borrow_mut()
-            .insert(root.to_string(), Rc::clone(&modules));
-        modules
+            .get_or_init(root, || build_crate_modules(repo_root, root))
     }
 
-    fn dependencies(&self, repo_root: &Path, package: &str) -> Rc<HashSet<String>> {
-        if let Some(dependencies) = self.dependencies.borrow().get(package) {
-            return Rc::clone(dependencies);
-        }
-        let dependencies = Rc::new(
+    fn dependencies(&self, repo_root: &Path, package: &str) -> Arc<HashSet<String>> {
+        self.dependencies.get_or_init(package, || {
             std::fs::read_to_string(repo_root.join(join(package, "Cargo.toml")))
                 .map(|manifest| manifest_dependencies(&manifest))
-                .unwrap_or_default(),
-        );
-        self.dependencies
-            .borrow_mut()
-            .insert(package.to_string(), Rc::clone(&dependencies));
-        dependencies
+                .unwrap_or_default()
+        })
     }
 
-    fn libraries(&self, repo_root: &Path) -> Rc<HashMap<String, String>> {
-        if let Some(libraries) = self.libraries.borrow().as_ref() {
-            return Rc::clone(libraries);
-        }
-        let libraries = Rc::new(build_libraries(repo_root));
-        *self.libraries.borrow_mut() = Some(Rc::clone(&libraries));
-        libraries
+    fn libraries(&self, repo_root: &Path) -> &HashMap<String, String> {
+        self.libraries.get_or_init(|| build_libraries(repo_root))
     }
 }
 
@@ -564,9 +570,9 @@ impl<'a> RustModuleScope<'a> {
     pub(crate) fn resolve(&self, segments: &[String]) -> Option<ResolvedPath> {
         let first = segments.first()?.as_str();
         let (modules, mut base, mut rest) = match first {
-            "crate" => (Rc::clone(&self.crate_modules), Vec::new(), &segments[1..]),
+            "crate" => (Arc::clone(&self.crate_modules), Vec::new(), &segments[1..]),
             "self" => (
-                Rc::clone(&self.crate_modules),
+                Arc::clone(&self.crate_modules),
                 self.module.clone(),
                 &segments[1..],
             ),
@@ -577,7 +583,7 @@ impl<'a> RustModuleScope<'a> {
                     base.pop()?;
                     rest = &rest[1..];
                 }
-                (Rc::clone(&self.crate_modules), base, rest)
+                (Arc::clone(&self.crate_modules), base, rest)
             }
             _ => {
                 // A child module of the current one (2018 uniform paths),
@@ -585,7 +591,7 @@ impl<'a> RustModuleScope<'a> {
                 let mut child = self.module.clone();
                 child.push(first.to_string());
                 if self.crate_modules.by_path.contains_key(&child) {
-                    (Rc::clone(&self.crate_modules), child, &segments[1..])
+                    (Arc::clone(&self.crate_modules), child, &segments[1..])
                 } else {
                     let root = match &self.own_library {
                         Some((name, root)) if name == first => root.clone(),
@@ -634,6 +640,26 @@ mod tests {
 
     fn segments(path: &str) -> Vec<String> {
         path.split("::").map(str::to_string).collect()
+    }
+
+    #[test]
+    fn threads_asking_for_one_key_compute_it_once() {
+        let map = OnceMap::default();
+        let computed = std::sync::atomic::AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| {
+                    let value = map.get_or_init("src/lib.rs", || {
+                        computed.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        std::thread::sleep(std::time::Duration::from_millis(5));
+                        7
+                    });
+                    assert_eq!(*value, 7);
+                });
+            }
+        });
+        assert_eq!(computed.into_inner(), 1);
+        assert_eq!(*map.get_or_init("src/main.rs", || 8), 8);
     }
 
     #[test]

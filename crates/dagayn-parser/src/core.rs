@@ -7,6 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::Arc;
 
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -120,6 +121,7 @@ pub use extractor_version::{EXTRACTOR_VERSIONS, ExtractorVersion, extractor_vers
 pub use go::go_test_file;
 pub use js_resolve::strip_jsonc_comments;
 pub use js_sfc::{parse_svelte, parse_vue};
+pub use rust_lang::modules::RustModuleCache;
 pub use types::{EdgeKind, FilePath, NodeKind, ParsedEdge, ParsedNode};
 
 use ownership::{RustOwnedPathKind, rust_owned_path_kind, rust_owned_path_kind_for_source};
@@ -169,11 +171,16 @@ pub struct RustOwnedParser {
     javascript_module_cache: js_modules::JavaScriptModuleCache,
     javascript_tsconfig_cache: js_modules::JavaScriptTsconfigCache,
     javascript_workspace_cache: js_workspace::JavaScriptWorkspaceCache,
-    rust_module_cache: rust_lang::modules::RustModuleCache,
+    rust_module_cache: Arc<RustModuleCache>,
 }
 
 impl RustOwnedParser {
     pub fn new() -> Self {
+        Self::with_rust_modules(Arc::default())
+    }
+
+    /// A parser that shares `rust_module_cache` with the others of its batch.
+    pub fn with_rust_modules(rust_module_cache: Arc<RustModuleCache>) -> Self {
         Self {
             markdown_parser: None,
             terraform_parser: None,
@@ -207,7 +214,7 @@ impl RustOwnedParser {
             javascript_module_cache: Default::default(),
             javascript_tsconfig_cache: Default::default(),
             javascript_workspace_cache: Default::default(),
-            rust_module_cache: Default::default(),
+            rust_module_cache,
         }
     }
 
@@ -272,7 +279,7 @@ impl RustOwnedParser {
                 file_path,
                 source,
                 parser_slot(&mut self.rust_parser, new_rust_parser),
-                repo_root.map(|root| (root, &self.rust_module_cache)),
+                repo_root.map(|root| (root, &*self.rust_module_cache)),
             ),
             RustOwnedPathKind::Python => python::parse_python(file_path, source, repo_root),
             RustOwnedPathKind::Notebook => python::parse_notebook(file_path, source, repo_root),
