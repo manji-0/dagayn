@@ -9,6 +9,9 @@ All notable changes to `dagayn` are documented here.
 - A build, a large update, and a review of many files read each Rust crate's
   module tree once instead of once per group of files. A full build takes 12%
   fewer CPU cycles on this repository and 25% fewer on a larger Rust one.
+- An MCP server gives back the memory of its search vectors when no search has
+  used them for five minutes: 111 MB down to 11 MB on a graph of 25,629
+  vectors. The next search reads them again, which took 0.16 seconds there.
 
 ## 13.0.0 — 2026-12-26
 

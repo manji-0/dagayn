@@ -504,6 +504,7 @@ version = "0.1.0"
 dependencies = [
  "dagayn-parser",
  "lindera",
+ "memmap2",
  "protobuf",
  "rayon",
  "regex",
