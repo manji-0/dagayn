@@ -9,6 +9,9 @@ All notable changes to `dagayn` are documented here.
 - A build, a large update, and a review of many files read each Rust crate's
   module tree once instead of once per group of files. A full build takes 12%
   fewer CPU cycles on this repository and 25% fewer on a larger Rust one.
+- A worktree's inherited graph is a copy-on-write clone on filesystems that
+  have them (APFS, Btrfs, XFS): it takes up only the pages the worktree goes on
+  to change, instead of a second copy of the whole file.
 
 ## 13.0.0 — 2026-12-26
 

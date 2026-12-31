@@ -12,8 +12,11 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
+import pytest
 from worktree_fixtures import (
     git as _git,
 )
@@ -34,6 +37,7 @@ from dagayn.skills import (
 from dagayn.worktree import (
     SEED_ENV_VAR,
     _cleanup_stale_seed_tmp,
+    _copy_graph_db,
     copy_worktree_config,
     ensure_worktree_graph,
     git_common_dir,
@@ -252,6 +256,103 @@ class TestSeedWorktreeGraph:
         assert ensure_worktree_graph(missing).status in ("skipped", "failed")
 
 
+#: Commits the same number to two tables, far apart in the file, and moves the
+#: log into the database all the time.
+_BUSY_WRITER = """
+import sqlite3, sys
+conn = sqlite3.connect(sys.argv[1], isolation_level=None, timeout=30)
+conn.execute("PRAGMA wal_autocheckpoint=20")
+n = 0
+while True:
+    n += 1
+    conn.execute("BEGIN IMMEDIATE")
+    conn.execute("UPDATE first SET n = ?", (n,))
+    conn.execute("UPDATE filler SET body = randomblob(3000) WHERE id % 40 = ?", (n % 40,))
+    conn.execute("UPDATE last SET n = ?", (n,))
+    conn.execute("COMMIT")
+    if n % 7 == 0:
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    if n == 20:
+        print("busy", flush=True)
+"""
+
+
+@pytest.mark.parametrize("can_clone", [True, False], ids=["clone", "backup"])
+class TestCopyGraphDb:
+    """Both ways to copy: a copy-on-write clone, and the backup API where the
+    filesystem has none (then the first case takes that path too)."""
+
+    @pytest.fixture(autouse=True)
+    def _way(self, can_clone: bool, monkeypatch):
+        if not can_clone:
+            monkeypatch.setattr("dagayn.worktree._clone_file", lambda source, dest: False)
+
+    def test_includes_commits_still_in_the_log(self, tmp_path: Path):
+        source, dest = tmp_path / "main.db", tmp_path / "copy.db"
+        _write_graph_db(source, head_sha="abc", repo_root=tmp_path)
+        writer = sqlite3.connect(source)
+        try:
+            writer.execute("PRAGMA journal_mode=WAL")
+            writer.execute("INSERT INTO nodes (file_path) VALUES ('late.py')")
+            writer.commit()
+            assert (tmp_path / "main.db-wal").stat().st_size > 0
+
+            _copy_graph_db(source, dest, tmp_path / "worktree")
+        finally:
+            writer.close()
+
+        copy = sqlite3.connect(dest)
+        try:
+            assert ("late.py",) in copy.execute("SELECT file_path FROM nodes").fetchall()
+        finally:
+            copy.close()
+        assert _metadata(dest, "repo_root") == str(tmp_path / "worktree")
+        assert _metadata(source, "repo_root") == str(tmp_path)
+        assert not list(tmp_path.glob("*.seed-*"))
+
+    def test_is_consistent_while_another_process_writes(self, tmp_path: Path):
+        source = tmp_path / "main.db"
+        _write_graph_db(source, head_sha="abc", repo_root=tmp_path)
+        conn = sqlite3.connect(source)
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.executescript(
+                "CREATE TABLE first (n INTEGER); INSERT INTO first VALUES (0);"
+                "CREATE TABLE filler (id INTEGER PRIMARY KEY, body BLOB);"
+                "WITH RECURSIVE ids(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM ids"
+                " WHERE id < 2000) INSERT INTO filler SELECT id, randomblob(3000) FROM ids;"
+                "CREATE TABLE last (n INTEGER); INSERT INTO last VALUES (0);"
+            )
+        finally:
+            conn.close()
+
+        writer = subprocess.Popen(
+            [sys.executable, "-c", _BUSY_WRITER, str(source)], stdout=subprocess.PIPE, text=True
+        )
+        seen = []
+        try:
+            assert writer.stdout is not None
+            assert writer.stdout.readline() == "busy\n"
+            for round_ in range(10):
+                dest = tmp_path / f"copy-{round_}.db"
+                _copy_graph_db(source, dest, tmp_path)
+                copy = sqlite3.connect(dest)
+                try:
+                    assert copy.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+                    first, last = copy.execute("SELECT first.n, last.n FROM first, last").fetchone()
+                finally:
+                    copy.close()
+                dest.unlink()
+                assert first == last
+                seen.append(first)
+            assert writer.poll() is None
+        finally:
+            writer.kill()
+            writer.communicate()
+        assert seen == sorted(seen)
+        assert seen[-1] > seen[0]
+
+
 class TestStaleSeedTemporaries:
     """Seeding removes leftovers from processes that were killed mid-copy.
 
@@ -264,10 +365,13 @@ class TestStaleSeedTemporaries:
         # PID 1 always exists, so a made-up high PID stands in for a dead one.
         dead = tmp_path / "graph.db.seed-4194303.tmp"
         dead.write_bytes(b"leftover")
+        dead_log = tmp_path / "graph.db.seed-4194303.tmp-wal"
+        dead_log.write_bytes(b"leftover")
 
         _cleanup_stale_seed_tmp(tmp_path)
 
         assert not dead.exists()
+        assert not dead_log.exists()
 
     def test_keeps_temporaries_from_live_processes(self, tmp_path: Path):
         live = tmp_path / f"graph.db.seed-{os.getpid()}.tmp"

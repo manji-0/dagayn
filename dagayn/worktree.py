@@ -27,12 +27,14 @@ treated as a linked worktree of the colocated main checkout; see
 
 from __future__ import annotations
 
+import ctypes
 import json
 import logging
 import os
 import shutil
 import sqlite3
-import subprocess  # nosec B404 — git metadata queries with fixed argv
+import subprocess  # nosec B404 — git metadata queries and cp, with fixed argv
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -324,33 +326,97 @@ def _cleanup_stale_seed_tmp(directory: Path) -> None:
         if pid == os.getpid() or _pid_is_alive(pid):
             continue
         try:
-            stale.unlink()
+            _unlink_database(stale)
         except OSError:
             logger.debug("could not remove stale seed temporary %s", stale, exc_info=True)
         else:
             logger.debug("removed stale seed temporary %s", stale)
 
 
-def _copy_graph_db(source: Path, dest: Path, repo_root: Path) -> None:
-    """Copy *source* to *dest* via the sqlite backup API, then re-root it.
+def _unlink_database(path: Path) -> None:
+    """Delete a SQLite file and its ``-wal`` and ``-shm``, where they exist."""
+    for suffix in ("-wal", "-shm", ""):
+        path.with_name(path.name + suffix).unlink(missing_ok=True)
 
-    A plain file copy would miss the write-ahead log, producing a graph that
-    is silently behind the source. The backup API reads a consistent snapshot
-    including WAL content. The copy is written to a temporary file in the
-    destination directory and moved into place so a crash or a concurrent
-    reader never sees a partial database.
+
+def _clone_file(source: Path, dest: Path) -> bool:
+    """Make *dest* a copy-on-write clone of *source*.
+
+    Returns False, leaving no *dest*, where the filesystem cannot (ext4, or
+    two volumes). The two files share their blocks until one is written.
+
+    *source* is never opened in this process: closing a descriptor drops every
+    lock the process holds on that file, SQLite's included.
+    """
+    if sys.platform == "darwin":
+        try:
+            clonefile = ctypes.CDLL(None, use_errno=True).clonefile
+        except (OSError, AttributeError):
+            return False
+        clonefile.argtypes = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32)
+        return clonefile(os.fsencode(source), os.fsencode(dest), 0) == 0
+    if sys.platform.startswith("linux"):
+        try:
+            cloned = subprocess.run(  # nosec B603 B607 — fixed argv, no shell
+                ["cp", "--reflink=always", "--", str(source), str(dest)],
+                capture_output=True,
+                check=False,
+            )
+        except OSError:
+            return False
+        if cloned.returncode == 0:
+            return True
+        # cp creates the file before it finds that it cannot clone.
+        dest.unlink(missing_ok=True)
+    return False
+
+
+def _clone_graph_db(src_conn: sqlite3.Connection, source: Path, tmp: Path) -> bool:
+    """Clone the graph *src_conn* has open, write-ahead log included, to *tmp*.
+
+    The two files are cloned one after the other while others may write. The
+    read transaction makes that safe: until it ends, no checkpoint moves
+    past its snapshot and the log keeps every page a checkpoint has begun to
+    move. So the database, cloned first, plus the log, cloned second, is a
+    state SQLite recovers from, as after a crash.
+    """
+    src_conn.execute("BEGIN")
+    try:
+        src_conn.execute("SELECT 1 FROM metadata LIMIT 1").fetchone()
+        wal = source.with_name(source.name + "-wal")
+        cloned = _clone_file(source, tmp) and (
+            not wal.exists() or _clone_file(wal, tmp.with_name(tmp.name + "-wal"))
+        )
+    finally:
+        src_conn.rollback()
+    if not cloned:
+        _unlink_database(tmp)
+    return cloned
+
+
+def _copy_graph_db(source: Path, dest: Path, repo_root: Path) -> None:
+    """Copy *source* to *dest*, then re-root it.
+
+    The copy is a copy-on-write clone where the filesystem has them, so a
+    worktree takes up only the pages it goes on to change. Elsewhere SQLite's
+    backup API writes every page. Both read a consistent snapshot including
+    WAL content, which a plain file copy would miss. The copy is written to a
+    temporary file in the destination directory and moved into place so a
+    crash or a concurrent reader never sees a partial database.
     """
     _cleanup_stale_seed_tmp(dest.parent)
     tmp = dest.with_name(f"{dest.name}.seed-{os.getpid()}.tmp")
-    # ``finally`` covers the whole body: a failure inside ``backup()`` or the
+    # ``finally`` covers the whole body: a failure inside the copy or the
     # metadata upsert used to leave a full-size copy of the graph behind on
     # every retry.
     try:
         src_conn = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
         try:
+            cloned = _clone_graph_db(src_conn, source, tmp)
             dst_conn = sqlite3.connect(str(tmp))
             try:
-                src_conn.backup(dst_conn)
+                if not cloned:
+                    src_conn.backup(dst_conn)
                 # The graph stores repo-relative paths, but metadata records the
                 # absolute root. Re-root it so the worktree copy is
                 # self-describing even before the first update runs.
@@ -372,13 +438,17 @@ def _copy_graph_db(source: Path, dest: Path, repo_root: Path) -> None:
                     (SEEDED_NEEDS_VERIFY_KEY,),
                 )
                 dst_conn.commit()
+                # Only the main file is moved into place.
+                busy = dst_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+                if busy:
+                    raise sqlite3.OperationalError("the copied graph's log is in use")
             finally:
                 dst_conn.close()
         finally:
             src_conn.close()
         os.replace(tmp, dest)
     finally:
-        tmp.unlink(missing_ok=True)
+        _unlink_database(tmp)
 
 
 def seed_worktree_graph(repo_root: Path) -> SeedResult:
