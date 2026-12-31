@@ -12,6 +12,9 @@ All notable changes to `dagayn` are documented here.
 - A worktree's inherited graph is a copy-on-write clone on filesystems that
   have them (APFS, Btrfs, XFS): it takes up only the pages the worktree goes on
   to change, instead of a second copy of the whole file.
+- An MCP server gives back the memory of its search vectors when no search has
+  used them for five minutes: 111 MB down to 11 MB on a graph of 25,629
+  vectors. The next search reads them again, which took 0.16 seconds there.
 
 ## 13.0.0 — 2026-12-26
 

@@ -1,10 +1,11 @@
 use crate::{GraphError, Result};
+use memmap2::MmapMut;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
-use std::time::UNIX_EPOCH;
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct CacheKey {
@@ -21,16 +22,98 @@ struct CacheEntry {
     stamp_ns: u128,
     version: Option<EmbeddingsVersion>,
     matrix: Arc<EmbeddingMatrix>,
+    last_used: Instant,
 }
 
 #[derive(Debug)]
 struct EmbeddingMatrix {
     names: Vec<String>,
     dim: usize,
-    rows: Vec<f32>,
+    rows: MappedRows,
 }
 
-static EMBEDDING_SEARCH_CACHE: OnceLock<Mutex<HashMap<CacheKey, CacheEntry>>> = OnceLock::new();
+/// The values of a matrix, in pages mapped for it alone. The system has them
+/// back as soon as it is dropped; from the heap, macOS's allocator keeps a
+/// freed block of this size, and the process would not shrink.
+#[derive(Debug)]
+struct MappedRows {
+    pages: MmapMut,
+    len: usize,
+}
+
+impl MappedRows {
+    /// Room for `capacity` values. Pages take up memory once written.
+    fn with_capacity(capacity: usize) -> Result<Self> {
+        let bytes = capacity * std::mem::size_of::<f32>();
+        let pages = MmapMut::map_anon(bytes.max(1)).map_err(|err| {
+            GraphError::InvalidEmbedding(format!("no memory for {bytes} bytes of vectors: {err}"))
+        })?;
+        Ok(Self { pages, len: 0 })
+    }
+
+    /// The next `dim` values, for the caller to fill.
+    fn push_row(&mut self, dim: usize) -> &mut [f32] {
+        let start = self.len * std::mem::size_of::<f32>();
+        let bytes = &mut self.pages[start..start + dim * std::mem::size_of::<f32>()];
+        self.len += dim;
+        // SAFETY: the slice bounds were checked above, the mapping starts at
+        // a page and `start` is a multiple of 4, so it is aligned, and every
+        // bit pattern is an `f32`.
+        unsafe { std::slice::from_raw_parts_mut(bytes.as_mut_ptr().cast(), dim) }
+    }
+}
+
+impl std::ops::Deref for MappedRows {
+    type Target = [f32];
+
+    fn deref(&self) -> &[f32] {
+        // SAFETY: as in `push_row`; `len` values were handed out from it.
+        unsafe { std::slice::from_raw_parts(self.pages.as_ptr().cast(), self.len) }
+    }
+}
+
+/// How long a matrix stays in memory after its last search. It holds 4 KB per
+/// node with 1024 dimensions, and an MCP server lives as long as its editor.
+const MATRIX_IDLE_LIMIT: Duration = Duration::from_secs(5 * 60);
+
+#[derive(Debug, Default)]
+struct MatrixCache {
+    entries: HashMap<CacheKey, CacheEntry>,
+    /// A thread is waiting to drop the entries that go idle.
+    sweeping: bool,
+}
+
+impl MatrixCache {
+    /// Drop the matrices idle at `now`. Returns how long until the next of
+    /// the others can be, or `None` when none is left.
+    fn drop_idle(&mut self, now: Instant) -> Option<Duration> {
+        let left = |entry: &CacheEntry| {
+            MATRIX_IDLE_LIMIT.saturating_sub(now.saturating_duration_since(entry.last_used))
+        };
+        self.entries.retain(|_, entry| !left(entry).is_zero());
+        self.entries.values().map(left).min()
+    }
+}
+
+static EMBEDDING_SEARCH_CACHE: LazyLock<Mutex<MatrixCache>> = LazyLock::new(Mutex::default);
+
+/// Run until the cache is empty; the next matrix loaded starts another.
+fn sweep_idle_matrices() {
+    loop {
+        let wait = {
+            let mut cache = EMBEDDING_SEARCH_CACHE
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            let wait = cache.drop_idle(Instant::now());
+            cache.sweeping = wait.is_some();
+            wait
+        };
+        match wait {
+            Some(wait) => std::thread::sleep(wait),
+            None => return,
+        }
+    }
+}
 
 /// Search provider-partitioned embeddings using a native Rust cosine scan.
 ///
@@ -38,7 +121,8 @@ static EMBEDDING_SEARCH_CACHE: OnceLock<Mutex<HashMap<CacheKey, CacheEntry>>> = 
 /// into a process-level normalized row-major matrix keyed by `(db_path,
 /// provider)`. An unchanged db/wal mtime reuses it without touching SQLite; a
 /// changed mtime reuses it too when the embeddings generation has not moved,
-/// because most writes to the graph file never touch the vectors.
+/// because most writes to the graph file never touch the vectors. A matrix not
+/// searched for [`MATRIX_IDLE_LIMIT`] is dropped, and the next search reloads it.
 pub fn embedding_search(
     db_path: impl AsRef<Path>,
     provider: &str,
@@ -102,17 +186,19 @@ fn load_embedding_matrix_cached(
         provider: provider.to_owned(),
         vector_bytes,
     };
-    let cache = EMBEDDING_SEARCH_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let lock_cache = || {
-        cache.lock().map_err(|err| {
+        EMBEDDING_SEARCH_CACHE.lock().map_err(|err| {
             GraphError::InvalidEmbedding(format!("embedding cache lock poisoned: {err}"))
         })
     };
 
     let cached_version = {
-        let guard = lock_cache()?;
-        match guard.get(&key) {
-            Some(entry) if entry.stamp_ns == stamp_ns => return Ok(entry.matrix.clone()),
+        let mut guard = lock_cache()?;
+        match guard.entries.get_mut(&key) {
+            Some(entry) if entry.stamp_ns == stamp_ns => {
+                entry.last_used = Instant::now();
+                return Ok(entry.matrix.clone());
+            }
             Some(entry) => entry.version.clone(),
             None => None,
         }
@@ -130,25 +216,34 @@ fn load_embedding_matrix_cached(
 
     if version.is_some() && version == cached_version {
         let mut guard = lock_cache()?;
-        if let Some(entry) = guard.get_mut(&key)
+        if let Some(entry) = guard.entries.get_mut(&key)
             && entry.version == version
         {
             entry.stamp_ns = stamp_ns;
+            entry.last_used = Instant::now();
             return Ok(entry.matrix.clone());
         }
     }
 
     // Drop the stale matrix before loading its replacement so the two are not
     // resident at once (searches already holding it keep their own `Arc`).
-    lock_cache()?.remove(&key);
+    lock_cache()?.entries.remove(&key);
     let matrix = Arc::new(load_embedding_matrix(&conn, provider, vector_bytes)?);
     let mut guard = lock_cache()?;
-    let entry = guard.entry(key).or_insert_with(|| CacheEntry {
+    let entry = guard.entries.entry(key).or_insert_with(|| CacheEntry {
         stamp_ns,
         version,
         matrix: matrix.clone(),
+        last_used: Instant::now(),
     });
-    Ok(entry.matrix.clone())
+    let matrix = entry.matrix.clone();
+    if !guard.sweeping {
+        guard.sweeping = std::thread::Builder::new()
+            .name("dagayn-idle-vectors".to_string())
+            .spawn(sweep_idle_matrices)
+            .is_ok();
+    }
+    Ok(matrix)
 }
 
 fn embeddings_version(conn: &Connection) -> Result<Option<EmbeddingsVersion>> {
@@ -189,11 +284,22 @@ fn load_embedding_matrix(
         return Ok(EmbeddingMatrix {
             names: Vec::new(),
             dim: 0,
-            rows: Vec::new(),
+            rows: MappedRows::with_capacity(0)?,
         });
     }
 
-    let (row_count, uniform_dim) = embedding_row_shape_hint(conn, provider)?;
+    // Every vector of the provider: at least the ones read below, in the same
+    // read transaction.
+    let (row_count, value_count) = conn.query_row(
+        "SELECT COUNT(*), COALESCE(SUM(length(vector)), 0) / 4 FROM embeddings WHERE provider = ?",
+        params![provider],
+        |row| {
+            Ok((
+                row.get::<_, i64>(0)? as usize,
+                row.get::<_, i64>(1)? as usize,
+            ))
+        },
+    )?;
     let mut stmt = if vector_bytes > 0 {
         conn.prepare(
             "SELECT qualified_name, vector FROM embeddings WHERE provider = ? AND length(vector) = ?",
@@ -207,10 +313,7 @@ fn load_embedding_matrix(
         stmt.query(params![provider])?
     };
     let mut names = Vec::with_capacity(row_count);
-    let mut values = uniform_dim
-        .and_then(|dim| row_count.checked_mul(dim))
-        .map(Vec::with_capacity)
-        .unwrap_or_default();
+    let mut values = MappedRows::with_capacity(value_count)?;
     let mut dim = None;
 
     while let Some(row) = rows.next()? {
@@ -226,7 +329,7 @@ fn load_embedding_matrix(
             _ => {}
         }
 
-        append_normalized_blob(&blob, &mut values)?;
+        write_normalized(&blob, values.push_row(row_dim));
         names.push(name);
     }
 
@@ -264,28 +367,22 @@ fn blob_dim(blob: &[u8]) -> Result<usize> {
     Ok(blob.len() / 4)
 }
 
-fn append_normalized_blob(blob: &[u8], out: &mut Vec<f32>) -> Result<()> {
-    let row_dim = blob_dim(blob)?;
-    let row_start = out.len();
-    out.reserve(row_dim);
-
+fn write_normalized(blob: &[u8], row: &mut [f32]) {
     let mut norm_sq = 0.0;
-    for chunk in blob.as_chunks::<4>().0 {
-        let value = f32::from_ne_bytes(*chunk);
-        norm_sq += value * value;
-        out.push(value);
+    for (value, chunk) in row.iter_mut().zip(blob.as_chunks::<4>().0) {
+        *value = f32::from_ne_bytes(*chunk);
+        norm_sq += *value * *value;
     }
 
     let norm = norm_sq.sqrt();
     if norm == 0.0 || !norm.is_finite() {
-        out[row_start..].fill(0.0);
+        row.fill(0.0);
     } else {
         let inv_norm = 1.0 / norm;
-        for value in &mut out[row_start..] {
+        for value in row {
             *value *= inv_norm;
         }
     }
-    Ok(())
 }
 
 fn matrix_scores(matrix: &EmbeddingMatrix, query: &[f32]) -> Vec<f32> {
@@ -756,6 +853,40 @@ mod tests {
         assert_eq!(top_name(&db_path), "b");
 
         let _ = std::fs::remove_file(db_path);
+    }
+
+    #[test]
+    fn matrices_are_dropped_once_idle_for_the_limit() {
+        let start = Instant::now();
+        let entry = |last_used| CacheEntry {
+            stamp_ns: 0,
+            version: None,
+            matrix: Arc::new(EmbeddingMatrix {
+                names: Vec::new(),
+                dim: 0,
+                rows: MappedRows::with_capacity(0).unwrap(),
+            }),
+            last_used,
+        };
+        let key = |db_path: &str| CacheKey {
+            db_path: db_path.to_string(),
+            provider: "fake".to_string(),
+            vector_bytes: 8,
+        };
+        let minute = Duration::from_secs(60);
+        let mut cache = MatrixCache::default();
+        cache.entries.insert(key("old"), entry(start));
+        cache.entries.insert(key("recent"), entry(start + minute));
+
+        assert_eq!(
+            cache.drop_idle(start + minute),
+            Some(MATRIX_IDLE_LIMIT - minute)
+        );
+        assert_eq!(cache.entries.len(), 2);
+        assert_eq!(cache.drop_idle(start + MATRIX_IDLE_LIMIT), Some(minute));
+        assert!(cache.entries.contains_key(&key("recent")));
+        assert_eq!(cache.drop_idle(start + MATRIX_IDLE_LIMIT + minute), None);
+        assert!(cache.entries.is_empty());
     }
 
     #[test]

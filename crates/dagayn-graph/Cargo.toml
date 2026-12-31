@@ -16,6 +16,7 @@ all-languages = [
 
 [dependencies]
 lindera = { version = "6", default-features = false, features = ["embed-ipadic"] }
+memmap2 = "0.9"
 rayon = "1.10"
 rusqlite.workspace = true
 regex.workspace = true
