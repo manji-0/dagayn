@@ -4,6 +4,8 @@ All notable changes to `dagayn` are documented here.
 
 ## Unreleased
 
+## 13.0.1 — 2026-12-31
+
 ### Changed
 
 - A build, a large update, and a review of many files read each Rust crate's
